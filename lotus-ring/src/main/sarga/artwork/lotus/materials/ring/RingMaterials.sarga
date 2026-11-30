@@ -1,0 +1,73 @@
+package artwork.lotus.materials.ring
+
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeNameChoice
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.creative.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.*
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.*
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class RingMaterials : ArtistBlenderComponent<RingMaterialsSchema>(RingMaterialsSchema::class) {
+    private val root = componentRoot("AURORA_RING_MATERIALS", originalIdentity("$ID.collection"))
+    private val goldRole = role("lotus_ring.material.gold", "Polished 18K Gold", originalIdentity("lotus_ring.material.gold"))
+    private val diamondRole = role("lotus_ring.material.diamond", "Optical Diamond", originalIdentity("lotus_ring.material.diamond"))
+    private val copiedRole = role("assembly-copy", NativeNameChoice.PreserveDisplayLabel)
+    private val assembly = collectionInput("assembly")
+    private val copies = modelOutput("assembly-copy", copiedRole)
+    private val materials = materialOutput("materials", LargeSequence.of(goldRole, diamondRole))
+    private val component = collectionOutput("component", root)
+
+    override fun buildChoice() = artistBuild {
+        val gold = appearance.polishedMetal(schema.gold(measurements)).use { materialize(it, goldRole) }
+        val diamond = appearance.dispersiveGlass(schema.diamond(measurements)).use {
+            materialize(it, diamondRole, schema.diamondDisplay(measurements))
+        }
+        val source = ModelInput.Occurrence(assemblies.source(assembly.key, input(assembly).sources.single().occurrenceIndex))
+        val origin = Point3.meters(CoordinateSpaceId("world"), 0.0, 0.0, 0.0)
+        val frame = Frame(origin, Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0))
+        val instance = InstanceSpec(OccurrenceId(ArtistValues.literal("ring-assembly")), source,
+            measurements.settings(PlacementSpec.At.bind(constant(frame))), copiedRole, output = OutputPortRef(copies.key))
+        val policy = AssemblyPolicy(AssemblyReuse.PrivateCopy, AssemblyTransforms.PreserveSavedWorld,
+            AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.OwnedRoot)
+        val candidate = realize(assemblies.assemble(AssemblySpec(LargeSequence.of(instance), policy,
+            LargeSequence.empty(), root))) as aurora.dreamiverse.sarga.creative.blender.artist.model.ArtworkCollection
+
+        val entities = candidate.objects.map { artwork ->
+            val entity = artwork.descriptor.properties.properties.firstOrNull { it.name == "aurora_entity_id" }
+            (entity?.value as? NativeMetadataValue.Text)?.value to artwork
+        }
+        val goldTargets = measurements[schema.goldEntities].value.map { id ->
+            requireNotNull(entities.firstOrNull { it.first == id }?.second) { "Material target is missing: $id" }
+        }
+        val diamondEntity = measurements[schema.diamondEntity].value
+        val diamondTarget = requireNotNull(entities.firstOrNull { it.first == diamondEntity }?.second) {
+            "Material target is missing: $diamondEntity"
+        }
+        goldTargets.forEach { appearance.assign(it, gold) }
+        appearance.assign(diamondTarget, diamond)
+        output(materials, materials(gold, diamond))
+        output(component, candidate)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(entity: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("material")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+        property("aurora_builder", NativeMetadataType.Text, constant("RingMaterialBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-materials"
+        const val SCHEMA_REVISION = 1
+    }
+}

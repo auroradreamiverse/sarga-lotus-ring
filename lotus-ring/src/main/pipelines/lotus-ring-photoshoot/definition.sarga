@@ -1,0 +1,43 @@
+package artwork.lotus.pipelines
+
+import aurora.dreamiverse.sarga.creative.components.component.model.ComponentContractRef
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.TypeRef
+import aurora.dreamiverse.sarga.creative.foundation.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.execution.core.process.model.ToolContractRef
+import aurora.dreamiverse.sarga.pipelines.core.source.authoring.*
+import aurora.dreamiverse.sarga.pipelines.core.source.model.*
+
+val photoshootPipeline = pipeline("lotus-ring-photoshoot", version = 1) {
+    input("studio", PipelineInputContract.Component(ComponentContractRef.Concrete(TypeRef("sarga.blender.workspace-plan", 2))))
+    tool(PipelineTool("blender", ToolContractRef("sarga.blender.tool", 2), null, null))
+    step(PipelineStep("scene", PipelineStepRef("sarga.blender.assembly.build", 1), bindings = pipelineBindings {
+        binding("subject", PipelineBinding.Input("studio"))
+        binding("blender", PipelineBinding.Input("blender"))
+    }))
+    val result = PipelineBinding.StepOutput("scene", "blend")
+    output("blend", result, destination = "studio/lotus_diamond_ring_photoshoot.blend")
+    output("render-1", result, PipelineOutputPublication(
+        PortableRelativePath("01_wide_center_establishing.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/01_wide_center_establishing.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-2", result, PipelineOutputPublication(
+        PortableRelativePath("02_wide_corner_editorial.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/02_wide_corner_editorial.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-3", result, PipelineOutputPublication(
+        PortableRelativePath("03_medium_center_hero.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/03_medium_center_hero.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-4", result, PipelineOutputPublication(
+        PortableRelativePath("04_medium_corner_profile.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/04_medium_corner_profile.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-5", result, PipelineOutputPublication(
+        PortableRelativePath("05_top_down_velvet_composition.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/05_top_down_velvet_composition.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-6", result, PipelineOutputPublication(
+        PortableRelativePath("06_low_block_edge_hero.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/06_low_block_edge_hero.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-7", result, PipelineOutputPublication(
+        PortableRelativePath("07_diamond_cup_macro.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/07_diamond_cup_macro.png"), PipelineOutputPublication.Kind.File, replace = true))
+    output("render-8", result, PipelineOutputPublication(
+        PortableRelativePath("08_lotus_shoulder_macro.png"),
+        PortableRelativePath("renders/photoshoots/lotus_ring/08_lotus_shoulder_macro.png"), PipelineOutputPublication.Kind.File, replace = true))
+}

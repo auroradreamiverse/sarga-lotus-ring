@@ -1,0 +1,31 @@
+schema_version: 1
+pipeline:
+  id: lotus-ring-product-visualization
+  version: 1
+  inputs:
+    studio:
+      kind: component
+      contract:
+        kind: concrete
+        type: {id: sarga.blender.workspace-plan, version: 2}
+  tools:
+    blender:
+      contract: {id: sarga.blender.tool, version: 2}
+  steps:
+    scene:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      bindings:
+        subject: {input: studio}
+        blender: {input: blender}
+  outputs:
+    blend:
+      binding: {step: scene, output: blend}
+      destination: studio/lotus_diamond_ring_product.blend
+    render-1:
+      binding: {step: scene, output: blend}
+      publication:
+        member: lotus_diamond_ring_product_visualization.png
+        destination: renders/photoshoots/lotus_diamond_ring_product_visualization.png
+        kind: File
+        replace: true
+        removeAfter: null

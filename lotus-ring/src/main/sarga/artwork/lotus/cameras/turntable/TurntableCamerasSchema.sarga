@@ -1,0 +1,94 @@
+package artwork.lotus.cameras.turntable
+
+import aurora.dreamiverse.sarga.creative.blender.camera.authoring.CameraSpecs
+import aurora.dreamiverse.sarga.creative.blender.camera.authoring.bind
+import aurora.dreamiverse.sarga.creative.blender.camera.model.AimSpec
+import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraSpec
+import aurora.dreamiverse.sarga.creative.blender.camera.model.FocusSpec
+import aurora.dreamiverse.sarga.creative.blender.camera.model.SensorFit
+import aurora.dreamiverse.sarga.creative.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.DescriptorRowAccess
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.RowBindingScope
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.CountInput
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.Point3Input
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.*
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Direction3
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Vec3
+
+private val mm = LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding))
+private val position = ListType(mm, 3L, 3L)
+
+class TurntableCamerasSchema : ConfigurationSchema() {
+    private val world = CoordinateSpaceId("world")
+    internal val shotRecord = RecordType(TurntableCameraShot::class)
+    val sensorWidth = required("values.parameters.sensor_width_mm", mm)
+    val shots = required("values.parameters.shots", ListType(shotRecord, 1L))
+
+    val cameraRows = CameraSpecs.camera.rows(shots, rowBindings(shotRecord) {
+        CameraSpec.bind(
+            name = joinText(constant(""), constant("Turntable Camera — "), fromRow(schema.title)),
+            projection = CameraSpecs.perspective(fromRow(schema.lens), from(sensorWidth), constant(SensorFit.Auto)),
+            placement = PlacementSpec.At.bind(frameBinding(point(schema.startLocation), constant(Direction3.of(Vec3(1.0, 0.0, 0.0))),
+                constant(Direction3.of(Vec3(0.0, 0.0, 1.0))))),
+            aim = CameraSpecs.aim(CameraSpecs.point(point(schema.target)), constant(AimSpec.Mode.LiveConstraint)),
+            focus = FocusSpec.bind(enabled = constant(true), target = CameraSpecs.point(point(schema.focus)),
+                fStop = fromRow(schema.fStop), blades = constant(9L), rotation = constant(Angle.degrees(8.0)),
+                ratio = constant(FiniteScalar(1.0))),
+        )
+    })
+
+    fun cameraSettings(values: Measurements) = DescriptorRowAccess.specs(values, cameraRows).rows.mapValues { it.value }
+
+    fun orderedShots(values: Measurements): List<TurntableShotTiming> =
+        values.rows(shots).rows.map { row ->
+            val shot = shotRecord.schema
+            val measured = row.values
+            fun location(field: SchemaField<LargeSequence<Length>>) = DescriptorRowAccess.value(values,
+                point3Binding(row.binding(element(field, 0L)), row.binding(element(field, 1L)), row.binding(element(field, 2L)), world))
+            TurntableShotTiming(
+                measured[shot.id], DescriptorRowAccess.value(values, row.binding(shot.frameStart)),
+                DescriptorRowAccess.value(values, row.binding(shot.frameEnd)), location(shot.startLocation), location(shot.endLocation),
+            )
+        }.toList()
+
+    private fun RowBindingScope<TurntableCameraShot>.point(field: SchemaField<LargeSequence<Length>>) =
+        point3Binding(fromRow(element(field, 0L)), fromRow(element(field, 1L)), fromRow(element(field, 2L)), world)
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf("lotus-ring-turntable-cameras")), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}
+
+class TurntableCameraShot : ConfigurationSchema() {
+    val id = required("id", StringType(1L))
+    val title = required("title", StringType(1L))
+    val frameStart = required("frame_start", IntegerType(1L))
+    val frameEnd = required("frame_end", IntegerType(1L))
+    val startLocation = required("location_start_xyz_mm", position)
+    val endLocation = required("location_end_xyz_mm", position)
+    val target = required("target_xyz_mm", position)
+    val focus = required("focus_xyz_mm", position)
+    val lens = required("lens_mm", mm)
+    val fStop = required("f_stop", ScalarType.binary64(PrecisionConversion.AllowRounding))
+}
+
+data class TurntableShotTiming(
+    val id: String,
+    val start: CountInput,
+    val end: CountInput,
+    val startLocation: Point3Input,
+    val endLocation: Point3Input,
+)

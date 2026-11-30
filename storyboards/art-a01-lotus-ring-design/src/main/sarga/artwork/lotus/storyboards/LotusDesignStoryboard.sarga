@@ -1,0 +1,120 @@
+package artwork.lotus.storyboards
+
+import aurora.dreamiverse.sarga.build.core.artifact.model.Sha256
+import aurora.dreamiverse.sarga.core.identity.model.ProductInfoResult
+import aurora.dreamiverse.sarga.core.identity.operation.ProductInfoService
+import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.creative.components.definition.model.ComponentDefinition
+import aurora.dreamiverse.sarga.creative.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentCatalogContext
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchema
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchemas
+import aurora.dreamiverse.sarga.creative.components.schema.operation.ComponentCatalog
+import aurora.dreamiverse.sarga.creative.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.creative.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.creative.foundation.model.CreativeModelProvider
+import aurora.dreamiverse.sarga.creative.foundation.model.CreativeValue
+import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeRegistry
+import aurora.dreamiverse.sarga.creative.foundation.registry.TypeKey
+import aurora.dreamiverse.sarga.creative.foundation.registry.ValueCodecContext
+import aurora.dreamiverse.sarga.creative.foundation.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.creative.foundation.resources.model.ResourceRootId
+import aurora.dreamiverse.sarga.creative.rendering.image.model.*
+import aurora.dreamiverse.sarga.creative.rendering.image.operation.RenderStoredData
+import aurora.dreamiverse.sarga.creative.rendering.source.model.ImageSourceSchema
+import aurora.dreamiverse.sarga.creative.storyboard.asset.model.*
+import aurora.dreamiverse.sarga.creative.storyboard.asset.operation.BoardImageAdmission
+import aurora.dreamiverse.sarga.creative.storyboard.direction.model.AttachmentProvenance
+import aurora.dreamiverse.sarga.creative.storyboard.direction.model.OriginalByteHash
+import aurora.dreamiverse.sarga.creative.storyboard.document.authoring.captureTypedBoardFileDocument
+import aurora.dreamiverse.sarga.creative.storyboard.document.model.*
+import aurora.dreamiverse.sarga.creative.storyboard.document.operation.BoardFileDocumentSchema
+import aurora.dreamiverse.sarga.creative.storyboard.panel.model.StoryboardPanelSchema
+import aurora.dreamiverse.sarga.creative.storyboard.schema.operation.StoryboardCatalog
+import aurora.dreamiverse.sarga.runtime.media.image.operation.InstalledMediaImageCodecs
+import java.nio.file.Files
+import java.nio.file.Path
+
+class LotusDesignStoryboard : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel {
+        val version = (ProductInfoService().read() as ProductInfoResult.Success).product.version.value
+        val capabilities = listOf("core", "creative-core", "language", "sarga.audio", "sarga.blender", "sarga.build",
+            "sarga.components", "sarga.documentation", "sarga.execution", "sarga.runtime.blender",
+            "sarga.runtime.media", "sarga.runtime.storyboard", "sarga.pipelines", "sarga.pipelines.blender",
+            "sarga.pipelines.rendering", "sarga.pipelines.storyboard", "sarga.rendering", "sarga.storyboard")
+        val admission = ComponentCatalogContext(capabilities.associateWith { version }, emptySet(), context.capacity)
+        val sourcePath = "src/main/storyboards/art-a01-lotus-ring-design/1.0.0/document.json"
+        val selection = BoardSourceSelection.File(
+            AuthoringOwner.StructuredDocument(BoardSourcePath(sourcePath)), ConfigurationFormat.JSON)
+        return ComponentCatalog.prepare(context.registry, admission, context).use { components ->
+            val catalog = StoryboardCatalog.prepare(components)
+            context.model("art-a01-lotus-ring-design") {
+                val source = context.invocationRoot.resolve(sourcePath)
+                val authored = Files.newInputStream(source).use {
+                    BoardFileDocumentSchema.read(selection, it, catalog, codecContext, capturedBytes = Files.size(source))
+                }
+                val mediaRoot = "src/main/resources"
+                val root = BoardSourceResourceRoot(ResourceRootId("main"), resource("authored-images", mediaRoot, ResourceKind.DIRECTORY))
+                val originals = mutableMapOf<String, Path>()
+                val mime = ImageMediaType("image/png")
+                val plane = RenderPlaneId("beauty")
+                val decoder = BoardImageAdmission.inspectedOriginal(mime) { bytes, expected, capture ->
+                    val original = originals.getValue(bytes.sha256.value)
+                    InstalledMediaImageCodecs(context.capacityScope, context = capture).use { codecs ->
+                        val checked = codecs.checkedFile(Files.size(original), Sha256(bytes.sha256.value), capture::check) {
+                            Files.newInputStream(original)
+                        }
+                        codecs.inspect(checked, expected)
+                    }
+                }
+                captureTypedBoardFileDocument(
+                    "lotus-design-definition", "lotus-design", "lotus-design-configuration", "lotus-design-source",
+                    authored, catalog,
+                    schema(context.registry, ImageSourceSchema.definitionType, ImageSourceSchema.configurationType),
+                    schema(context.registry, StoryboardPanelSchema.definitionType, StoryboardPanelSchema.configurationType),
+                    schema(context.registry, TypedStoryboardDocumentSchema.definitionType, TypedStoryboardDocumentSchema.configurationType),
+                    imageAdmission = { type -> decoder.takeIf { type == mime } },
+                    image = { declared ->
+                        val location = "$mediaRoot/${declared.path.value}"
+                        val original = context.invocationRoot.resolve(location)
+                        val bytes = Files.newInputStream(original).use { RenderStoredData.capture(it, Files.size(original), codecContext) }
+                        val sha = bytes.sha256.value
+                        originals[sha] = original
+                        val resource = resource(declared.id.value, location, ResourceKind.FILE)
+                        val image = OwnedImageRef(
+                            BoardAssetIdentity(modelId, BoardAssetId(declared.id.value), BoardAssetRevision(0)),
+                            resource, ContentPin(sha), mime, png(declared.id, plane, codecContext),
+                            ImageOrigin.Supplied(AttachmentProvenance(null, null, resource, OriginalByteHash(sha), null))
+                        )
+                        BoardImageSourceBinding(root, image, bytes, plane)
+                    })
+            }
+        }
+    }
+
+    private fun <D : ComponentDefinition<C>, C : CreativeValue> schema(
+        registry: CreativeRegistry, definition: TypeKey<D>, configuration: TypeKey<C>,
+    ): ComponentSchema<D, C> {
+        val registered = requireNotNull(ComponentSchemas.registered(registry, definition.id))
+        require(registered.definitionType == definition && registered.configurationType == configuration)
+        @Suppress("UNCHECKED_CAST")
+        return registered as ComponentSchema<D, C>
+    }
+
+    private fun png(source: BoardImageSourceId, plane: RenderPlaneId, context: ValueCodecContext): RenderImageSpec {
+        val window = PixelWindow(0, 0, 1920, 1080)
+        val channels = listOf(
+            RenderChannelSpec(RenderChannelId("r"), RenderChannelRole.Red(), RenderSampleType.UNorm8),
+            RenderChannelSpec(RenderChannelId("g"), RenderChannelRole.Green(), RenderSampleType.UNorm8),
+            RenderChannelSpec(RenderChannelId("b"), RenderChannelRole.Blue(), RenderSampleType.UNorm8))
+        val metadata = RenderPlaneSpec(plane, RenderPassSemantic.Beauty(), channels,
+            ImageColorEncoding.Color(RenderColorSpace.Srgb(), RenderColorProvenance.DeclaredSource()), ImageAlpha.Absent)
+        val colour = when (source.value) {
+            "art-a01-01-definitive-assembly", "art-a01-02-front-orthographic" -> PngColorMetadata.Srgb(PngIntent.Perceptual)
+            else -> PngColorMetadata.DeclaredOnly()
+        }
+        val storage = PngStorage(PngLayout.RGB, 8, PngInterlace.None, colour, OrientationExpectation.AbsentIdentity())
+        return RenderImageSpec(ImageGeometry(window, window, PixelAspect(1, 1), ImageOrientation.Identity),
+            listOf(metadata), RenderImageStorage.Png(storage), context)
+    }
+}

@@ -1,0 +1,24 @@
+package artwork.lotus.lighting.studio.v110
+
+import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.creative.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
+import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
+
+class LotusPhotoshootLighting : CreativeExtension {
+    override fun register(registry: RegistryBuilder) {
+        val profile = registry.freeze().providedFacetedArtistProfile()
+        val publication = PublicationPolicy.Contribution(MetadataPolicy.DeclaredSnapshot(
+            MetadataKey.text("aurora_parameters_json"), FieldPath.parse("/values"), ConfigurationFormat.JSON))
+        registry.registerComponentAuthor(::StudioLightingV110, StudioLightingV110Schema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", StudioLightingV110.VERSION),
+            StudioLightingV110.ID, StudioLightingV110.SCHEMA_REVISION, ComponentAuthorDefaults(profile.reference, publication))
+    }
+}

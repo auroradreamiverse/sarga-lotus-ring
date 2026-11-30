@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-shoulder-petal",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameter_revision": "cup-and-curved-shoulder-petals-v1",
+    "coordinate_system": {
+      "handedness": "right_handed",
+      "length_unit": "millimeter",
+      "angle_unit": "degree",
+      "origin": "center_of_inner_opening",
+      "axes": {
+        "x": "ring left to right in front view",
+        "y": "ring axial direction, positive toward front",
+        "z": "ring bottom to setting in front view"
+      },
+      "ring_plane": "XZ",
+      "angle_convention": {
+        "plane": "XZ",
+        "zero_axis": "+X",
+        "positive_direction": "counterclockwise_toward_+Z",
+        "front": 90.0,
+        "left": 180.0,
+        "bottom": 270.0,
+        "right": 0.0
+      }
+    },
+    "generation": {
+      "deterministic": true,
+      "random_seed": 0,
+      "mesh_resolution": {
+        "petal_longitudinal_segments": 128,
+        "petal_transverse_segments": 128
+      }
+    },
+    "component": {
+      "id": "lotus-shoulder-petal",
+      "type": "models",
+      "builder": "ShoulderPetalBuilder",
+      "design_id": "ART_A01",
+      "outputs": {
+        "shoulder_petal": "assets/products/lotus_diamond_ring/components/shoulder_petal.blend"
+      },
+      "output_file": "assets/products/lotus_diamond_ring/components/shoulder_petal.blend"
+    },
+    "parameters": {
+      "petal_template": {
+        "coordinate_system": {
+          "u": "root_to_apex, normalized 0 to 1",
+          "v": "signed lateral coordinate across the petal, symmetry plane v=0",
+          "w": "front-surface relief normal to the supporting surface",
+          "physical_mapping": {
+            "u_mm": "u * instance.length_mm",
+            "v_mm": "v * instance.maximum_width_mm",
+            "w_mm": "w * instance.maximum_relief_mm"
+          }
+        },
+        "image_geometry_lock": {
+          "canvas_px": [
+            1151,
+            1367
+          ],
+          "outer_outline_bbox_px": {
+            "min_x": 305,
+            "min_y": 235,
+            "max_x": 842,
+            "max_y": 1066
+          },
+          "outer_outline_height_px": 831,
+          "outer_outline_max_width_px": 535,
+          "reference_length_mm": 7.2,
+          "reference_maximum_width_mm": 4.64,
+          "scale_mm_per_vertical_pixel": 0.008664259928,
+          "shape_rule": "use the supplied petal image unchanged; do not redraw, stretch, crop, or substitute the silhouette"
+        },
+        "outline": {
+          "curve": "bilaterally_symmetric_monotone_cubic_width_spline",
+          "symmetry_plane": "v=0",
+          "length_mm": 7.2,
+          "maximum_width_mm": 4.64,
+          "maximum_width_station_u_mm": 2.8,
+          "width_stations_mm": [
+            {
+              "u_mm": 0.0,
+              "total_width_mm": 0.71
+            },
+            {
+              "u_mm": 0.6,
+              "total_width_mm": 2.972
+            },
+            {
+              "u_mm": 1.2,
+              "total_width_mm": 3.83
+            },
+            {
+              "u_mm": 1.8,
+              "total_width_mm": 4.358
+            },
+            {
+              "u_mm": 2.4,
+              "total_width_mm": 4.601
+            },
+            {
+              "u_mm": 2.8,
+              "total_width_mm": 4.64
+            },
+            {
+              "u_mm": 3.6,
+              "total_width_mm": 4.375
+            },
+            {
+              "u_mm": 4.2,
+              "total_width_mm": 3.934
+            },
+            {
+              "u_mm": 4.8,
+              "total_width_mm": 3.327
+            },
+            {
+              "u_mm": 5.4,
+              "total_width_mm": 2.53
+            },
+            {
+              "u_mm": 6.0,
+              "total_width_mm": 1.586
+            },
+            {
+              "u_mm": 6.6,
+              "total_width_mm": 0.667
+            },
+            {
+              "u_mm": 7.2,
+              "total_width_mm": 0.0
+            }
+          ],
+          "normalized_width_stations": [
+            {
+              "u": 0.0,
+              "total_width_ratio": 0.153017241379,
+              "half_width_ratio": 0.07650862069
+            },
+            {
+              "u": 0.083333333333,
+              "total_width_ratio": 0.640517241379,
+              "half_width_ratio": 0.32025862069
+            },
+            {
+              "u": 0.166666666667,
+              "total_width_ratio": 0.825431034483,
+              "half_width_ratio": 0.412715517241
+            },
+            {
+              "u": 0.25,
+              "total_width_ratio": 0.939224137931,
+              "half_width_ratio": 0.469612068966
+            },
+            {
+              "u": 0.333333333333,
+              "total_width_ratio": 0.991594827586,
+              "half_width_ratio": 0.495797413793
+            },
+            {
+              "u": 0.388888888889,
+              "total_width_ratio": 1.0,
+              "half_width_ratio": 0.5
+            },
+            {
+              "u": 0.5,
+              "total_width_ratio": 0.942887931034,
+              "half_width_ratio": 0.471443965517
+            },
+            {
+              "u": 0.583333333333,
+              "total_width_ratio": 0.847844827586,
+              "half_width_ratio": 0.423922413793
+            },
+            {
+              "u": 0.666666666667,
+              "total_width_ratio": 0.717025862069,
+              "half_width_ratio": 0.358512931034
+            },
+            {
+              "u": 0.75,
+              "total_width_ratio": 0.54525862069,
+              "half_width_ratio": 0.272629310345
+            },
+            {
+              "u": 0.833333333333,
+              "total_width_ratio": 0.341810344828,
+              "half_width_ratio": 0.170905172414
+            },
+            {
+              "u": 0.916666666667,
+              "total_width_ratio": 0.14375,
+              "half_width_ratio": 0.071875
+            },
+            {
+              "u": 1.0,
+              "total_width_ratio": 0.0,
+              "half_width_ratio": 0.0
+            }
+          ],
+          "interpolation": {
+            "method": "monotone_cubic_hermite",
+            "independent_variable": "u",
+            "dependent_variable": "total_width",
+            "clamp_overshoot": true,
+            "left_half": "v=-total_width(u)/2",
+            "right_half": "v=+total_width(u)/2"
+          },
+          "base": {
+            "shape": "continuous_shallow_arc",
+            "chord_width_mm": 0.71,
+            "sagitta_mm": 0.05,
+            "arc_radius_mm": 1.28525,
+            "sag_fade_u_ratio": 0.055,
+            "separate_stem": false,
+            "separate_tail": false
+          },
+          "apex": {
+            "shape": "soft_tangent_continuous_point",
+            "radius_mm": 0.02,
+            "included_angle_deg": 58.0,
+            "cap_segments": 4
+          },
+          "negative_half": "exact mirror of positive half across v=0",
+          "shape_status": "locked_to_supplied_lotus_petal_image"
+        },
+        "surface_relief": {
+          "surface_model": "cupped_gold_lamina_with_reinforced_border_and_incised_stripes",
+          "maximum_relief_ratio": 1.0,
+          "maximum_relief_station_u_ratio": 0.5,
+          "longitudinal_profile": {
+            "type": "sine_power",
+            "exponent": 1.35
+          },
+          "crown": {
+            "height_to_maximum_relief_ratio": 0.32,
+            "edge_falloff_ratio": 0.25,
+            "transverse_exponent": 2.0
+          },
+          "recessed_field": {
+            "depth_to_maximum_relief_ratio": 0.12,
+            "edge_transition_start_absolute_v_ratio": 0.62,
+            "edge_transition_end_absolute_v_ratio": 0.78
+          },
+          "rolled_margin": {
+            "band_width_to_maximum_width_ratio": 0.1,
+            "rise_to_maximum_relief_ratio": 0.28,
+            "continuity": "continuous_outer_margin"
+          },
+          "central_keel_height_ratio": 0.0,
+          "fine_vein_depth_ratio": 0.0,
+          "fine_vein_width_ratio": 0.0,
+          "forbid_leaf_midrib": true,
+          "forbid_branching_veins": true,
+          "central_keel_enabled": false,
+          "fine_veins_enabled": false,
+          "apex_endpoint_rule": "at u=1, half-width and all relief terms resolve to zero before transverse evaluation",
+          "surface_details": {
+            "application": "front_face_only_preserving_smooth_structural_back",
+            "border_ridge": {
+              "id": "continuous_perimeter_ridge",
+              "profile": "gaussian",
+              "bilateral": true,
+              "inset_from_edge_mm": 0.12,
+              "profile_width_mm": 0.14,
+              "height_mm": 0.1,
+              "u_start_ratio": 0.0,
+              "u_end_ratio": 1.0,
+              "start_fade_u_ratio": 0.0,
+              "end_fade_u_ratio": 0.0
+            },
+            "stripes": [
+              {
+                "id": "basal_paired_stripe",
+                "profile": "gaussian_incised_line",
+                "bilateral": true,
+                "u_start_ratio": 0.025,
+                "u_end_ratio": 0.38,
+                "center_local_half_width_start_ratio": 0.72,
+                "center_local_half_width_end_ratio": 0.5,
+                "profile_width_mm": 0.09,
+                "depth_mm": 0.08,
+                "start_fade_u_ratio": 0.02,
+                "end_fade_u_ratio": 0.055
+              },
+              {
+                "id": "apical_paired_stripe",
+                "profile": "gaussian_incised_line",
+                "bilateral": true,
+                "u_start_ratio": 0.6,
+                "u_end_ratio": 0.99,
+                "center_local_half_width_start_ratio": 0.58,
+                "center_local_half_width_end_ratio": 0.55,
+                "profile_width_mm": 0.07,
+                "depth_mm": 0.08,
+                "start_fade_u_ratio": 0.05,
+                "end_fade_u_ratio": 0.02
+              }
+            ]
+          }
+        },
+        "thickness": {
+          "function": "root_thickness_mm + (apex_thickness_mm - root_thickness_mm) * u",
+          "offset_direction": "negative_front_surface_normal",
+          "back_face_rule": "normal_offset_from_front_surface"
+        },
+        "anatomy": [
+          "single_continuous_lotus_petal",
+          "narrow_curved_basal_arc",
+          "broad_lower_lamina",
+          "maximum_width_below_mid_length",
+          "continuous_reinforced_perimeter_ridge",
+          "paired_thin_basal_stripes",
+          "paired_thin_apical_stripes",
+          "uninterrupted_open_middle_field",
+          "soft_tangent_continuous_apex",
+          "smooth_structural_back",
+          "no_stem",
+          "no_tail",
+          "no_leaf_midrib",
+          "no_branching_veins"
+        ],
+        "capture_contract": {
+          "required_values": [
+            "outline.width_stations_mm",
+            "outline.normalized_width_stations",
+            "outline.base.chord_width_mm",
+            "outline.base.sagitta_mm",
+            "outline.base.arc_radius_mm",
+            "outline.base.sag_fade_u_ratio",
+            "outline.apex.radius_mm",
+            "outline.apex.included_angle_deg",
+            "surface_relief.longitudinal_profile",
+            "surface_relief.crown",
+            "surface_relief.recessed_field",
+            "surface_relief.rolled_margin",
+            "thickness.function",
+            "meshing.minimum_half_width_mm",
+            "mesh_finish.edge_bevel_width_mm",
+            "mesh_finish.edge_bevel_segments",
+            "surface_relief.surface_details.border_ridge",
+            "surface_relief.surface_details.stripes"
+          ],
+          "outline_tolerance_mm": 0.01,
+          "surface_tolerance_mm": 0.01,
+          "angular_tolerance_deg": 0.1,
+          "symmetry_tolerance_mm": 0.01
+        },
+        "meshing": {
+          "minimum_half_width_mm": 0.012
+        },
+        "mesh_finish": {
+          "edge_bevel_width_mm": 0.003,
+          "edge_bevel_segments": 3
+        }
+      },
+      "cup_petal": {
+        "name": "Cup Petal Prototype",
+        "kind": "cup_prototype",
+        "entity_id": "lotus_ring.petal.prototype.cup",
+        "length_mm": 3.5355339059327378,
+        "maximum_width_mm": 2.4,
+        "maximum_relief_mm": 0.35,
+        "base_thickness_mm": 0.3,
+        "tip_thickness_mm": 0.25,
+        "centerline": {
+          "model": "cubic_control_points",
+          "control_points_normal_offset_z_offset_mm": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.1785113019775793
+            ],
+            [
+              0.0,
+              2.3570226039551585
+            ],
+            [
+              0.0,
+              3.5355339059327378
+            ]
+          ]
+        }
+      },
+      "shoulder_petal": {
+        "name": "Shoulder Petal Prototype",
+        "kind": "shoulder_prototype",
+        "entity_id": "lotus_ring.petal.prototype.shoulder",
+        "length_mm": 3.5355339059327378,
+        "maximum_width_mm": 2.4,
+        "maximum_relief_mm": 0.35,
+        "base_thickness_mm": 0.3,
+        "tip_thickness_mm": 0.25,
+        "centerline": {
+          "model": "piecewise_tangent_angles",
+          "curve_plane": "local_YZ",
+          "angle_reference": "degrees_from_root_to_tip_chord",
+          "positive_local_Y": "arches_above_the_shoulder_chord_before_curving_down_to_contact",
+          "integration_samples": 4096,
+          "angle_stations": [
+            {
+              "u": 0.0,
+              "angle_deg": 18.0
+            },
+            {
+              "u": 0.2,
+              "angle_deg": 12.0
+            },
+            {
+              "u": 0.4,
+              "angle_deg": 4.0
+            },
+            {
+              "u": 0.6,
+              "angle_deg": -4.0
+            },
+            {
+              "u": 0.8,
+              "angle_deg": -12.0
+            },
+            {
+              "u": 1.0,
+              "angle_deg": -18.0
+            }
+          ]
+        }
+      }
+    },
+    "construction_constraints": {
+      "shared_generator": true,
+      "one_variant_per_output": true,
+      "cup_petal_name_replaces_lotus_petal_name": true,
+      "shoulder_curve_is_measurement_driven": true,
+      "excludes": [
+        "ring_band",
+        "cup_hardware",
+        "diamond",
+        "materials",
+        "lighting",
+        "camera",
+        "rendering"
+      ]
+    },
+    "validation": {
+      "cup_and_shoulder_same_arc_length": true,
+      "cup_and_shoulder_same_maximum_width": true,
+      "cup_and_shoulder_same_relief": true,
+      "shoulder_angle_station_count": 6,
+      "minimum_structural_thickness_mm": 0.25
+    },
+    "selected_variant": "shoulder_petal"
+  }
+}

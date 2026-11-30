@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-camera",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "location_xyz_mm": [
+        25.0,
+        -48.0,
+        22.0
+      ],
+      "target_xyz_mm": [
+        0.0,
+        0.0,
+        2.8
+      ],
+      "lens_mm": 70.0,
+      "sensor_width_mm": 36.0,
+      "depth_of_field": {
+        "enabled": true,
+        "focus": "target_object",
+        "focus_xyz_mm": [
+          0.0,
+          0.0,
+          13.2
+        ],
+        "f_stop": 2.8,
+        "aperture_blades": 9,
+        "aperture_rotation_deg": 8.0,
+        "aperture_ratio": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,124 @@
+package artwork.lotus.animation
+
+import aurora.dreamiverse.sarga.creative.blender.animation.model.ActionExtrapolation
+import aurora.dreamiverse.sarga.creative.blender.animation.model.FrameMapping
+import aurora.dreamiverse.sarga.creative.blender.animation.model.KeyInterpolation
+import aurora.dreamiverse.sarga.creative.blender.animation.model.TimeRange
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.FrameEndRule
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.FrameRangeSpec
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.InterpolationRule
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.KeyTrackSpec
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.MotionKeySpec
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.MotionTarget
+import aurora.dreamiverse.sarga.creative.blender.animation.motion.model.TransformChannel
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelSelection
+import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.property
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.roleProperties
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
+import aurora.dreamiverse.sarga.creative.blender.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.creative.blender.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.creative.blender.evaluation.operation.NativeCoordinates
+import aurora.dreamiverse.sarga.creative.blender.scene.model.BlenderAssetTypes
+import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.element
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.DescriptorRowAccess
+import aurora.dreamiverse.sarga.creative.components.port.model.CardinalityMax
+import aurora.dreamiverse.sarga.creative.components.port.model.PortCategory
+import aurora.dreamiverse.sarga.creative.components.port.model.PortContract
+import aurora.dreamiverse.sarga.creative.components.schema.model.FoundationParameterContracts
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.SpecList
+import aurora.dreamiverse.sarga.creative.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.creative.foundation.registry.Types
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Affine3
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Axis
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.Vec3
+import aurora.dreamiverse.sarga.creative.foundation.spatial.operation.Frames
+import aurora.dreamiverse.sarga.creative.foundation.temporal.model.TimeDomainId
+import aurora.dreamiverse.sarga.creative.foundation.temporal.model.TimePoint
+import aurora.dreamiverse.sarga.creative.foundation.temporal.model.TimeSpan
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.AssemblyTransforms
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.MotionActionBinding
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.PlacementId
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.PlacementSetEntry
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.PlacementSetSpec
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.StagingSpec
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import kotlin.math.PI
+
+/** Animate only the measured ring members around the authored pivot, leaving the pedestal static. */
+class TurntableAnimation : ArtistBlenderComponent<TurntableAnimationSchema>(TurntableAnimationSchema::class) {
+    private val root = componentRoot("AURORA_TURNTABLE_ANIMATION")
+    private val rotorId = "lotus_ring.animation.turntable_root"
+    private val rotor = role(rotorId, "Lotus Ring Turntable Root", roleProperties(
+        property("aurora_entity_id", NativeMetadataType.Text, constant(rotorId))))
+    private val action = role("lotus_ring.animation.turntable_action", "Lotus Ring Turntable Rotation")
+    private val stage = collectionInput("stage")
+    private val animated = modelOutput("rotation", rotor)
+    private val component = collectionOutput("component", root)
+    private val motionOutput = ports.output("turntable-motion",
+        PortContract(PortCategory.ASSET, FoundationParameterContracts.registered(BlenderAssetTypes.actions)),
+        0, CardinalityMax.Finite(1))
+
+    init {
+        roleMembers(motionOutput, EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export))
+    }
+
+    override fun buildChoice() = artistBuild {
+        val members = input(stage).single().objects.associateBy { view ->
+            val identity = view.descriptor.properties.properties.firstOrNull { it.name == "aurora_entity_id" }
+            (identity?.value as? NativeMetadataValue.Text)?.value
+        }
+        val selected = measurements[schema.animatedEntities].value.mapValues { id ->
+            requireNotNull(members[id]) { "Turntable stage is missing '$id'." }
+        }
+        val sourceSpace = selected.first().descriptor.transform.to
+        val stageRoot = members.getValue("lotus_ring.stage.product_root")
+        val context = DescriptorRowAccess.context(measurements)
+        val registry = requireNotNull(context.registry)
+        val coordinates = registry.providedFacetedArtistProfile().coordinates
+        val matrix = requireNotNull(stageRoot.matrixWorld).value.coefficients
+        val stageToWorld = Affine3.rowMajor(stageRoot.descriptor.space, sourceSpace,
+            matrix.mapIndexed { index, value ->
+                if (index < 12 && index % 4 == 3) NativeCoordinates.readLength(value, coordinates).inMeters() else value
+            })
+        val localPivot = Point3(stageRoot.descriptor.space, measurements[element(schema.pivot, 0L)].value,
+            measurements[element(schema.pivot, 1L)].value, measurements[element(schema.pivot, 2L)].value)
+        val frame = Frames.fromSourceAxes(stageToWorld.transform(localPivot),
+            Vec3(matrix[2], matrix[6], matrix[10]), Vec3(matrix[0], matrix[4], matrix[8]))
+        val placement = PlacementId("turntable-pivot")
+        val placements = PlacementSetSpec(SpecList.of(PlacementSetEntry(placement,
+            PlacementSpec.At(ArtistValues.literal(frame, Types.frame, registry, context)))))
+        val product = scenes.stage(StagingSpec(ModelInput.Port(stage), rotor, ModelSelection.Members(selected.mapValues { it.address }),
+            placements, placement, worldTransforms = AssemblyTransforms.PreserveSavedWorld))
+        val range = FrameRangeSpec(ArtistValues.frameNumber(measurements[schema.frameStart]),
+            ArtistValues.frameNumber(measurements[schema.frameEnd]), FrameEndRule.Inclusive,
+            ArtistValues.frameRate(measurements[schema.fps], ArtistValues.literal(1L)))
+        val domain = TimeDomainId("lotus-ring-turntable")
+        val clock = FrameMapping(domain, range.rate.value, TimePoint(domain, TimeSpan.seconds(0)))
+        val begin = clock.timeAt(range.first.value)
+        val bound = motion.inAction(MotionActionBinding(action, clock, TimeRange(begin, begin + range.duration)))
+        fun rotationKey(time: TimeSpan, radians: Double) = MotionKeySpec(
+            ArtistValues.literal(time, Types.timeSpan, registry, context),
+            ArtistValues.literal(Angle.radians(radians), Types.angle, registry, context))
+        val keys = SpecList.of(rotationKey(begin.offset, 0.0),
+            rotationKey(clock.timeAt(range.last.value).offset, 2.0 * PI * measurements[schema.turns].value.value))
+        val axis = Axis.valueOf(measurements[schema.axis].value)
+        bound.apply(bound.track(KeyTrackSpec(MotionTarget(rotor, TransformChannel.EulerAngle(axis)),
+            keys, domain, InterpolationRule.Channel(KeyInterpolation.Linear), ActionExtrapolation.Hold)), product)
+        val collection = assemblies.group(root, product)
+        output(animated, product)
+        output(component, collection)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+}

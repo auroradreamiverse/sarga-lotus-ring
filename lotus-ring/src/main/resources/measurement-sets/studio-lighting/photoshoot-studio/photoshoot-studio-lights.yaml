@@ -1,0 +1,66 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-lighting
+  version: 1.1.0
+values:
+  schema_version: 1.0.0
+  parameters:
+    target_xyz_mm:
+    - 0.0
+    - 0.0
+    - 17.0
+    lights:
+    - id: key
+      location_xyz_mm:
+      - 55.0
+      - -55.0
+      - 78.0
+      energy_w: 62000.0
+      shape: RECTANGLE
+      size_mm: 30.0
+      size_y_mm: 15.0
+      color_rgb:
+      - 1.0
+      - 0.98
+      - 0.94
+    - id: fill
+      location_xyz_mm:
+      - -48.0
+      - -30.0
+      - 54.0
+      energy_w: 42000.0
+      shape: RECTANGLE
+      size_mm: 36.0
+      size_y_mm: 18.0
+      color_rgb:
+      - 0.93
+      - 0.97
+      - 1.0
+    - id: rim
+      location_xyz_mm:
+      - 18.0
+      - 55.0
+      - 65.0
+      energy_w: 72000.0
+      shape: RECTANGLE
+      size_mm: 24.0
+      size_y_mm: 10.0
+      color_rgb:
+      - 1.0
+      - 0.97
+      - 0.91
+    - id: front
+      location_xyz_mm:
+      - -5.0
+      - -48.0
+      - 18.0
+      energy_w: 32000.0
+      shape: RECTANGLE
+      size_mm: 28.0
+      size_y_mm: 12.0
+      color_rgb:
+      - 0.98
+      - 1.0
+      - 1.0

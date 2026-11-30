@@ -1,0 +1,62 @@
+package artwork.lotus.lighting.studio.v100
+
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.*
+import aurora.dreamiverse.sarga.creative.blender.scene.model.DataKind
+import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class StudioLightingV100 : ArtistBlenderComponent<StudioLightingV100Schema>(StudioLightingV100Schema::class) {
+    private val root = componentRoot("AURORA_STUDIO_LIGHTING", originalIdentity("$ID.collection"))
+    private val targetId = "lotus_ring.lighting.target"
+    private val target = role(targetId, "Jewelry Light Target", originalIdentity(targetId))
+    private val slots = listOf("key" to "Studio Key", "fill" to "Studio Fill", "rim" to "Studio Rim", "front" to "Studio Front")
+        .associate { (label, name) ->
+            val id = "lotus_ring.light.$label"
+            val light = role(id, name, originalIdentity(id))
+            val data = role("$id.data", name, originalIdentity("$id.data"))
+            val dataSlot = EntityRoleMember.Data(data, DataKind.LIGHT)
+            val port = if (label == "key") {
+                lightsOutput(label, light, dataSlot, EntityRoleMember.Native(target, NativeKind.OBJECT, EntityRoleVisibility.Closure))
+            } else {
+                lightsOutput(label, light, dataSlot)
+            }
+            label to Triple(light, data, port)
+        }
+    private val component = collectionOutput("component", root)
+
+    override fun buildChoice() = artistBuild {
+        val rows = measurements.rows(schema.lights).rows
+        val rowType = schema.lightRecord.schema
+        val ids = rows.map { it.values[rowType.id] }
+        require(ids.toSet() == slots.keys && ids.size == slots.size) { "Studio lighting roles do not match the authored rig" }
+        val rig = rows.map { row ->
+            val id = row.values[rowType.id]
+            val (body, data, port) = slots.getValue(id)
+            val nativeName = "Studio " + id.replaceFirstChar { it.uppercaseChar() }
+            val light = realizeLights(lights.light(schema.light(measurements, row, nativeName)), body, data,
+                aimPoint = target.takeIf { id == "key" })
+            // Read the rig's bodies while this light's native observation is current.
+            Triple(port, light, light.objects.toList())
+        }
+        val collection = assemblies.group(root, *rig.flatMap { it.third }.toTypedArray())
+        rig.forEach { (port, light, _) -> output(port, light) }
+        output(component, collection)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(id: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("lighting")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(id)),
+        property("aurora_builder", NativeMetadataType.Text, constant("StudioLightingBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-lighting"
+        const val VERSION = "1.0.0"
+        const val SCHEMA_REVISION = 1
+    }
+}

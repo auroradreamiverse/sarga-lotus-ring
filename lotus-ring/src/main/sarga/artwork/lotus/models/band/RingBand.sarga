@@ -1,0 +1,47 @@
+package artwork.lotus.models.band
+
+import aurora.dreamiverse.sarga.execution.core.plan.operation.SourcePlan
+import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class RingBand : ArtistBlenderComponent<RingBandSchema>(RingBandSchema::class) {
+    private val root = componentRoot("AURORA_RING_BAND", originalIdentity("$ID.collection"))
+    private val band = role("lotus_ring.band", nativeName = constant("Ring Band"), dataName = constant("Ring Band_Mesh"),
+        properties = originalIdentity("lotus_ring.band") +
+            roleProperties(property("aurora_role", NativeMetadataType.Text, constant("plain_ring_shank"))))
+    private val component = modelOutput("component", band)
+    private val collection = collectionOutput("collection", root)
+
+    override fun buildChoice() = artistBuild {
+        forms.contourBand(measurements.settings(schema.band)).use { recipe ->
+            val body = create(recipe, band)
+            details.bevel(body, measurements.settings(schema.edge))
+            val nativeCollection = assemblies.group(root, body)
+            output(component, body)
+            output(collection, nativeCollection)
+        }
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(entity: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("model")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+        property("aurora_builder", NativeMetadataType.Text, constant("RingBandBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-band"
+        const val SCHEMA_REVISION = 1
+    }
+}
+
+@SourcePlan("band", outputs = ["blend"], inputs = [
+    "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
+])
+class LotusBandSourcePlan : LotusPlanEntry("band")

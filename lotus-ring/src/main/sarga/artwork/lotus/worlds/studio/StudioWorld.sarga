@@ -1,0 +1,36 @@
+package artwork.lotus.worlds.studio
+
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class StudioWorld : ArtistBlenderComponent<StudioWorldSchema>(StudioWorldSchema::class) {
+    private val root = componentRoot("AURORA_STUDIO_WORLD", originalIdentity("$ID.collection"))
+    private val studio = role("lotus_ring.world.studio", nativeName = "Lotus Ring Studio World",
+        properties = originalIdentity("lotus_ring.world.studio"))
+    private val component = worldOutput("component", studio)
+    private val collection = collectionOutput("collection", root)
+
+    override fun buildChoice() = artistBuild {
+        val nativeCollection = assemblies.collection(root)
+        output(component, realizeWorld(worlds.environment(measurements.settings(schema.world)), studio))
+        output(collection, assemblies.finishCollection(nativeCollection))
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(entity: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("world")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+        property("aurora_builder", NativeMetadataType.Text, constant("StudioWorldBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-world"
+        const val VERSION = "1.0.0"
+        const val SCHEMA_REVISION = 1
+    }
+}

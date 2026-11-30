@@ -1,0 +1,33 @@
+package artwork.lotus.production
+
+import aurora.dreamiverse.sarga.core.application.model.SargaApplication
+import aurora.dreamiverse.sarga.core.application.model.SargaDiscovery
+import aurora.dreamiverse.sarga.core.application.model.SargaProgram
+
+private val componentIds = setOf("band", "cup-petal", "shoulder-petal", "center-diamond", "cup")
+
+@SargaApplication(id = "lotus-diamond-ring", default = true)
+class LotusDiamondRingApplication : SargaProgram {
+    override fun run(arguments: List<String>, discovery: SargaDiscovery): Int {
+        if (arguments.isEmpty() || arguments == listOf("ring")) {
+            return discovery.runPipeline(":lotus-m1-ring")
+        }
+        require(arguments.size == 2 && arguments.first() == "component") {
+            "Expected 'ring' or 'component <${componentIds.joinToString("|")}>'."
+        }
+        return buildComponent(arguments[1], discovery)
+    }
+}
+
+@SargaApplication(id = "lotus-component")
+class LotusComponentApplication : SargaProgram {
+    override fun run(arguments: List<String>, discovery: SargaDiscovery): Int {
+        require(arguments.size == 1) { "Expected one Lotus component ID." }
+        return buildComponent(arguments.single(), discovery)
+    }
+}
+
+private fun buildComponent(id: String, discovery: SargaDiscovery): Int {
+    require(id in componentIds) { "Unknown Lotus component '$id'. Choose ${componentIds.joinToString()}." }
+    return discovery.runOperation(":$id").exitCode
+}

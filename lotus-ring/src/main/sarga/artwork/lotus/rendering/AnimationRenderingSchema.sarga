@@ -1,0 +1,19 @@
+package artwork.lotus.rendering
+
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.BooleanType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.StringType
+
+class AnimationRenderingSchema : LotusRenderConfiguration("lotus-ring-animation-rendering") {
+    val motionBlur = parameters.required("motion_blur", BooleanType())
+    val shutter = parameters.required("motion_blur_shutter", scalar)
+    val frameFormat = parameters.required("frame_format", EnumType(setOf("PNG")))
+    val frameDepth = parameters.required("frame_color_depth", EnumType(setOf("8", "16")))
+    val framesDirectory = parameters.required("frames_directory", StringType(1L))
+    val codec = parameters.required("video_codec", EnumType(setOf("libx264")))
+    val pixelFormat = parameters.required("video_pixel_format", EnumType(setOf("yuv420p")))
+    val crf = parameters.required("video_crf", IntegerType(0L, 51L))
+    val cleanupFrames = parameters.required("cleanup_frames_after_encoding", BooleanType())
+    val outputFile = parameters.required("output_file", StringType(1L))
+}

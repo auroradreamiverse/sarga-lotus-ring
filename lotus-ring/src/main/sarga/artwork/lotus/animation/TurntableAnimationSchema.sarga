@@ -1,0 +1,38 @@
+package artwork.lotus.animation
+
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.DurationType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.creative.foundation.temporal.model.DurationUnit
+
+class TurntableAnimationSchema : ConfigurationSchema() {
+    private val parameters = scope("values.parameters")
+
+    val fps = parameters.required("fps", IntegerType(1L))
+    val frameStart = parameters.required("frame_start", IntegerType())
+    val frameEnd = parameters.required("frame_end", IntegerType())
+    val duration = parameters.required("duration_seconds", DurationType(DurationUnit.SECOND))
+    val axis = parameters.required("rotation_axis", EnumType(setOf("X", "Y", "Z")))
+    val turns = parameters.required("turns", ScalarType.binary64(PrecisionConversion.AllowRounding))
+    val interpolation = parameters.required("interpolation", EnumType(setOf("LINEAR")))
+    val pivot = parameters.required("root_xyz_mm",
+        ListType(LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)), 3L, 3L))
+    val animatedEntities = parameters.required("animated_entities", ListType(StringType(1L), 1L))
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf("lotus-ring-turntable-animation")), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}

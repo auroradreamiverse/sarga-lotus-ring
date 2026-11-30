@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-slow-turntable",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {}
+  }
+}

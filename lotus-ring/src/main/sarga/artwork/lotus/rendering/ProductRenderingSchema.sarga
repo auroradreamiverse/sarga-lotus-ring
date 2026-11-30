@@ -1,0 +1,49 @@
+package artwork.lotus.rendering
+
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.BooleanType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+
+open class LotusRenderConfiguration(componentId: String) : ConfigurationSchema() {
+    protected val parameters = scope("values.parameters")
+    protected val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+
+    val engine = parameters.required("engine", EnumType(setOf("CYCLES")))
+    val width = parameters.required("resolution_x_px", IntegerType(1L))
+    val height = parameters.required("resolution_y_px", IntegerType(1L))
+    val percentage = parameters.required("resolution_percentage", IntegerType(1L))
+    val samples = parameters.required("samples", IntegerType(1L))
+    val adaptiveSampling = parameters.required("adaptive_sampling", BooleanType())
+    val adaptiveThreshold = parameters.required("adaptive_threshold", scalar)
+    val denoising = parameters.required("denoising", BooleanType())
+    val maxBounces = parameters.required("max_bounces", IntegerType(0L))
+    val transmissionBounces = parameters.required("transmission_bounces", IntegerType(0L))
+    val transparentBounces = parameters.required("transparent_bounces", IntegerType(0L))
+    val view = parameters.required("view_transform", EnumType(setOf("AgX")))
+    val look = parameters.required("look", StringType(1L))
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf(componentId)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}
+
+class ProductRenderingSchema : LotusRenderConfiguration("lotus-ring-rendering") {
+    val diffuseBounces = parameters.required("diffuse_bounces", IntegerType(0L))
+    val glossyBounces = parameters.required("glossy_bounces", IntegerType(0L))
+    val volumeBounces = parameters.required("volume_bounces", IntegerType(0L))
+    val transparentBackground = parameters.required("transparent_background", BooleanType())
+    val fileFormat = parameters.required("file_format", EnumType(setOf("PNG")))
+    val colorMode = parameters.required("color_mode", EnumType(setOf("RGB")))
+    val colorDepth = parameters.required("color_depth", EnumType(setOf("8", "16")))
+    val exposure = parameters.required("exposure", scalar)
+    val outputFile = parameters.required("output_file", StringType(1L))
+}

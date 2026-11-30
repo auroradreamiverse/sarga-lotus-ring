@@ -1,0 +1,22 @@
+package artwork.lotus.pipelines
+
+import aurora.dreamiverse.sarga.creative.components.component.model.ComponentContractRef
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.TypeRef
+import aurora.dreamiverse.sarga.creative.foundation.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.execution.core.process.model.ToolContractRef
+import aurora.dreamiverse.sarga.pipelines.core.source.authoring.*
+import aurora.dreamiverse.sarga.pipelines.core.source.model.*
+
+val turntablePipeline = pipeline("lotus-ring-slow-turntable", version = 1) {
+    input("studio", PipelineInputContract.Component(ComponentContractRef.Concrete(TypeRef("sarga.blender.workspace-plan", 2))))
+    tool(PipelineTool("blender", ToolContractRef("sarga.blender.tool", 2), null, null))
+    step(PipelineStep("scene", PipelineStepRef("sarga.blender.assembly.build", 1), bindings = pipelineBindings {
+        binding("subject", PipelineBinding.Input("studio"))
+        binding("blender", PipelineBinding.Input("blender"))
+    }))
+    val result = PipelineBinding.StepOutput("scene", "blend")
+    output("blend", result, destination = "studio/lotus_diamond_ring_slow_turntable.blend")
+    output("render-1", result, PipelineOutputPublication(
+        PortableRelativePath("lotus_ring_slow_turntable.mp4"),
+        PortableRelativePath("renders/animations/lotus_ring_slow_turntable.mp4"), PipelineOutputPublication.Kind.File, replace = true))
+}

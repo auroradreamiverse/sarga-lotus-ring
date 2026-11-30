@@ -1,0 +1,44 @@
+package artwork.lotus.scenes
+
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.artwork.model.*
+import aurora.dreamiverse.sarga.creative.blender.assets.model.*
+import aurora.dreamiverse.sarga.creative.blender.presentation.model.*
+import aurora.dreamiverse.sarga.creative.components.component.model.*
+
+/* [PHOTO-SCENE-01] [PHOTO-SCENE-02] [PHOTO-SCENE-03]
+ * Source photoshoot_scene_builder.py.
+ * Ordered inputs retain the full source scene/resource closure. The first input
+ * already owns the product; it is admitted once. World remains the exact input.
+ * No native append/open, camera enumeration, marker loop or duplicate ring import.
+ */
+class PhotoshootScene : ArtistBlenderComponent<PhotoshootSceneSchema>(PhotoshootSceneSchema::class) {
+    override val identity = ComponentIdentity("lotus-ring-photoshoot","1.0.0")
+    override val sceneInputPolicy = SourceScenePolicy(
+        loading=SceneInputPolicy.AppendOnly,
+        alreadyContained=ReuseExactSource,candidate=PrivateCopy)
+    private val root = componentRoot("AURORA_LOTUS_RING_PHOTOSHOOT")
+    private val pedestal = modelInput("pedestal",ComponentOutputRef("lotus-ring-velvet-pedestal","1.0.0","component"),Cardinality.One)
+    private val presentation = modelInput("presentation",ComponentOutputRef("lotus-ring-presentation-effects","1.0.0","component"),Cardinality.One)
+    private val lighting = modelInput("lighting",ComponentOutputRef("lotus-ring-lighting","1.1.0","component"),Cardinality.One)
+    private val world = inputPort("world",WorldArtifactContract,ComponentOutputRef("lotus-ring-world","1.0.0","component"),Cardinality.One)
+    private val cameras = modelInput("cameras",ComponentOutputRef("lotus-ring-photoshoot-cameras","1.0.0","component"),Cardinality.One)
+    private val component = sceneOutput("component",root)
+    private val productRole = role("lotus_ring.scene.product")
+    private val presentationRole = role("lotus_ring.scene.presentation")
+    private val lightingRole = role("lotus_ring.scene.lighting")
+    private val cameraRole = role("lotus_ring.scene.cameras")
+    override fun buildChoice() = artistBuild {
+        val scene = realizeScene(scenes.compose(SceneSpec(name=SceneValue.CurrentName,
+            members=SpecList.of(
+                SceneMemberSpec(ModelInput.Admitted(input(pedestal)),ModelSelection.Declared,null,productRole,PrivateCopy),
+                SceneMemberSpec(ModelInput.Admitted(input(presentation)),ModelSelection.Declared,null,presentationRole,PrivateCopy),
+                SceneMemberSpec(ModelInput.Admitted(input(lighting)),ModelSelection.Declared,null,lightingRole,PrivateCopy),
+                SceneMemberSpec(ModelInput.Admitted(input(cameras)),ModelSelection.Declared,null,cameraRole,PrivateCopy)),
+            world=null,camera=CameraSelection.ViewIdOrder(StableViewOrder.StableIdSort),
+            timeline=null,variants=SpecList.of())),root)
+        scenes.setWorld(scene,input(world))
+        output(component,scene)
+    }
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+}

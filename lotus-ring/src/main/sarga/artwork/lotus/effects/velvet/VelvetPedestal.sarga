@@ -1,0 +1,77 @@
+package artwork.lotus.effects.velvet
+
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelSelection
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
+import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.creative.blender.geometry.model.ShadingMode
+import aurora.dreamiverse.sarga.creative.blender.geometry.model.ShadingSpec
+import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.*
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class VelvetPedestal : ArtistBlenderComponent<VelvetPedestalSchema>(VelvetPedestalSchema::class) {
+    private val root = componentRoot("AURORA_VELVET_PEDESTAL", originalIdentity("$ID.collection"))
+    private val blockId = "lotus_ring.stage.velvet_block"
+    private val fabricId = "lotus_ring.stage.velvet_material"
+    private val productId = "lotus_ring.stage.product_root"
+    private val block = role(blockId, nativeName = constant("Velvet Jewelry Block"), dataName = constant("Cube"),
+        properties = originalIdentity(blockId))
+    private val fabric = role(fabricId, "Deep Charcoal Jewelry Velvet", originalIdentity(fabricId))
+    private val productRoot = role(productId, "Lotus Ring Product Placement Root", originalIdentity(productId) + roleProperties(
+        property("aurora_placements_json", NativeMetadataType.encodedField(schema.placements, ConfigurationFormat.JSON), from(schema.placements)),
+        property("aurora_default_placement_id", NativeMetadataType.Text, from(schema.defaultPlacementId)),
+        property("aurora_active_placement_id", NativeMetadataType.Text, from(schema.defaultPlacementId))))
+    private val product = collectionInput("product")
+    private val blockOutput = modelOutput("velvet-block", block)
+    private val materialOutput = materialOutput("velvet-material", fabric)
+    private val productOutput = modelOutput("product-placement", productRoot)
+    private val component = collectionOutput("component", root)
+
+    override fun buildChoice() = artistBuild {
+        val placements = schema.placementSet(measurements)
+        val source = input(product)
+        val objects = source.single().objects.associateBy { objectView ->
+            val property = objectView.descriptor.properties.properties.firstOrNull { it.name == "aurora_entity_id" }
+            (property?.value as? NativeMetadataValue.Text)?.value
+        }
+        val addresses = measurements[schema.stagedEntities].value.mapValues { id ->
+            requireNotNull(objects[id]) { "Velvet stage is missing ring entity $id" }.address
+        }
+        val pedestal = create(solids.box(measurements.settings(schema.block)), block)
+        details.bevel(pedestal, measurements.settings(schema.edge))
+        shading.apply(pedestal, ShadingSpec(ShadingMode.Smooth))
+        val velvet = materialize(appearance.principled(
+            schema.velvet(measurements, appearance.bumpNormal(schema.relief(measurements)))), fabric)
+        val finished = appearance.assign(pedestal, velvet)
+        val stage = scenes.stage(StagingSpec(
+            ModelInput.Port(product), productRoot, ModelSelection.Members(addresses), placements,
+            PlacementId(measurements[schema.defaultPlacementId].value),
+            // The saved matrices become local to the root. Its authored placement then moves the product.
+            worldTransforms = AssemblyTransforms.ComposeDeclared,
+        ))
+        val collection = assemblies.group(root, finished, stage)
+        output(blockOutput, finished)
+        output(materialOutput, velvet)
+        output(productOutput, stage)
+        output(component, collection)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(id: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("effect")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(id)),
+        property("aurora_builder", NativeMetadataType.Text, constant("VelvetPedestalBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-velvet-pedestal"
+        const val SCHEMA_REVISION = 1
+    }
+}

@@ -1,0 +1,102 @@
+package artwork.lotus.pipeline
+
+import artwork.lotus.assembly.LOTUS_PHOTOSHOOT_STILLS
+import artwork.lotus.assembly.LOTUS_PRODUCT_STILL
+import artwork.lotus.assembly.LOTUS_TURNTABLE_MOVIE
+
+import aurora.dreamiverse.sarga.creative.foundation.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchema
+import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
+import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.runtime.blender.bindings.model.BlenderTools
+import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceConfiguration
+import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceDefinition
+import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceDocumentTypes
+import aurora.dreamiverse.sarga.pipelines.blender.authoring.BlenderWorkspaceOperations
+import aurora.dreamiverse.sarga.pipelines.blender.model.BlenderPipelineArtifacts
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineContributor
+import aurora.dreamiverse.sarga.pipelines.core.model.PipelineInputs
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineOperations
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineRegistrar
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineRegistrationContext
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineTemplate
+import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineTemplateKeys
+import aurora.dreamiverse.sarga.pipelines.core.authoring.pipelineDefinition
+import aurora.dreamiverse.sarga.pipelines.core.model.PipelineDefinition
+import aurora.dreamiverse.sarga.pipelines.core.model.PipelineNoParameters
+import aurora.dreamiverse.sarga.pipelines.core.model.PipelineNoParametersType
+import aurora.dreamiverse.sarga.pipelines.core.model.PipelineTemplateRef
+import aurora.dreamiverse.sarga.pipelines.core.planning.PipelinePlanningContext
+import aurora.dreamiverse.sarga.pipelines.core.source.model.PipelineOutputPublication
+
+class LotusRingPipeline : CreativeExtension, PipelineContributor {
+    override fun register(registry: RegistryBuilder) = Unit
+
+    override fun registerPipelines(registrar: PipelineRegistrar, context: PipelineRegistrationContext) {
+        val selected = context.catalog.schema(BlenderWorkspaceDocumentTypes.definition)
+        require(selected.configurationType == BlenderWorkspaceDocumentTypes.configuration)
+        @Suppress("UNCHECKED_CAST")
+        val schema = selected as ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>
+        registrar.register(RingTemplate(schema))
+        registrar.register(StudioTemplate(schema, "product-studio", "studio/lotus_diamond_ring_product.blend",
+            "renders/photoshoots", listOf(LOTUS_PRODUCT_STILL)))
+        registrar.register(StudioTemplate(schema, "photoshoot", "studio/lotus_diamond_ring_photoshoot.blend",
+            "renders/photoshoots/lotus_ring", LOTUS_PHOTOSHOOT_STILLS))
+        registrar.register(StudioTemplate(schema, "slow-turntable", "studio/lotus_diamond_ring_slow_turntable.blend",
+            "renders/animations", listOf(LOTUS_TURNTABLE_MOVIE)))
+    }
+}
+
+private class RingTemplate(schema: ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>) :
+    PipelineTemplate<PipelineNoParameters> {
+    override val ref = PipelineTemplateRef("artwork.lotus.ring", 1)
+    override val parameterType = PipelineNoParametersType
+    override val defaultParameters = PipelineNoParameters
+    override val keys = PipelineTemplateKeys.create(ref)
+
+    private val assembly = keys.component("assembly", schema)
+    private val blender = keys.tool("blender", BlenderTools.nativeContract, BlenderTools.settingsType)
+    private val blend = keys.output("blend", BlenderPipelineArtifacts.workspaceBlend)
+    override val formals = keys.formals()
+
+    override fun expand(context: PipelinePlanningContext, parameters: PipelineNoParameters, inputs: PipelineInputs): PipelineDefinition =
+        pipelineDefinition(context) {
+            val operation = PipelineOperations.select(BlenderWorkspaceOperations.commonWorkspace())
+            val built = stage("assembly", context.instance.projectPath, inputs.component(assembly), operation, inputs.tool(blender))
+            export(blend, built.output(operation.blend), PortableRelativePath("assets/lotus-ring.blend"))
+        }
+}
+
+private class StudioTemplate(
+    schema: ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>,
+    private val studioName: String,
+    private val sceneDestination: String,
+    private val renderDirectory: String,
+    renders: List<String>,
+) :
+    PipelineTemplate<PipelineNoParameters> {
+    override val ref = PipelineTemplateRef("artwork.lotus.$studioName", 1)
+    override val parameterType = PipelineNoParametersType
+    override val defaultParameters = PipelineNoParameters
+    override val keys = PipelineTemplateKeys.create(ref)
+
+    private val studio = keys.component("studio", schema)
+    private val blender = keys.tool("blender", BlenderTools.nativeContract, BlenderTools.settingsType)
+    private val blend = keys.output("blend", BlenderPipelineArtifacts.workspaceBlend)
+    private val outputs = renders.mapIndexed { index, name ->
+        keys.output("render-${index + 1}", BlenderPipelineArtifacts.workspaceBlend) to name
+    }
+    override val formals = keys.formals()
+
+    override fun expand(context: PipelinePlanningContext, parameters: PipelineNoParameters, inputs: PipelineInputs): PipelineDefinition =
+        pipelineDefinition(context) {
+            val operation = PipelineOperations.select(BlenderWorkspaceOperations.commonWorkspace())
+            val built = stage(studioName, context.instance.projectPath, inputs.component(studio), operation, inputs.tool(blender))
+            val result = built.output(operation.blend)
+            export(blend, result, PortableRelativePath(sceneDestination))
+            for ((key, name) in outputs) {
+                export(key, result, PipelineOutputPublication(PortableRelativePath(name),
+                    PortableRelativePath("$renderDirectory/$name"), PipelineOutputPublication.Kind.File, replace = true))
+            }
+        }
+}

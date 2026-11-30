@@ -1,0 +1,121 @@
+package artwork.lotus.models.band
+
+import aurora.dreamiverse.sarga.creative.blender.modifiers.authoring.bind
+import aurora.dreamiverse.sarga.creative.blender.modifiers.model.BevelSpec
+import aurora.dreamiverse.sarga.creative.blender.modifiers.model.EdgeLimit
+import aurora.dreamiverse.sarga.creative.blender.modifiers.model.ModifierDisposition
+import aurora.dreamiverse.sarga.creative.blender.solids.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.solids.model.AngularWidthStation
+import aurora.dreamiverse.sarga.creative.blender.solids.model.ContourBandSpec
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.creative.foundation.curves.model.*
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.AngleUnit
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
+
+class RingBandSchema : ConfigurationSchema() {
+    class WidthStation : ConfigurationSchema() {
+        val angle = required("angle_deg", AngleType(AngleUnit.DEGREE, precision))
+        val width = required("axial_width_y_mm", millimetres)
+        init { metadata("region", "nominal_radial_thickness_mm") }
+    }
+
+    private val ring = scope("values.parameters.band")
+    private val opening = ring.scope("inner_opening")
+    private val envelope = ring.scope("outer_envelope")
+    private val section = ring.scope("base_section")
+    private val mesh = scope("values.generation.mesh_resolution")
+    private val stations = RecordType(WidthStation::class)
+
+    val innerX = opening.required("semi_axis_x_mm", millimetres)
+    val innerZ = opening.required("semi_axis_z_mm", millimetres)
+    val innerExponent = opening.required("exponent", scalar)
+    val outerX = envelope.required("semi_axis_x_mm", millimetres)
+    val outerZ = envelope.required("semi_axis_z_mm", millimetres)
+    val outerExponent = envelope.required("exponent", scalar)
+    val sectionExponent = section.required("cross_section_superellipse_exponent", scalar)
+    val edgeRadius = section.required("edge_radius_mm", millimetres)
+    val pathSegments = mesh.required("band_path_segments", IntegerType(3L))
+    val sectionSegments = mesh.required("band_section_segments", IntegerType(3L))
+    val widthStations = ring.required("section_stations", ListType(stations, minimum = 8L))
+
+    private val xz = PlaneSpec.bind(u = constant(AxisDirection.PositiveX), v = constant(AxisDirection.PositiveZ))
+    private val sampling = CurveSamples.Count.bind(count = fromCount(pathSegments))
+    private val profileMethod = constant(ProfileMethod.SignedPowerAxisZeroV1)
+    private val inner = SuperellipseSpec.bind(Span2Spec.Radii.bind(from(innerX), from(innerZ)),
+        from(innerExponent), sampling, xz, method = profileMethod)
+    private val outer = SuperellipseSpec.bind(Span2Spec.Radii.bind(from(outerX), from(outerZ)),
+        from(outerExponent), sampling, xz, method = profileMethod)
+
+    val band = ContourBandSpec.bind(inner, outer,
+        AngularWidthStation.rows(widthStations, rowBindings(stations) {
+            AngularWidthStation.bind(fromRow(schema.angle), fromRow(schema.width))
+        }), from(sectionExponent), fromCount(pathSegments), fromCount(sectionSegments))
+
+    val edge = BevelSpec.bind(width = from(edgeRadius), segments = constant(3L),
+        limit = EdgeLimit.Angle.bind(constant(Angle.degrees(30.0))), clampOverlap = constant(true),
+        disposition = constant(ModifierDisposition.KeepUnapplied), name = constant("Construction Edge Radius"))
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(), captureWritable = false)
+        required("component.id", EnumType(setOf(RingBand.ID)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata(
+            "values.schema_version",
+            "values.coordinate_system",
+            "values.generation.deterministic",
+            "values.generation.random_seed",
+            "values.generation.apply_object_transforms",
+            "values.generation.merge_distance_mm",
+            "values.generation.surface_tolerance_mm",
+            "values.generation.angular_tolerance_deg",
+            "values.generation.mesh_resolution.cup_rim_segments",
+            "values.generation.mesh_resolution.petal_longitudinal_segments",
+            "values.generation.mesh_resolution.petal_transverse_segments",
+            "values.generation.mesh_resolution.stone_radial_segments",
+            "values.generation.symmetry",
+            "values.component",
+            "values.parameters.band.style",
+            "values.parameters.band.plane",
+            "values.parameters.band.inner_opening.curve",
+            "values.parameters.band.inner_opening.center_mm",
+            "values.parameters.band.inner_opening.width_mm",
+            "values.parameters.band.inner_opening.height_mm",
+            "values.parameters.band.inner_opening.parameterization",
+            "values.parameters.band.inner_opening.parameter_range_deg",
+            "values.parameters.band.inner_opening.exponent_status",
+            "values.parameters.band.outer_envelope.curve",
+            "values.parameters.band.outer_envelope.center_mm",
+            "values.parameters.band.outer_envelope.width_mm",
+            "values.parameters.band.outer_envelope.height_mm",
+            "values.parameters.band.outer_envelope.parameterization",
+            "values.parameters.band.outer_envelope.parameter_range_deg",
+            "values.parameters.band.outer_envelope.exponent_status",
+            "values.parameters.band.hard_boundary_rule",
+            "values.parameters.band.proportion_basis",
+            "values.parameters.band.base_section.axial_width_y_mm",
+            "values.parameters.band.base_section.radial_thickness_mm",
+            "values.parameters.band.base_section.profile",
+            "values.parameters.band.base_section.inside_radius_mm",
+            "values.parameters.band.base_section.outer_crown_radius_mm",
+            "values.parameters.band.base_section.outer_crown_radius_status",
+            "values.parameters.band.base_section.edge_radius_status",
+            "values.parameters.band.base_section.cross_section_superellipse_exponent_status",
+            "values.parameters.band.section_interpolation",
+            "values.parameters.band.shoulder_to_shank_blend",
+            "values.construction_constraints",
+            "values.validation",
+        )
+    }
+
+    private companion object {
+        val precision = PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)
+        val millimetres = LengthType(LengthUnit.MILLIMETRE, precision)
+        val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+    }
+}

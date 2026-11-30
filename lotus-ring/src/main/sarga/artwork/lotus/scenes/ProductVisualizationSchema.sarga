@@ -1,0 +1,33 @@
+package artwork.lotus.scenes
+
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.RecordType
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.StringType
+
+open class LotusSceneConfiguration(componentId: String) : ConfigurationSchema() {
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf(componentId)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}
+
+open class LotusComposedSceneConfiguration(componentId: String) : LotusSceneConfiguration(componentId) {
+    val componentRecord = RecordType(LotusSceneComponent::class)
+    val components = required("values.parameters.components", ListType(componentRecord, 1L))
+}
+
+class ProductVisualizationSchema : LotusComposedSceneConfiguration("lotus-ring-product-visualization")
+
+class LotusSceneComponent : ConfigurationSchema() {
+    val builder = required("builder", StringType(1L))
+    val componentId = required("component_id", StringType(1L))
+    val parameters = required("parameters", StringType(1L))
+    val output = required("output", StringType(1L))
+}

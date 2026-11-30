@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-turntable-cameras",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "sensor_width_mm": 36.0,
+      "shots": [
+        {
+          "id": "wide_velvet_establishing",
+          "title": "Wide Velvet Establishing",
+          "frame_start": 1,
+          "frame_end": 72,
+          "location_start_xyz_mm": [
+            68.0,
+            -112.0,
+            58.0
+          ],
+          "location_end_xyz_mm": [
+            58.0,
+            -105.0,
+            52.0
+          ],
+          "target_xyz_mm": [
+            0.0,
+            0.0,
+            11.0
+          ],
+          "focus_xyz_mm": [
+            0.0,
+            0.0,
+            16.0
+          ],
+          "lens_mm": 52.0,
+          "f_stop": 7.1
+        },
+        {
+          "id": "medium_ring_orbit",
+          "title": "Medium Ring Orbit",
+          "frame_start": 73,
+          "frame_end": 144,
+          "location_start_xyz_mm": [
+            45.0,
+            -78.0,
+            43.0
+          ],
+          "location_end_xyz_mm": [
+            35.0,
+            -72.0,
+            39.0
+          ],
+          "target_xyz_mm": [
+            0.0,
+            0.0,
+            16.5
+          ],
+          "focus_xyz_mm": [
+            0.0,
+            0.0,
+            20.0
+          ],
+          "lens_mm": 72.0,
+          "f_stop": 5.0
+        },
+        {
+          "id": "diamond_macro",
+          "title": "Diamond Macro Rotation",
+          "frame_start": 145,
+          "frame_end": 216,
+          "location_start_xyz_mm": [
+            25.0,
+            -60.0,
+            39.0
+          ],
+          "location_end_xyz_mm": [
+            18.0,
+            -56.0,
+            36.0
+          ],
+          "target_xyz_mm": [
+            0.0,
+            0.0,
+            25.5
+          ],
+          "focus_xyz_mm": [
+            0.0,
+            0.0,
+            26.0
+          ],
+          "lens_mm": 100.0,
+          "f_stop": 7.1
+        },
+        {
+          "id": "low_block_finale",
+          "title": "Low Block-Edge Finale",
+          "frame_start": 217,
+          "frame_end": 288,
+          "location_start_xyz_mm": [
+            -55.0,
+            -96.0,
+            20.0
+          ],
+          "location_end_xyz_mm": [
+            -65.0,
+            -106.0,
+            24.0
+          ],
+          "target_xyz_mm": [
+            0.0,
+            0.0,
+            14.0
+          ],
+          "focus_xyz_mm": [
+            0.0,
+            0.0,
+            17.0
+          ],
+          "lens_mm": 58.0,
+          "f_stop": 5.6
+        }
+      ]
+    }
+  }
+}

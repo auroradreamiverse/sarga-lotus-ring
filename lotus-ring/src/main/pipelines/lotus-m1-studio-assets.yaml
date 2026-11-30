@@ -1,0 +1,106 @@
+schema_version: 1
+pipeline:
+  id: lotus.m1.studio-assets
+  version: 1
+  tools:
+    blender:
+      contract: {id: sarga.blender.tool, version: 2}
+  workspaces:
+    cup-petal-json: {kind: blender, output: cup-petal-json.blend}
+    cup-petal-yaml: {kind: blender, output: cup-petal-yaml.blend}
+    product-lighting: {kind: blender, output: product-lighting.blend}
+    photoshoot-lighting: {kind: blender, output: photoshoot-lighting.blend}
+    product-camera: {kind: blender, output: product-camera.blend}
+    photoshoot-cameras: {kind: blender, output: photoshoot-cameras.blend}
+    studio-world: {kind: blender, output: studio-world.blend}
+    jewelry-presentation: {kind: blender, output: jewelry-presentation.blend}
+  steps:
+    cup-petal-json:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: cup-petal-json
+      component: {id: lotus-cup-petal, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    cup-petal-yaml:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: cup-petal-yaml
+      component: {id: lotus-cup-petal, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.yaml
+        source: project
+        format: YAML
+      bindings:
+        blender: {input: blender}
+    product-lighting:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: product-lighting
+      component: {id: lotus-ring-lighting, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    photoshoot-lighting:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: photoshoot-lighting
+      component: {id: lotus-ring-lighting, version: "1.1.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    product-camera:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: product-camera
+      component: {id: lotus-ring-camera, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    photoshoot-cameras:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: photoshoot-cameras
+      component: {id: lotus-ring-photoshoot-cameras, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    studio-world:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: studio-world
+      component: {id: lotus-ring-world, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+    jewelry-presentation:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      workspace: jewelry-presentation
+      component: {id: lotus-ring-presentation-effects, version: "1.0.0"}
+      configuration:
+        path: src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json
+        source: project
+        format: JSON
+      bindings:
+        blender: {input: blender}
+  outputs:
+    cup-petal-json: {binding: {workspace: cup-petal-json, member: blend}, destination: studio/cup-petal-json.blend}
+    cup-petal-yaml: {binding: {workspace: cup-petal-yaml, member: blend}, destination: studio/cup-petal-yaml.blend}
+    product-lighting: {binding: {workspace: product-lighting, member: blend}, destination: studio/product-lighting.blend}
+    photoshoot-lighting: {binding: {workspace: photoshoot-lighting, member: blend}, destination: studio/photoshoot-lighting.blend}
+    product-camera: {binding: {workspace: product-camera, member: blend}, destination: studio/product-camera.blend}
+    photoshoot-cameras: {binding: {workspace: photoshoot-cameras, member: blend}, destination: studio/photoshoot-cameras.blend}
+    studio-world: {binding: {workspace: studio-world, member: blend}, destination: studio/studio-world.blend}
+    jewelry-presentation: {binding: {workspace: jewelry-presentation, member: blend}, destination: studio/jewelry-presentation.blend}

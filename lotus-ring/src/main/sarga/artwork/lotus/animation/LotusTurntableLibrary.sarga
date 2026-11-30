@@ -1,0 +1,25 @@
+package artwork.lotus.animation
+
+import artwork.lotus.assembly.LotusRingModel
+import artwork.lotus.cameras.turntable.registerLotusTurntableCameras
+import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
+import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
+
+class LotusTurntableLibrary : CreativeExtension {
+    override fun register(registry: RegistryBuilder) {
+        val owner = ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0")
+        val profile = registry.freeze().providedFacetedArtistProfile()
+        registry.registerComponentAuthor(::TurntableAnimation, TurntableAnimationSchema::class,
+            owner, "lotus-ring-turntable-animation", 1,
+            ComponentAuthorDefaults(profile.reference, PublicationPolicy.Contribution(MetadataPolicy.None)))
+        registry.registerLotusTurntableCameras(owner)
+    }
+}
+
+class LotusTurntableModel : LotusRingModel("slow-turntable", setOf(LotusTurntableLibrary::class.java))

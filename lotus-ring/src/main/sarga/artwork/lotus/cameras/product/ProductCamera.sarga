@@ -1,0 +1,53 @@
+package artwork.lotus.cameras.product
+
+import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.*
+import aurora.dreamiverse.sarga.creative.blender.scene.model.DataKind
+import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class ProductCamera : ArtistBlenderComponent<ProductCameraSchema>(ProductCameraSchema::class) {
+    private val root = componentRoot("AURORA_PRODUCT_CAMERA", originalIdentity("$ID.collection"))
+    private val camera = role("lotus_ring.camera.product", ProductCameraSchema.CAMERA_NAME,
+        originalIdentity("lotus_ring.camera.product"))
+    private val data = role("lotus_ring.camera.product.data", ProductCameraSchema.CAMERA_NAME,
+        originalIdentity("lotus_ring.camera.product.data"))
+    private val target = role("lotus_ring.camera.target", "Product Camera Target",
+        originalIdentity("lotus_ring.camera.target"))
+    private val focus = role("lotus_ring.camera.focus", "Product Camera Focus",
+        originalIdentity("lotus_ring.camera.focus"))
+    private val component = cameraOutput("component", camera,
+        EntityRoleMember.Data(data, DataKind.CAMERA),
+        EntityRoleMember.Native(target, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+        EntityRoleMember.Native(focus, NativeKind.OBJECT, EntityRoleVisibility.Closure))
+    private val collection = collectionOutput("collection", root)
+
+    override fun buildChoice() = artistBuild {
+        val settings = measurements.settings(schema.camera)
+        require(settings.focus?.enabled?.value == true) {
+            "The original product camera requires its focus object."
+        }
+        val realized = realizeCamera(cameras.camera(settings), camera,
+            CameraMemberRoles(RoleSelection.One(data), RoleSelection.One(target), RoleSelection.One(focus)))
+        val originalCollection = assemblies.group(root, realized, realized.supportObjects[0], realized.supportObjects[1])
+        output(component, realized)
+        output(collection, originalCollection)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun originalIdentity(entity: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("camera")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+        property("aurora_builder", NativeMetadataType.Text, constant("ProductCameraBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-camera"
+        const val VERSION = "1.0.0"
+        const val SCHEMA_REVISION = 1
+    }
+}

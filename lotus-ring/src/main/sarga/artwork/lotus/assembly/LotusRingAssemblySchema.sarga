@@ -1,0 +1,157 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.creative.blender.assembly.authoring.bind
+import aurora.dreamiverse.sarga.creative.blender.assembly.model.*
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
+import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelSelection
+import aurora.dreamiverse.sarga.creative.components.configuration.model.NullableValue
+import aurora.dreamiverse.sarga.creative.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.SocketRef
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.*
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.*
+import aurora.dreamiverse.sarga.runtime.blender.artist.model.*
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.bind
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.settings
+import kotlin.math.abs
+
+class LotusRingAssemblySchema : ConfigurationSchema() {
+    private val precision = PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)
+    private val millimetres = LengthType(LengthUnit.MILLIMETRE, precision)
+    private val degrees = AngleType(AngleUnit.DEGREE, precision)
+    private val downward = constant(Direction3.of(Vec3(0.0, 0.0, -1.0)))
+    private val zero = constant(Length.meters(0.0))
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("component.id", EnumType(setOf(LotusRingAssembly.ID)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+    }
+
+    val measurementId = required("measurement_id", StringType(1L))
+    val schemaVersion = required("values.schema_version", StringType())
+    val parameterRevision = required("values.parameter_revision", StringType())
+    val componentId = required("values.component.id", StringType())
+    val componentType = required("values.component.type", StringType())
+    val componentBuilder = required("values.component.builder", StringType())
+    val componentDesignId = required("values.component.design_id", StringType())
+    val componentOutputFile = required("values.component.output_file", StringType())
+    internal val partRecord = RecordType(LotusRingAssemblyPart::class)
+    val components = required("values.components", ListType(partRecord, 4L, 4L))
+    val settingPlacementBandEntityId = required("values.setting_placement.band_entity_id", StringType(1L))
+    val settingPlacementLowerCupRingEntityId = required("values.setting_placement.lower_cup_ring_entity_id", StringType(1L))
+    val settingPlacementTranslatedComponentIds = required("values.setting_placement.translated_component_ids", ListType(StringType()))
+    val settingPlacementContactYMm = required("values.setting_placement.contact_y_mm", millimetres)
+    val settingPlacementContactRayStartZMm = required("values.setting_placement.contact_ray_start_z_mm", millimetres)
+    val settingPlacementAttachmentRule = required("values.setting_placement.attachment_rule", StringType())
+    val shoulderPlacementSourceComponentId = required("values.shoulder_placement.source_component_id", StringType())
+    val shoulderPlacementSourceEntityId = required("values.shoulder_placement.source_entity_id", StringType(1L))
+    val shoulderPlacementBandEntityId = required("values.shoulder_placement.band_entity_id", StringType(1L))
+    val shoulderPlacementCupRootEntityId = required("values.shoulder_placement.cup_root_entity_id", StringType(1L))
+    val shoulderPlacementSides = required("values.shoulder_placement.sides", ListType(StringType()))
+    val shoulderPlacementSurfaceFacingDirection = required("values.shoulder_placement.surface_facing_direction", ListType(ScalarType.binary64(PrecisionConversion.AllowRounding), 3L, 3L))
+    val shoulderPlacementRotationAboutCenterlineDeg = required("values.shoulder_placement.rotation_about_centerline_deg", degrees)
+    val shoulderPlacementWidthAxisRule = required("values.shoulder_placement.width_axis_rule", StringType())
+    val shoulderPlacementSurfaceRule = required("values.shoulder_placement.surface_rule", StringType())
+    val shoulderPlacementContactYMm = required("values.shoulder_placement.contact_y_mm", millimetres)
+    val shoulderPlacementContactRayStartZMm = required("values.shoulder_placement.contact_ray_start_z_mm", millimetres)
+    val shoulderPlacementContactSearchXMm = required("values.shoulder_placement.contact_search_x_mm", ListType(millimetres, 2L, 2L))
+    val shoulderPlacementContactSearchSamples = required("values.shoulder_placement.contact_search_samples", IntegerType(0L))
+    val shoulderPlacementContactRefinementSteps = required("values.shoulder_placement.contact_refinement_steps", IntegerType(0L))
+    val shoulderPlacementMaximumContactErrorMm = required("values.shoulder_placement.maximum_contact_error_mm", millimetres)
+    val shoulderPlacementLongitudinalFit = required("values.shoulder_placement.longitudinal_fit", StringType())
+    val shoulderPlacementRootRule = required("values.shoulder_placement.root_rule", StringType())
+    val shoulderPlacementTipRule = required("values.shoulder_placement.tip_rule", StringType())
+    val shoulderPlacementPreserveSourceMesh = required("values.shoulder_placement.preserve_source_mesh", BooleanType())
+    val shoulderPlacementMirrorAboutYzPlane = required("values.shoulder_placement.mirror_about_yz_plane", BooleanType())
+    val compositionMode = required("values.composition.mode", StringType())
+    val compositionPreserveSourceComponentIds = required("values.composition.preserve_source_component_ids", BooleanType())
+    val compositionRebuildComponentsInsideAssembly = required("values.composition.rebuild_components_inside_assembly", BooleanType())
+    val compositionMaterials = required("values.composition.materials", NullableType(StringType()))
+    val compositionLighting = required("values.composition.lighting", NullableType(StringType()))
+    val compositionEffects = required("values.composition.effects", NullableType(StringType()))
+    val compositionCamera = required("values.composition.camera", NullableType(StringType()))
+    val compositionRendering = required("values.composition.rendering", NullableType(StringType()))
+    val validationRequiredComponentOutputCount = required("values.validation.required_component_output_count", IntegerType(0L))
+    val validationExpectedAssemblyObjectCount = required("values.validation.expected_assembly_object_count", IntegerType(0L))
+    val validationShoulderPetalCount = required("values.validation.shoulder_petal_count", IntegerType(0L))
+    val validationCupAttachedToBand = required("values.validation.cup_attached_to_band", BooleanType())
+    val validationShoulderMatchesCupPetalSize = required("values.validation.shoulder_matches_cup_petal_size", BooleanType())
+    val validationShoulderCurveIsMeasurementDriven = required("values.validation.shoulder_curve_is_measurement_driven", BooleanType())
+    val validationLinearToleranceMm = required("values.validation.linear_tolerance_mm", millimetres)
+    val validationContactToleranceMm = required("values.validation.contact_tolerance_mm", millimetres)
+    val validationSourceOutputsAreImmutable = required("values.validation.source_outputs_are_immutable", BooleanType())
+    fun supportAttachment(values: Measurements, socket: SocketRef, members: ModelSelection) =
+        values.settings(SupportAttachmentSpec.bind(socket, ContactSelection.Role.bind(from(settingPlacementBandEntityId)),
+            ray(socket.frame.value.origin.space, from(settingPlacementContactYMm), from(settingPlacementContactRayStartZMm)),
+            constant(requireNotNull(socket.ring).sectionRadius), constant(socket.frame.value.origin),
+            members, from(validationContactToleranceMm), SupportAttachmentMethod.VerticalSupportTangentV1))
+
+    fun shoulders(values: Measurements, socket: SocketRef, source: ModelInput.Occurrence,
+        metrics: PrototypeMetricSelection,
+    ): MirroredContactSpec {
+        val space = socket.frame.value.origin.space
+        val origin = Point3.meters(space, 0.0, 0.0, 0.0)
+        val mirrorPlane = Frame(origin, Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0), Vec3(1.0, 0.0, 0.0))
+        val facing = directionBinding(from(element(shoulderPlacementSurfaceFacingDirection, 0L)),
+            from(element(shoulderPlacementSurfaceFacingDirection, 1L)),
+            from(element(shoulderPlacementSurfaceFacingDirection, 2L)))
+        val fit = FitSpec.bind(
+            source = ContactSelection.Role.bind(from(shoulderPlacementSourceEntityId)),
+            target = ContactSelection.Role.bind(from(shoulderPlacementBandEntityId)),
+            axis = constant(Direction3.of(Vec3(1.0, 0.0, 0.0))),
+            interval = lengthRangeBinding(from(element(shoulderPlacementContactSearchXMm, 0L)),
+                from(element(shoulderPlacementContactSearchXMm, 1L))),
+            tolerance = from(shoulderPlacementMaximumContactErrorMm),
+            iterations = fromCount(shoulderPlacementContactRefinementSteps),
+            method = constant(FitMethod.FirstBracketBisectionV1), tie = constant(FitTie.LowerParameter),
+            scanSamples = fromCount(shoulderPlacementContactSearchSamples),
+            ray = ray(space, from(shoulderPlacementContactYMm), from(shoulderPlacementContactRayStartZMm)),
+            mirror = MirrorFitSpec.bind(constant(mirrorPlane), constant(MirrorFacing.PreserveOriginal),
+                constant(AssetReuse.SharedUnchangedData)))
+        val sides = specRows(
+            NamedSideSpec.bind(from(element(shoulderPlacementSides, 0L)), constant(FiniteScalar(1.0)),
+                constant(LotusRingAssembly.RIGHT), constant("Shoulder Petal Right")),
+            NamedSideSpec.bind(from(element(shoulderPlacementSides, 1L)), constant(FiniteScalar(-1.0)),
+                constant(LotusRingAssembly.LEFT), constant("Shoulder Petal Left")),
+        )
+        return values.settings(MirroredContactSpec.bind(source, socket, fit, facing, sides, metrics,
+            MirroredContactSharing.FirstOwnedOccurrenceThenSharedCopy, from(shoulderPlacementMaximumContactErrorMm)))
+    }
+
+    private fun ray(space: CoordinateSpaceId, y: ValueBinding<Length>, z: ValueBinding<Length>) =
+        RayFitSpec.bind(point3Binding(zero, y, z, space), downward)
+
+    fun validateAssembly(values: Measurements) {
+        val rows = values.rows(components).rows
+        val ids = rows.map { it.values[partRecord.schema.componentId] }
+        val entities = rows.flatMap { it.values[partRecord.schema.entityIds].toList() }
+        require(ids.size.toLong() == values[validationRequiredComponentOutputCount].value && ids.distinct().size == ids.size)
+        require(entities.distinct().size == entities.size && rows.all { it.values[partRecord.schema.componentType] == "models" })
+        require(values[shoulderPlacementSides].value.toList() == listOf("right", "left"))
+        require(values[shoulderPlacementPreserveSourceMesh].value && values[shoulderPlacementMirrorAboutYzPlane].value)
+        require(abs(values[shoulderPlacementRotationAboutCenterlineDeg].value.inRadians() - Math.PI / 2) <= Math.toRadians(0.1))
+        require(values[compositionMode].value == "consume_generated_blend_outputs" &&
+            values[compositionPreserveSourceComponentIds].value && !values[compositionRebuildComponentsInsideAssembly].value)
+        require(listOf(compositionMaterials, compositionLighting, compositionEffects, compositionCamera, compositionRendering)
+            .all { values[it].value == NullableValue.Null }) { "Ring assembly must contain only the supplied model geometry" }
+        require(values[shoulderPlacementContactRayStartZMm].value.inMeters() > 0.0)
+        val range = values[shoulderPlacementContactSearchXMm].value
+        require(range[0L].inMeters() < range[1L].inMeters())
+    }
+
+}
+
+class LotusRingAssemblyPart : ConfigurationSchema() {
+    val builder = required("builder", StringType(1L))
+    val componentId = required("component_id", StringType(1L))
+    val componentType = required("component_type", EnumType(setOf("models")))
+    val parameters = required("parameters", StringType(1L))
+    val output = required("output", StringType(1L))
+    val entityIds = required("entity_ids", ListType(StringType(1L), 1L))
+}

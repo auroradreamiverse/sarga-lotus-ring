@@ -1,0 +1,11 @@
+.DS_Store
+.gradle/
+.kotlin/
+build/
+.sarga-local/
+.sarga-storyboard/
+.storyboard-source-bindings/
+
+/results/
+/lotus-ring/blender-package.local.properties
+**/docs/*.dplan

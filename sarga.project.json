@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "projectPath": ":",
+      "directory": ""
+    },
+    {
+      "projectPath": ":lotus-ring",
+      "directory": "lotus-ring"
+    },
+    {
+      "projectPath": ":art-a01-lotus-ring-design",
+      "directory": "storyboards/art-a01-lotus-ring-design"
+    },
+    {
+      "projectPath": ":lotus-ring-production",
+      "directory": "storyboards/lotus-ring-production"
+    }
+  ],
+  "targets": [
+    {
+      "id": ":art-a01-lotus-ring-design:storyboards",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.storyboards.LotusDesignStoryboard",
+      "libraryCoordinate": {
+        "group": "artwork.lotus.storyboards",
+        "module": "art-a01-lotus-ring-design",
+        "version": "1.0.0"
+      },
+      "validationTimeoutSeconds": 480,
+      "resourceRoots": [
+        {
+          "id": "main",
+          "path": "src/main/resources"
+        },
+        {
+          "id": "board-sources",
+          "path": "src/main/storyboards"
+        }
+      ],
+      "storyboardCatalogues": [
+        {
+          "binding": {
+            "alias": "design",
+            "role": "CATALOGUE",
+            "rootId": "board-sources",
+            "relativePrefix": "",
+            "relativePath": "library.yaml"
+          },
+          "format": "YAML",
+          "projectResourceRoot": {
+            "id": "board-sources",
+            "path": "src/main/storyboards"
+          },
+          "stagedInputAlias": null
+        }
+      ],
+      "projectModule": {
+        "group": "artwork.lotus.storyboards",
+        "module": "art-a01-lotus-ring-design",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "id": ":lotus-ring-production:storyboards",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.storyboards.LotusProductionStoryboard",
+      "libraryCoordinate": {
+        "group": "artwork.lotus.storyboards",
+        "module": "lotus-ring-production",
+        "version": "1.0.0"
+      },
+      "validationTimeoutSeconds": 480,
+      "resourceRoots": [
+        {
+          "id": "main",
+          "path": "src/main/resources"
+        },
+        {
+          "id": "board-sources",
+          "path": "src/main/storyboards"
+        }
+      ],
+      "storyboardCatalogues": [
+        {
+          "binding": {
+            "alias": "production",
+            "role": "CATALOGUE",
+            "rootId": "board-sources",
+            "relativePrefix": "",
+            "relativePath": "library.yaml"
+          },
+          "format": "YAML",
+          "projectResourceRoot": {
+            "id": "board-sources",
+            "path": "src/main/storyboards"
+          },
+          "stagedInputAlias": null
+        }
+      ],
+      "projectModule": {
+        "group": "artwork.lotus.storyboards",
+        "module": "lotus-ring-production",
+        "version": "1.0.0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+package artwork.lotus.models.diamond
+
+import aurora.dreamiverse.sarga.execution.core.plan.operation.SourcePlan
+import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.creative.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
+import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.execution.core.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.execution.core.plan.operation.PlanEntryContext
+import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderPlanMember
+import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.blenderWorkspacePlan
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+/* [DIAMOND-01] [DIAMOND-03] [DIAMOND-04] [DIAMOND-05] [DIAMOND-06]
+ * [DIAMOND-07] [DIAMOND-08] [DIAMOND-09] [DIAMOND-10]
+ * center_diamond_builder.py: the framework RoundBrilliant57V1
+ * recipe owns resolved cut dimensions, all ordered facet/vertex-role tags,
+ * flat shading and validation. Phase2/04 p12, /02 pp9-11.
+ * Capture observes the tagged mesh and patches the exact supplied JSON/YAML.
+ */
+class CenterDiamond : ArtistBlenderComponent<CenterDiamondSchema>(CenterDiamondSchema::class) {
+    private val name = "Center Diamond — 5.20 mm Round Brilliant"
+    private val millimetres = NativeMetadataType.physicalLength(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding)
+    private val root = componentRoot("AURORA_CENTER_DIAMOND", originalIdentity("$ID.collection"))
+    private val stone = role("lotus_ring.center_stone", nativeName = constant(name),
+        dataName = constant("${name}_Mesh"), properties = originalIdentity("lotus_ring.center_stone") + roleProperties(
+            property("aurora_cut", NativeMetadataType.Text, constant("round_brilliant_57")),
+            property("aurora_brilliant_facet_count", NativeMetadataType.Integer, from(schema.topologyBrilliantFacetTotal)),
+            property("aurora_mesh_face_count", NativeMetadataType.Integer, from(schema.topologyMeshFaceTotal)),
+            property("aurora_facet_families_json", NativeMetadataType.Text,
+                constant("""{"table": 1, "star": 2, "bezel_kite": 3, "upper_half": 4, "girdle": 5, "pavilion_main": 6, "lower_half": 7}""")),
+            property("aurora_table_diameter_mm", millimetres, from(schema.tableDiameter)),
+            property("aurora_crown_height_mm", millimetres, from(schema.crownHeight)),
+            property("aurora_girdle_thickness_mm", millimetres, from(schema.girdleThickness)),
+            property("aurora_pavilion_depth_mm", millimetres, from(schema.pavilionDepth)),
+            property("aurora_total_depth_mm", millimetres, from(schema.totalDepth)),
+            property("aurora_total_depth_ratio", NativeMetadataType.Scalar, from(schema.depthRatio)),
+            property("aurora_girdle_lower_z_mm", millimetres, from(schema.girdleLowerZ)),
+            property("aurora_girdle_upper_z_mm", millimetres, from(schema.girdleUpperZ)),
+            property("aurora_table_z_mm", millimetres, from(schema.tableZ)),
+        ))
+    private val component = modelOutput("component", stone)
+    private val nativeCollection = collectionOutput("collection", root)
+    private val observedCut = captures.brilliantCut(stone, schema.stone) as CaptureMapping.BrilliantCut
+
+    init { captureFields(*observedCut.fields.values.toTypedArray()) }
+
+    override fun buildChoice() = artistBuild {
+        forms.brilliantCut(measurements.settings(schema.stone)).use { recipe ->
+            val body = create(recipe, stone)
+            val collection = assemblies.group(root, body)
+            output(component, body)
+            output(nativeCollection, collection)
+        }
+    }
+
+    /* [DIAMOND-11] [DIAMOND-12] [DIAMOND-13] [DIAMOND-14]
+     * Qualified tagged observations, manifold/family checks and inverse fields
+     * are SDK operations; construction metadata is never replayed as capture.
+     */
+    override fun captureChoice() = captures.fields(observedCut)
+
+    private fun originalIdentity(entity: String) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("model")),
+        property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+        property("aurora_builder", NativeMetadataType.Text, constant("CenterDiamondBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-center-diamond"
+        const val VERSION = "1.0.0"
+        const val SCHEMA_REVISION = 1
+    }
+}
+
+private const val diamondMeasurements = "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
+
+internal fun RegistryBuilder.registerLotusCenterDiamond() {
+    val profile = freeze().providedFacetedArtistProfile()
+    val publication = PublicationPolicy.Contribution(MetadataPolicy.DeclaredSnapshot(
+        MetadataKey.text("aurora_parameters_json"), FieldPath.parse("/values"), ConfigurationFormat.JSON))
+    registerComponentAuthor(::CenterDiamond, CenterDiamondSchema::class,
+        ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), CenterDiamond.ID,
+        CenterDiamond.SCHEMA_REVISION, ComponentAuthorDefaults(profile.reference, publication))
+}
+
+private class DiamondSourceLibrary : CreativeExtension {
+    override fun register(registry: RegistryBuilder) = registry.registerLotusCenterDiamond()
+}
+
+@SourcePlan("center-diamond", outputs = ["blend"], inputs = [diamondMeasurements])
+class LotusDiamondSourcePlan : CompiledPlanEntry {
+    override fun plan(context: PlanEntryContext) = context.blenderWorkspacePlan(
+        "ring-workspace", "lotus-center-diamond", listOf(DiamondSourceLibrary()),
+        listOf(BlenderPlanMember("center-diamond", CenterDiamond.ID,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), diamondMeasurements)),
+    ) { it.providedFacetedArtistProfile() }
+}

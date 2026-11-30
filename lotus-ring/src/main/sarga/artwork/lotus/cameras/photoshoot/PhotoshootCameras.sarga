@@ -1,0 +1,61 @@
+package artwork.lotus.cameras.photoshoot
+
+import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraSetSpec
+import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.component.model.*
+import aurora.dreamiverse.sarga.creative.blender.scene.model.CameraSelection
+import aurora.dreamiverse.sarga.creative.blender.scene.model.DataKind
+import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+
+class PhotoshootCameras : ArtistBlenderComponent<PhotoshootCamerasSchema>(PhotoshootCamerasSchema::class) {
+    private val root = componentRoot("AURORA_PHOTOSHOOT_CAMERAS", originalIdentity(constant("$ID.collection")))
+    private val bodies = family("camera", "Photoshoot Camera — ")
+    private val nativeData = family("data", "Photoshoot Camera — ", idPrefix = "camera", suffix = ".data")
+    private val targets = family("target", "Photoshoot Target — ")
+    private val focus = family("focus", "Photoshoot Focus — ")
+    private val component = cameraOutput("component", bodies, schema.cameraRows,
+        EntityRoleMember.Data(RoleSelection.Rows(nativeData), DataKind.CAMERA, schema.cameraRows),
+        EntityRoleMember.Native(RoleSelection.Rows(targets), NativeKind.OBJECT, EntityRoleVisibility.Closure, schema.cameraRows),
+        EntityRoleMember.Native(RoleSelection.Rows(focus), NativeKind.OBJECT, EntityRoleVisibility.Closure, schema.cameraRows))
+    private val collection = collectionOutput("collection", root)
+
+    override fun buildChoice() = artistBuild {
+        schema.validateViews(measurements)
+        val settings = CameraSetSpec(schema.cameraSettings(measurements), CameraSelection.FirstDeclared)
+        val owned = realizeCamera(cameras.set(settings), bodies,
+            CameraMemberRoles(RoleSelection.Rows(nativeData), RoleSelection.Rows(targets), RoleSelection.Rows(focus)))
+        val members = (owned.objects.toList() + owned.supportObjects.toList()).distinctBy { it.address }
+        val originalCollection = assemblies.group(root, *members.toTypedArray())
+        output(component, owned)
+        output(collection, originalCollection)
+    }
+
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    private fun family(family: String, title: String, idPrefix: String = family, suffix: String = "") =
+        roleFamily(family, schema.views, rowBindings(schema.viewRecord) {
+            val id = joinText(constant(""), constant("lotus_ring.photoshoot.$idPrefix."), fromRow(schema.id), constant(suffix))
+            val identity = originalIdentity(id)
+            val metadata = if (family == "camera") identity + roleProperties(
+                property("aurora_view_id", NativeMetadataType.Text, fromRow(schema.id)),
+                property("aurora_view_title", NativeMetadataType.Text, fromRow(schema.title)),
+            ) else identity
+            roleRow(id, joinText(constant(""), constant(title), fromRow(schema.title)), metadata)
+        })
+
+    private fun originalIdentity(id: ValueBinding<String>) = roleProperties(
+        property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+        property("aurora_component_type", NativeMetadataType.Text, constant("camera")),
+        property("aurora_entity_id", NativeMetadataType.Text, id),
+        property("aurora_builder", NativeMetadataType.Text, constant("PhotoshootCameraBuilder")),
+    )
+
+    companion object {
+        const val ID = "lotus-ring-photoshoot-cameras"
+        const val SCHEMA_REVISION = 1
+    }
+}

@@ -1,0 +1,251 @@
+package artwork.lotus.geometry
+
+import aurora.dreamiverse.sarga.creative.blender.modifiers.authoring.bind
+import aurora.dreamiverse.sarga.creative.blender.modifiers.model.*
+import aurora.dreamiverse.sarga.creative.blender.solids.authoring.*
+import aurora.dreamiverse.sarga.creative.blender.solids.model.*
+import aurora.dreamiverse.sarga.creative.components.configuration.model.ConfigurationRecord
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.BoundFragment
+import aurora.dreamiverse.sarga.creative.components.configuration.spec.operation.PathSpecs
+import aurora.dreamiverse.sarga.creative.foundation.artist.model.*
+import aurora.dreamiverse.sarga.creative.foundation.buffers.model.*
+import aurora.dreamiverse.sarga.creative.foundation.curves.model.*
+import aurora.dreamiverse.sarga.creative.foundation.quantities.model.*
+import aurora.dreamiverse.sarga.creative.foundation.spatial.model.*
+
+// The shared source document carries both original petal geometries.
+open class PetalSchema : ConfigurationSchema() {
+    private val precision = PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)
+    private val millimetres = LengthType(LengthUnit.MILLIMETRE, precision)
+    private val degrees = AngleType(AngleUnit.DEGREE, precision)
+    private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+    private val space = CoordinateSpaceId("local")
+    private val basis = Frame(Point3.meters(space, 0.0, 0.0, 0.0),
+        Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0))
+
+    class WidthStation : ConfigurationSchema() {
+        val u = required("u", ScalarType.binary64(PrecisionConversion.AllowRounding))
+        val half = required("half_width_ratio", ScalarType.binary64(PrecisionConversion.AllowRounding))
+        init { metadata("total_width_ratio") }
+    }
+
+    class AngleStation : ConfigurationSchema() {
+        val u = required("u", ScalarType.binary64(PrecisionConversion.AllowRounding))
+        val angle = required("angle_deg", AngleType(AngleUnit.DEGREE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)))
+    }
+
+    class Stripe : ConfigurationSchema() {
+        private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+        private val millimetres = LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding))
+        val id = required("id", StringType())
+        val profile = required("profile", StringType())
+        val bilateral = required("bilateral", BooleanType())
+        val uStart = required("u_start_ratio", scalar)
+        val uEnd = required("u_end_ratio", scalar)
+        val centreStart = required("center_local_half_width_start_ratio", scalar)
+        val centreEnd = required("center_local_half_width_end_ratio", scalar)
+        val width = required("profile_width_mm", millimetres)
+        val depth = required("depth_mm", millimetres)
+        val startFade = required("start_fade_u_ratio", scalar)
+        val endFade = required("end_fade_u_ratio", scalar)
+    }
+
+    private val widthStation = RecordType(WidthStation::class)
+    private val angleStation = RecordType(AngleStation::class)
+    private val stripe = RecordType(Stripe::class)
+    val referenceLength = required("values.parameters.petal_template.outline.length_mm", millimetres)
+    val baseSag = required("values.parameters.petal_template.outline.base.sagitta_mm", millimetres)
+    val rootFade = required("values.parameters.petal_template.outline.base.sag_fade_u_ratio", scalar)
+    val apexRadius = required("values.parameters.petal_template.outline.apex.radius_mm", millimetres)
+    val apexAngle = required("values.parameters.petal_template.outline.apex.included_angle_deg", degrees)
+    val capSegments = required("values.parameters.petal_template.outline.apex.cap_segments", IntegerType())
+    val profileType = required("values.parameters.petal_template.surface_relief.longitudinal_profile.type", StringType())
+    val profileExponent = required("values.parameters.petal_template.surface_relief.longitudinal_profile.exponent", scalar)
+    val crownRatio = required("values.parameters.petal_template.surface_relief.crown.height_to_maximum_relief_ratio", scalar)
+    val crownFalloff = required("values.parameters.petal_template.surface_relief.crown.edge_falloff_ratio", scalar)
+    val transverseExponent = required("values.parameters.petal_template.surface_relief.crown.transverse_exponent", scalar)
+    val recessRatio = required("values.parameters.petal_template.surface_relief.recessed_field.depth_to_maximum_relief_ratio", scalar)
+    val fieldStart = required("values.parameters.petal_template.surface_relief.recessed_field.edge_transition_start_absolute_v_ratio", scalar)
+    val fieldEnd = required("values.parameters.petal_template.surface_relief.recessed_field.edge_transition_end_absolute_v_ratio", scalar)
+    val edgeBandRatio = required("values.parameters.petal_template.surface_relief.rolled_margin.band_width_to_maximum_width_ratio", scalar)
+    val edgeRiseRatio = required("values.parameters.petal_template.surface_relief.rolled_margin.rise_to_maximum_relief_ratio", scalar)
+    val minimumHalfWidth = required("values.parameters.petal_template.meshing.minimum_half_width_mm", millimetres)
+    val bevelWidth = required("values.parameters.petal_template.mesh_finish.edge_bevel_width_mm", millimetres)
+    val bevelSegments = required("values.parameters.petal_template.mesh_finish.edge_bevel_segments", IntegerType())
+    val ridgeProfile = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.profile", StringType())
+    val ridgeBilateral = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.bilateral", BooleanType())
+    val ridgeInset = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.inset_from_edge_mm", millimetres)
+    val ridgeWidth = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.profile_width_mm", millimetres)
+    val ridgeHeight = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.height_mm", millimetres)
+    val ridgeStart = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.u_start_ratio", scalar)
+    val ridgeEnd = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.u_end_ratio", scalar)
+    val ridgeStartFade = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.start_fade_u_ratio", scalar)
+    val ridgeEndFade = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.end_fade_u_ratio", scalar)
+    val longitudinalSegments = required("values.generation.mesh_resolution.petal_longitudinal_segments", IntegerType(1L))
+    val transverseSegments = required("values.generation.mesh_resolution.petal_transverse_segments", IntegerType(1L))
+    val parameterRevision = required("values.parameter_revision", StringType())
+    val widthStations = required("values.parameters.petal_template.outline.normalized_width_stations", ListType(widthStation, minimum = 3L))
+    val stripes = required("values.parameters.petal_template.surface_relief.surface_details.stripes", ListType(stripe))
+    val cupName = required("values.parameters.cup_petal.name", StringType())
+    val cupKind = required("values.parameters.cup_petal.kind", StringType())
+    val cupEntity = required("values.parameters.cup_petal.entity_id", StringType())
+    val cupLength = required("values.parameters.cup_petal.length_mm", millimetres)
+    val cupWidth = required("values.parameters.cup_petal.maximum_width_mm", millimetres)
+    val cupRelief = required("values.parameters.cup_petal.maximum_relief_mm", millimetres)
+    val cupRootThickness = required("values.parameters.cup_petal.base_thickness_mm", millimetres)
+    val cupTipThickness = required("values.parameters.cup_petal.tip_thickness_mm", millimetres)
+    val cupCenterlineModel = required("values.parameters.cup_petal.centerline.model", StringType())
+    val cupControlPoints = optional("values.parameters.cup_petal.centerline.control_points_normal_offset_z_offset_mm", ListType(ListType(millimetres, 2L, 2L), 4L, 4L))
+    val shoulderName = required("values.parameters.shoulder_petal.name", StringType())
+    val shoulderKind = required("values.parameters.shoulder_petal.kind", StringType())
+    val shoulderEntity = required("values.parameters.shoulder_petal.entity_id", StringType())
+    val shoulderLength = required("values.parameters.shoulder_petal.length_mm", millimetres)
+    val shoulderWidth = required("values.parameters.shoulder_petal.maximum_width_mm", millimetres)
+    val shoulderRelief = required("values.parameters.shoulder_petal.maximum_relief_mm", millimetres)
+    val shoulderRootThickness = required("values.parameters.shoulder_petal.base_thickness_mm", millimetres)
+    val shoulderTipThickness = required("values.parameters.shoulder_petal.tip_thickness_mm", millimetres)
+    val shoulderCenterlineModel = required("values.parameters.shoulder_petal.centerline.model", StringType())
+    val shoulderIntegrationSamples = optional("values.parameters.shoulder_petal.centerline.integration_samples", IntegerType(1L))
+    val shoulderAngleStations = optional("values.parameters.shoulder_petal.centerline.angle_stations", ListType(angleStation, minimum = 2L))
+
+    val cupAngleStations = optional("values.parameters.cup_petal.centerline.angle_stations", ListType(angleStation, minimum = 2L))
+    val cupIntegrationSamples = optional("values.parameters.cup_petal.centerline.integration_samples", IntegerType(1L))
+    val shoulderControlPoints = optional("values.parameters.shoulder_petal.centerline.control_points_normal_offset_z_offset_mm", ListType(ListType(millimetres, 2L, 2L), 4L, 4L))
+    private val ridgeId = required("values.parameters.petal_template.surface_relief.surface_details.border_ridge.id", StringType())
+    private val sampling = PetalSamplingSpec.bind(fromCount(longitudinalSegments), fromCount(transverseSegments))
+    private val edge = BevelSpec.bind(width = from(bevelWidth), segments = fromCount(bevelSegments),
+        limit = EdgeLimit.Angle.bind(constant(Angle.degrees(30.0))), clampOverlap = constant(true),
+        disposition = constant(ModifierDisposition.KeepUnapplied), name = constant("Construction Edge Radius"))
+    private val border = BorderRidgeSpec.bind(
+        id = from(ridgeId), profile = fromEnum(ridgeProfile, PetalSourceProfiles.feature),
+        bilateral = from(ridgeBilateral), inset = from(ridgeInset), width = from(ridgeWidth), height = from(ridgeHeight),
+        uStart = from(ridgeStart), uEnd = from(ridgeEnd), startFade = from(ridgeStartFade), endFade = from(ridgeEndFade))
+    private val stripeLayers = StripeSpec.rows(stripes, rowBindings(stripe) {
+        StripeSpec.bind(id = fromRow(stripe.schema.id), profile = fromEnum(fromRow(stripe.schema.profile), PetalSourceProfiles.feature),
+            bilateral = fromRow(stripe.schema.bilateral), width = fromRow(stripe.schema.width), depth = fromRow(stripe.schema.depth),
+            centreStartRatio = fromRow(stripe.schema.centreStart), centreEndRatio = fromRow(stripe.schema.centreEnd),
+            uStart = fromRow(stripe.schema.uStart), uEnd = fromRow(stripe.schema.uEnd),
+            startFade = fromRow(stripe.schema.startFade), endFade = fromRow(stripe.schema.endFade))
+    })
+    private val stationWidths = NormalizedWidthStation.rows(widthStations, rowBindings(widthStation) {
+        NormalizedWidthStation.bind(u = fromRow(widthStation.schema.u), widthRatio = fromRow(widthStation.schema.half))
+    })
+
+    private fun path(
+        model: SchemaField<String>,
+        controls: SchemaField<LargeSequence<LargeSequence<Length>>>,
+        length: SchemaField<Length>,
+        integrationSamples: SchemaField<Long>,
+        angleStations: SchemaField<LargeSequence<ConfigurationRecord>>,
+    ): BoundFragment<PathSpec> {
+        fun point(index: Long) = point3Binding(
+            x = constant(Length.meters(0.0)),
+            y = from(element(element(controls, index), 0L)),
+            z = from(element(element(controls, index), 1L)),
+            space = space)
+        val cubic = PathSpec.Bezier.bind(
+            controls = valueRows(point(0L), point(1L), point(2L), point(3L)),
+            closed = constant(false), frame = constant(basis),
+            sampling = CurveSamples.Count.bind(count = fromCount(longitudinalSegments)))
+        val integrated = PathSpec.IntegratedTangent.bind(
+            length = from(length), integrationCount = fromCount(integrationSamples), frame = constant(basis),
+            sampling = CurveSamples.Count.bind(count = fromCount(integrationSamples)),
+            angles = StationFieldSpec.bind(
+                stations = ScalarStationSpec.rows(angleStations, rowBindings(angleStation) {
+                    ScalarStationSpec.bind(at = fromRow(angleStation.schema.u), value = fromRow(angleStation.schema.angle))
+                }),
+                interpolation = constant(Interpolation.LinearV1), extrapolation = constant(Extrapolation.Clamp)))
+        return selectBinding(model, bindingCases(PathSpecs.path,
+            case("cubic_control_points", cubic),
+            case("piecewise_tangent_angles", integrated)))
+    }
+
+    private fun petal(
+        length: SchemaField<Length>,
+        width: SchemaField<Length>,
+        relief: SchemaField<Length>,
+        rootThickness: SchemaField<Length>,
+        tipThickness: SchemaField<Length>,
+        path: BoundFragment<PathSpec>,
+    ) = PetalSpec.bind(
+        outline = PetalOutlineSpec.bind(length = from(length), maximumWidth = from(width),
+            referenceLength = from(referenceLength), rootSag = from(baseSag), rootFade = from(rootFade),
+            widthStations = stationWidths, interpolation = constant(Interpolation.MonotoneCubicV1),
+            apex = ApexSpec.bind(radius = from(apexRadius), includedAngle = from(apexAngle), capSamples = fromCount(capSegments)),
+            minimumHalfWidth = from(minimumHalfWidth)),
+        centerline = path,
+        thickness = ThicknessSpec.bind(root = from(rootThickness), tip = from(tipThickness)),
+        relief = PetalReliefSpec.bind(maximum = from(relief), longitudinalExponent = from(profileExponent),
+            longitudinalProfile = fromEnum(profileType, PetalSourceProfiles.longitudinal),
+            crown = CrownSpec.bind(heightRatio = from(crownRatio), edgeFalloff = from(crownFalloff),
+                transverseExponent = from(transverseExponent)),
+            recess = RecessSpec.bind(depthRatio = from(recessRatio), startAbsV = from(fieldStart), endAbsV = from(fieldEnd)),
+            margin = MarginSpec.bind(widthRatio = from(edgeBandRatio), riseRatio = from(edgeRiseRatio)),
+            border = border, stripes = stripeLayers),
+        sampling = sampling, finish = edge)
+
+    val cupPetal = petal(cupLength, cupWidth, cupRelief, cupRootThickness, cupTipThickness,
+        path(cupCenterlineModel, cupControlPoints, cupLength, cupIntegrationSamples, cupAngleStations))
+    val shoulderPetal = petal(shoulderLength, shoulderWidth, shoulderRelief, shoulderRootThickness, shoulderTipThickness,
+        path(shoulderCenterlineModel, shoulderControlPoints, shoulderLength, shoulderIntegrationSamples, shoulderAngleStations))
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata(
+            "values.schema_version",
+            "values.coordinate_system",
+            "values.generation.deterministic",
+            "values.generation.random_seed",
+            "values.component",
+            "values.parameters.petal_template.coordinate_system",
+            "values.parameters.petal_template.image_geometry_lock",
+            "values.parameters.petal_template.outline.curve",
+            "values.parameters.petal_template.outline.symmetry_plane",
+            "values.parameters.petal_template.outline.maximum_width_mm",
+            "values.parameters.petal_template.outline.maximum_width_station_u_mm",
+            "values.parameters.petal_template.outline.width_stations_mm",
+            "values.parameters.petal_template.outline.interpolation",
+            "values.parameters.petal_template.outline.base.shape",
+            "values.parameters.petal_template.outline.base.chord_width_mm",
+            "values.parameters.petal_template.outline.base.arc_radius_mm",
+            "values.parameters.petal_template.outline.base.separate_stem",
+            "values.parameters.petal_template.outline.base.separate_tail",
+            "values.parameters.petal_template.outline.apex.shape",
+            "values.parameters.petal_template.outline.negative_half",
+            "values.parameters.petal_template.outline.shape_status",
+            "values.parameters.petal_template.surface_relief.surface_model",
+            "values.parameters.petal_template.surface_relief.maximum_relief_ratio",
+            "values.parameters.petal_template.surface_relief.maximum_relief_station_u_ratio",
+            "values.parameters.petal_template.surface_relief.rolled_margin.continuity",
+            "values.parameters.petal_template.surface_relief.central_keel_height_ratio",
+            "values.parameters.petal_template.surface_relief.fine_vein_depth_ratio",
+            "values.parameters.petal_template.surface_relief.fine_vein_width_ratio",
+            "values.parameters.petal_template.surface_relief.forbid_leaf_midrib",
+            "values.parameters.petal_template.surface_relief.forbid_branching_veins",
+            "values.parameters.petal_template.surface_relief.central_keel_enabled",
+            "values.parameters.petal_template.surface_relief.fine_veins_enabled",
+            "values.parameters.petal_template.surface_relief.apex_endpoint_rule",
+            "values.parameters.petal_template.surface_relief.surface_details.application",
+            "values.parameters.petal_template.thickness",
+            "values.parameters.petal_template.anatomy",
+            "values.parameters.petal_template.capture_contract",
+            "values.parameters.shoulder_petal.centerline.curve_plane",
+            "values.parameters.shoulder_petal.centerline.angle_reference",
+            "values.parameters.shoulder_petal.centerline.positive_local_Y",
+            "values.construction_constraints",
+            "values.validation",
+        )
+        constrainVariant(cupCenterlineModel, PetalSourceProfiles.centerline,
+            variantKeys(PetalCenterlineModel.CubicControlPoints, required = listOf(cupControlPoints)),
+            variantKeys(PetalCenterlineModel.PiecewiseTangentAngles, required = listOf(cupAngleStations, cupIntegrationSamples)))
+        constrainVariant(shoulderCenterlineModel, PetalSourceProfiles.centerline,
+            variantKeys(PetalCenterlineModel.CubicControlPoints, required = listOf(shoulderControlPoints)),
+            variantKeys(PetalCenterlineModel.PiecewiseTangentAngles, required = listOf(shoulderAngleStations, shoulderIntegrationSamples)))
+    }
+}

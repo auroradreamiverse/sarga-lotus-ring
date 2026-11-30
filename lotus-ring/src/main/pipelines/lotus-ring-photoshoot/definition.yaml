@@ -1,0 +1,87 @@
+schema_version: 1
+pipeline:
+  id: lotus-ring-photoshoot
+  version: 1
+  inputs:
+    studio:
+      kind: component
+      contract:
+        kind: concrete
+        type: {id: sarga.blender.workspace-plan, version: 2}
+  tools:
+    blender:
+      contract: {id: sarga.blender.tool, version: 2}
+  steps:
+    scene:
+      uses: {id: sarga.blender.assembly.build, version: 1}
+      bindings:
+        subject: {input: studio}
+        blender: {input: blender}
+  outputs:
+    blend:
+      binding: {step: scene, output: blend}
+      destination: studio/lotus_diamond_ring_photoshoot.blend
+    render-1:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 01_wide_center_establishing.png
+        destination: renders/photoshoots/lotus_ring/01_wide_center_establishing.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-2:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 02_wide_corner_editorial.png
+        destination: renders/photoshoots/lotus_ring/02_wide_corner_editorial.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-3:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 03_medium_center_hero.png
+        destination: renders/photoshoots/lotus_ring/03_medium_center_hero.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-4:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 04_medium_corner_profile.png
+        destination: renders/photoshoots/lotus_ring/04_medium_corner_profile.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-5:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 05_top_down_velvet_composition.png
+        destination: renders/photoshoots/lotus_ring/05_top_down_velvet_composition.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-6:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 06_low_block_edge_hero.png
+        destination: renders/photoshoots/lotus_ring/06_low_block_edge_hero.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-7:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 07_diamond_cup_macro.png
+        destination: renders/photoshoots/lotus_ring/07_diamond_cup_macro.png
+        kind: File
+        replace: true
+        removeAfter: null
+    render-8:
+      binding: {step: scene, output: blend}
+      publication:
+        member: 08_lotus_shoulder_macro.png
+        destination: renders/photoshoots/lotus_ring/08_lotus_shoulder_macro.png
+        kind: File
+        replace: true
+        removeAfter: null
