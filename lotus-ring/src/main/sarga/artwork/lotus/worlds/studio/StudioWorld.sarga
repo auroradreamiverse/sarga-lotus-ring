@@ -1,10 +1,13 @@
 package artwork.lotus.worlds.studio
 
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 class StudioWorld : ArtistBlenderComponent<StudioWorldSchema>(StudioWorldSchema::class) {
     private val root = componentRoot("AURORA_STUDIO_WORLD", originalIdentity("$ID.collection"))

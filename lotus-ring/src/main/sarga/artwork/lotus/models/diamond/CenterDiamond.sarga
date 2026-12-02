@@ -1,27 +1,32 @@
 package artwork.lotus.models.diamond
 
-import aurora.dreamiverse.sarga.execution.core.plan.operation.SourcePlan
-import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
-import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
-import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
-import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
-import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.FieldPath
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
-import aurora.dreamiverse.sarga.creative.components.schema.model.MetadataKey
-import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
-import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
-import aurora.dreamiverse.sarga.execution.core.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.execution.core.plan.operation.PlanEntryContext
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderPlanMember
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.blenderWorkspacePlan
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.*
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.from
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.captures
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.CaptureMapping
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 /* [DIAMOND-01] [DIAMOND-03] [DIAMOND-04] [DIAMOND-05] [DIAMOND-06]
  * [DIAMOND-07] [DIAMOND-08] [DIAMOND-09] [DIAMOND-10]

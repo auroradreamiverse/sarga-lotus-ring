@@ -1,19 +1,33 @@
 package artwork.lotus.materials.ring
 
-import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataValue
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeNameChoice
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.bind
-import aurora.dreamiverse.sarga.creative.foundation.artist.model.PlacementSpec
-import aurora.dreamiverse.sarga.creative.foundation.artist.operation.ArtistValues
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
-import aurora.dreamiverse.sarga.creative.foundation.spatial.model.*
-import aurora.dreamiverse.sarga.runtime.blender.artist.model.*
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeNameChoice
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyExistingMembers
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPublication
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyReuse
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.AssemblySpec
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.InstanceSpec
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.OccurrenceId
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.OutputPortRef
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 class RingMaterials : ArtistBlenderComponent<RingMaterialsSchema>(RingMaterialsSchema::class) {
     private val root = componentRoot("AURORA_RING_MATERIALS", originalIdentity("$ID.collection"))
@@ -38,7 +52,7 @@ class RingMaterials : ArtistBlenderComponent<RingMaterialsSchema>(RingMaterialsS
         val policy = AssemblyPolicy(AssemblyReuse.PrivateCopy, AssemblyTransforms.PreserveSavedWorld,
             AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.OwnedRoot)
         val candidate = realize(assemblies.assemble(AssemblySpec(LargeSequence.of(instance), policy,
-            LargeSequence.empty(), root))) as aurora.dreamiverse.sarga.creative.blender.artist.model.ArtworkCollection
+            LargeSequence.empty(), root))) as aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection
 
         val entities = candidate.objects.map { artwork ->
             val entity = artwork.descriptor.properties.properties.firstOrNull { it.name == "aurora_entity_id" }

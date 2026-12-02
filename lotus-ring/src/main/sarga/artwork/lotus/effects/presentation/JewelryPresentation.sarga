@@ -1,20 +1,24 @@
 package artwork.lotus.effects.presentation
 
-import aurora.dreamiverse.sarga.creative.blender.artist.model.ArtworkModel
-import aurora.dreamiverse.sarga.creative.blender.assembly.model.PartSpec
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
-import aurora.dreamiverse.sarga.creative.blender.solids.model.UVSphereSpec
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.creative.foundation.artist.model.PlacementSpec
-import aurora.dreamiverse.sarga.creative.foundation.artist.operation.ArtistValues
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
-import aurora.dreamiverse.sarga.creative.foundation.identity.model.PartId
-import aurora.dreamiverse.sarga.runtime.blender.artist.model.AssemblyPolicy
-import aurora.dreamiverse.sarga.runtime.blender.artist.model.ModelSpec
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.model
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.PartSpec
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.rows
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereSpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.libraries.core.identity.model.PartId
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ModelSpec
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.operation.model
 
 class JewelryPresentation : ArtistBlenderComponent<JewelryPresentationSchema>(JewelryPresentationSchema::class) {
     private val root = componentRoot("AURORA_JEWELRY_PRESENTATION", originalIdentity("$ID.collection"))

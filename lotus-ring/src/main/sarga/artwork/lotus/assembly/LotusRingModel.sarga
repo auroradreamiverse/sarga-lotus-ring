@@ -1,38 +1,47 @@
 package artwork.lotus.assembly
 
 import artwork.lotus.LotusLibrary
-import aurora.dreamiverse.sarga.execution.core.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.execution.core.plan.operation.PlanEntryContext
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderPlanMember
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderPlanOutput
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.blenderWorkspacePlan
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
 import artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting
-import aurora.dreamiverse.sarga.build.core.artifact.model.Sha256
-import aurora.dreamiverse.sarga.core.identity.model.ProductInfoResult
-import aurora.dreamiverse.sarga.core.identity.operation.ProductInfoService
-import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
-import aurora.dreamiverse.sarga.creative.components.component.model.*
-import aurora.dreamiverse.sarga.creative.components.component.operation.PreparedComponent
-import aurora.dreamiverse.sarga.creative.components.configuration.authoring.configure
-import aurora.dreamiverse.sarga.creative.components.configuration.authoring.configureComponent
-import aurora.dreamiverse.sarga.creative.components.configuration.authoring.defineComponent
-import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
-import aurora.dreamiverse.sarga.creative.components.configuration.model.*
-import aurora.dreamiverse.sarga.creative.components.definition.model.ComponentReference
-import aurora.dreamiverse.sarga.creative.components.definition.model.ContentPin
-import aurora.dreamiverse.sarga.creative.components.port.authoring.SchemaInputs
-import aurora.dreamiverse.sarga.creative.components.port.model.*
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentCatalogContext
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchemas
-import aurora.dreamiverse.sarga.creative.components.schema.operation.ComponentCatalog
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
-import aurora.dreamiverse.sarga.creative.foundation.model.*
-import aurora.dreamiverse.sarga.creative.foundation.resources.model.ResourceKind
-import aurora.dreamiverse.sarga.creative.foundation.resources.model.ResourceRootId
-import aurora.dreamiverse.sarga.runtime.blender.workspace.model.*
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderWorkspaceMarker
-import aurora.dreamiverse.sarga.runtime.blender.workspace.operation.BlenderWorkspaceSources
+import aurora.dreamiverse.sarga.contracts.core.artifact.model.Sha256
+import aurora.dreamiverse.sarga.kernel.contracts.identity.model.ProductInfoResult
+import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.libraries.components.component.model.BoundComponentRef
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentContractRef
+import aurora.dreamiverse.sarga.libraries.components.component.operation.PreparedComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.configure
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.configureComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.defineComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationReadSnapshot
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationSnapshotOrigin
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.SchemaConfiguredRef
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ComponentReference
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.libraries.components.port.authoring.SchemaInputs
+import aurora.dreamiverse.sarga.libraries.components.port.model.OutputSelection
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentCatalogContext
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchemas
+import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentCatalog
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceRootId
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceConfiguration
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDefinition
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocument
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources
 import java.io.InputStream
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -93,7 +102,7 @@ private fun publishedOutputRoot(selection: String): BlenderPlanOutput? = when (s
 /** Builds the configured Lotus Diamond Ring workspace from the project's measurement sets. */
 open class LotusRingModel(
     private val selection: String = "ring",
-    private val additionalAuthors: Set<Class<out aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension>> = emptySet(),
+    private val additionalAuthors: Set<Class<out aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension>> = emptySet(),
 ) : CreativeModelProvider {
     override fun buildModel(context: CreativeContext): CreativeModel {
         val modelId = if (selection == "ring") "lotus-complete-ring" else "lotus-$selection"
@@ -161,7 +170,7 @@ open class LotusRingModel(
                 val profile = context.registry.providedFacetedArtistProfile()
                 val selected = requireNotNull(ComponentSchemas.registered(context.registry, BlenderWorkspaceDocumentTypes.definition.id))
                 @Suppress("UNCHECKED_CAST")
-                val workspaceSchema = selected as aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>
+                val workspaceSchema = selected as aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>
 
                 val id = "ring-workspace"
                 val markerDefinition = defineComponent("$id-owner-definition", markerSchema)

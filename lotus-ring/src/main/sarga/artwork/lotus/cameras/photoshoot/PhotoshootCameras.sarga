@@ -1,15 +1,27 @@
 package artwork.lotus.cameras.photoshoot
 
-import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraMemberRoles
-import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraSetSpec
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.*
-import aurora.dreamiverse.sarga.creative.blender.scene.model.CameraSelection
-import aurora.dreamiverse.sarga.creative.blender.scene.model.DataKind
-import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.ValueBinding
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraSetSpec
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleFamily
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleRow
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.CameraSelection
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.joinText
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.rowBindings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 class PhotoshootCameras : ArtistBlenderComponent<PhotoshootCamerasSchema>(PhotoshootCamerasSchema::class) {
     private val root = componentRoot("AURORA_PHOTOSHOOT_CAMERAS", originalIdentity(constant("$ID.collection")))

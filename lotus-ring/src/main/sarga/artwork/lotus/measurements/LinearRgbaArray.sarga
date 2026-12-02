@@ -1,11 +1,19 @@
 package artwork.lotus.measurements
 
-import aurora.dreamiverse.sarga.creative.blender.materials.model.LinearRgba
-import aurora.dreamiverse.sarga.creative.components.configuration.model.Presence
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.*
-import aurora.dreamiverse.sarga.creative.components.definition.model.ContentPin
-import aurora.dreamiverse.sarga.creative.foundation.model.CreativeDiagnostic
-import aurora.dreamiverse.sarga.creative.foundation.serialization.operation.CanonicalJson
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson
 
 /** The Aurora colour is an ordered RGBA array in both original measurement encodings. */
 internal object LinearRgbaArray : SchemaType<LinearRgba> {

@@ -1,7 +1,0 @@
-package artwork.lotus.scenes
-
-class TurntableSceneSchema : LotusSceneConfiguration("lotus-ring-slow-turntable") {
-    init {
-        metadata("values.parameters")
-    }
-}

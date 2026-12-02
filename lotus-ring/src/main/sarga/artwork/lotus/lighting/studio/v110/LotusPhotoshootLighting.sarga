@@ -1,16 +1,16 @@
 package artwork.lotus.lighting.studio.v110
 
-import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.registerComponentAuthor
-import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
-import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
-import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
-import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.FieldPath
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
-import aurora.dreamiverse.sarga.creative.components.schema.model.MetadataKey
-import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
-import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
 
 class LotusPhotoshootLighting : CreativeExtension {
     override fun register(registry: RegistryBuilder) {

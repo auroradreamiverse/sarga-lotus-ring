@@ -1,23 +1,49 @@
 package artwork.lotus.models.cup
 
-import aurora.dreamiverse.sarga.creative.blender.modifiers.authoring.bind
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.BevelSpec
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.EdgeLimit
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.ModifierDisposition
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.solids.model.OpenPavilionSeatSpec
-import aurora.dreamiverse.sarga.creative.blender.solids.model.TorusSpec
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
-import aurora.dreamiverse.sarga.creative.components.configuration.operation.Measurements
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.model.ValueBinding
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
-import aurora.dreamiverse.sarga.creative.foundation.curves.model.*
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.*
-import aurora.dreamiverse.sarga.creative.foundation.spatial.model.*
-import aurora.dreamiverse.sarga.creative.blender.assembly.model.AssetReuse
-import aurora.dreamiverse.sarga.runtime.blender.artist.model.SupportPlacementSpec
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.bind as bindOpenSeat
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition
+
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.TorusSpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.fromCount
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.point3Binding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.scaleBinding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.subtractBinding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.valueRows
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.AxisDirection
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PlaneSpec
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.SupportPlacementSpec
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -82,7 +108,7 @@ class LotusCupSchema : ConfigurationSchema() {
     val lowerRing = supportRing(from(lowerOuter), from(lowerSection), from(lowerZ), from(lowerVisible))
     val upperRing = supportRing(from(upperOuter), from(upperSection), from(upperZ), from(upperVisible))
 
-    val seat = OpenPavilionSeatSpec.bind(
+    val seat = OpenPavilionSeatSpec.bindOpenSeat(
         bottom = from(seatBottom), top = from(seatTop), culet = from(culetZ), pavilionAngle = from(pavilionAngle),
         clearance = from(seatClearance), wall = from(seatWall),
         centres = valueRows(supportAngles), railWidth = from(supportWidth), circumferenceSegments = fromCount(seatSegments),

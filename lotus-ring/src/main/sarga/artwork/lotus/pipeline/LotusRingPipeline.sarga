@@ -4,30 +4,30 @@ import artwork.lotus.assembly.LOTUS_PHOTOSHOOT_STILLS
 import artwork.lotus.assembly.LOTUS_PRODUCT_STILL
 import artwork.lotus.assembly.LOTUS_TURNTABLE_MOVIE
 
-import aurora.dreamiverse.sarga.creative.foundation.resources.model.PortableRelativePath
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentSchema
-import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
-import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
-import aurora.dreamiverse.sarga.runtime.blender.bindings.model.BlenderTools
-import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceConfiguration
-import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceDefinition
-import aurora.dreamiverse.sarga.runtime.blender.workspace.model.BlenderWorkspaceDocumentTypes
-import aurora.dreamiverse.sarga.pipelines.blender.authoring.BlenderWorkspaceOperations
-import aurora.dreamiverse.sarga.pipelines.blender.model.BlenderPipelineArtifacts
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineContributor
-import aurora.dreamiverse.sarga.pipelines.core.model.PipelineInputs
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineOperations
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineRegistrar
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineRegistrationContext
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineTemplate
-import aurora.dreamiverse.sarga.pipelines.core.authoring.PipelineTemplateKeys
-import aurora.dreamiverse.sarga.pipelines.core.authoring.pipelineDefinition
-import aurora.dreamiverse.sarga.pipelines.core.model.PipelineDefinition
-import aurora.dreamiverse.sarga.pipelines.core.model.PipelineNoParameters
-import aurora.dreamiverse.sarga.pipelines.core.model.PipelineNoParametersType
-import aurora.dreamiverse.sarga.pipelines.core.model.PipelineTemplateRef
-import aurora.dreamiverse.sarga.pipelines.core.planning.PipelinePlanningContext
-import aurora.dreamiverse.sarga.pipelines.core.source.model.PipelineOutputPublication
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.execution.blender.core.bindings.model.BlenderTools
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceConfiguration
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDefinition
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes
+import aurora.dreamiverse.sarga.libraries.workflows.blender.authoring.BlenderWorkspaceOperations
+import aurora.dreamiverse.sarga.libraries.workflows.blender.model.BlenderPipelineArtifacts
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineContributor
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineInputs
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineOperations
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineRegistrar
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineRegistrationContext
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineTemplate
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineTemplateKeys
+import aurora.dreamiverse.sarga.orchestration.core.authoring.pipelineDefinition
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineDefinition
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineNoParameters
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineNoParametersType
+import aurora.dreamiverse.sarga.orchestration.contracts.model.PipelineTemplateRef
+import aurora.dreamiverse.sarga.orchestration.core.planning.PipelinePlanningContext
+import aurora.dreamiverse.sarga.orchestration.contracts.source.model.PipelineOutputPublication
 
 class LotusRingPipeline : CreativeExtension, PipelineContributor {
     override fun register(registry: RegistryBuilder) = Unit

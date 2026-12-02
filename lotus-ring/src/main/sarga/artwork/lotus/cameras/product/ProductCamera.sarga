@@ -1,12 +1,19 @@
 package artwork.lotus.cameras.product
 
-import aurora.dreamiverse.sarga.creative.blender.camera.model.CameraMemberRoles
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.*
-import aurora.dreamiverse.sarga.creative.blender.scene.model.DataKind
-import aurora.dreamiverse.sarga.creative.blender.scene.model.NativeKind
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 class ProductCamera : ArtistBlenderComponent<ProductCameraSchema>(ProductCameraSchema::class) {
     private val root = componentRoot("AURORA_PRODUCT_CAMERA", originalIdentity("$ID.collection"))

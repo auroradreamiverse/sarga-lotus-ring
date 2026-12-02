@@ -1,20 +1,39 @@
 package artwork.lotus.models.band
 
-import aurora.dreamiverse.sarga.creative.blender.modifiers.authoring.bind
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.BevelSpec
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.EdgeLimit
-import aurora.dreamiverse.sarga.creative.blender.modifiers.model.ModifierDisposition
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.solids.model.AngularWidthStation
-import aurora.dreamiverse.sarga.creative.blender.solids.model.ContourBandSpec
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
-import aurora.dreamiverse.sarga.creative.foundation.curves.model.*
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.Angle
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.AngleUnit
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.rows
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.AngularWidthStation
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.ContourBandSpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.fromCount
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.rowBindings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.rows
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.AxisDirection
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.CurveSamples
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PlaneSpec
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.ProfileMethod
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.Span2Spec
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.SuperellipseSpec
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
 
 class RingBandSchema : ConfigurationSchema() {
     class WidthStation : ConfigurationSchema() {

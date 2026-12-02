@@ -1,18 +1,25 @@
 package artwork.lotus.effects.velvet
 
-import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelInput
-import aurora.dreamiverse.sarga.creative.blender.artist.model.ModelSelection
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.*
-import aurora.dreamiverse.sarga.creative.blender.component.model.CaptureReason
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataType
-import aurora.dreamiverse.sarga.creative.blender.component.model.NativeMetadataValue
-import aurora.dreamiverse.sarga.creative.blender.geometry.model.ShadingMode
-import aurora.dreamiverse.sarga.creative.blender.geometry.model.ShadingSpec
-import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.*
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.LargeSequence
-import aurora.dreamiverse.sarga.runtime.blender.artist.model.*
-import aurora.dreamiverse.sarga.runtime.blender.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.libraries.blender.artwork.geometry.model.ShadingMode
+import aurora.dreamiverse.sarga.libraries.blender.artwork.geometry.model.ShadingSpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementId
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingSpec
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 
 class VelvetPedestal : ArtistBlenderComponent<VelvetPedestalSchema>(VelvetPedestalSchema::class) {
     private val root = componentRoot("AURORA_VELVET_PEDESTAL", originalIdentity("$ID.collection"))

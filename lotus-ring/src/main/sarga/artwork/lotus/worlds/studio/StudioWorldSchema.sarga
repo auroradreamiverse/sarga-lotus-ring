@@ -1,14 +1,18 @@
 package artwork.lotus.worlds.studio
 
 import artwork.lotus.measurements.LinearRgbaArray
-import aurora.dreamiverse.sarga.creative.blender.materials.model.RayMixPolicy
-import aurora.dreamiverse.sarga.creative.blender.world.authoring.bind
-import aurora.dreamiverse.sarga.creative.blender.world.model.BackgroundSpec
-import aurora.dreamiverse.sarga.creative.blender.world.model.WorldSpec
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.*
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.creative.components.configuration.spec.authoring.from
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.libraries.contracts.blender.RayMixPolicy
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.model.BackgroundSpec
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.model.WorldSpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
 
 class StudioWorldSchema : ConfigurationSchema() {
     private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)

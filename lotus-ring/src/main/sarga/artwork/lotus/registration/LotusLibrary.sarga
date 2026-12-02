@@ -1,29 +1,30 @@
 package artwork.lotus
 
-import aurora.dreamiverse.sarga.creative.blender.artist.model.BlenderExactnessProfile
-import aurora.dreamiverse.sarga.creative.blender.artist.operation.providedFacetedArtistProfile
-import aurora.dreamiverse.sarga.creative.blender.artist.operation.registerBlenderExactnessProfile
-import aurora.dreamiverse.sarga.creative.blender.component.authoring.registerComponentAuthor
-import aurora.dreamiverse.sarga.creative.blender.materials.authoring.EmissionRecipes
-import aurora.dreamiverse.sarga.creative.blender.materials.authoring.QualifiedSurfaceRecipes
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.BoxRecipes
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.OpenPavilionSeatRecipes
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.PetalRecipes
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.StudioRecipes
-import aurora.dreamiverse.sarga.creative.blender.solids.authoring.TorusRecipes
-import aurora.dreamiverse.sarga.creative.components.component.model.ComponentAuthorDefaults
-import aurora.dreamiverse.sarga.creative.components.component.model.MetadataPolicy
-import aurora.dreamiverse.sarga.creative.components.component.model.PublicationPolicy
-import aurora.dreamiverse.sarga.creative.components.configuration.format.model.ConfigurationFormat
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.model.FieldPath
-import aurora.dreamiverse.sarga.creative.components.schema.model.ComponentOwner
-import aurora.dreamiverse.sarga.creative.components.schema.model.MetadataKey
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.TypeRef
-import aurora.dreamiverse.sarga.creative.foundation.registry.CreativeExtension
-import aurora.dreamiverse.sarga.creative.foundation.registry.RegistryBuilder
-import aurora.dreamiverse.sarga.creative.foundation.model.CreativeContext
-import aurora.dreamiverse.sarga.creative.foundation.model.CreativeModel
-import aurora.dreamiverse.sarga.creative.foundation.model.CreativeModelProvider
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.studioUvSphereLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.studioCycloramaLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.nativeCubeLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.torusLowering
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.BlenderExactnessProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.registerBlenderExactnessProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.EmissionRecipes
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.QualifiedSurfaceRecipes
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.OpenPavilionSeatRecipes
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.PetalRecipes
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.TypeRef
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
 import artwork.lotus.assembly.LotusRingAssembly
 import artwork.lotus.assembly.LotusRingAssemblySchema
 import artwork.lotus.cameras.photoshoot.PhotoshootCameras
@@ -66,7 +67,7 @@ class LotusLibrary : CreativeExtension {
             ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), RingBand.ID,
             RingBand.SCHEMA_REVISION, ComponentAuthorDefaults(profile.reference, publication))
         val cupProfile = BlenderExactnessProfile(TypeRef("artwork.lotus.cup-millimetres", 1),
-            profile.target, profile.profilePin, profile.coordinates, listOf(TorusRecipes.torus, OpenPavilionSeatRecipes.seat))
+            profile.target, profile.profilePin, profile.coordinates, listOf(torusLowering, OpenPavilionSeatRecipes.seat))
         registry.registerBlenderExactnessProfile(cupProfile)
         registry.registerComponentAuthor(::LotusCup, LotusCupSchema::class,
             ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), LotusCup.ID,
@@ -101,14 +102,14 @@ class LotusLibrary : CreativeExtension {
         val surfaceRecipes = QualifiedSurfaceRecipes.all.filter { it.operation.algorithm.id in surfaceIds }
         require(surfaceRecipes.map { it.operation.algorithm.id }.toSet() == surfaceIds)
         val surfaceProfile = BlenderExactnessProfile(TypeRef("artwork.lotus.surfaces-millimetres", 1),
-            profile.target, profile.profilePin, profile.coordinates, surfaceRecipes + BoxRecipes.nativeCube)
+            profile.target, profile.profilePin, profile.coordinates, surfaceRecipes + nativeCubeLowering)
         registry.registerBlenderExactnessProfile(surfaceProfile)
         registry.registerComponentAuthor(::RingMaterials, RingMaterialsSchema::class,
             ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), RingMaterials.ID,
             RingMaterials.SCHEMA_REVISION, ComponentAuthorDefaults(surfaceProfile.reference, publication))
         val presentationProfile = BlenderExactnessProfile(TypeRef("artwork.lotus.presentation-millimetres", 1),
             profile.target, profile.profilePin, profile.coordinates,
-            listOf(StudioRecipes.cyclorama, StudioRecipes.uvSphere, EmissionRecipes.emission,
+            listOf(studioCycloramaLowering, studioUvSphereLowering, EmissionRecipes.emission,
                 surfaceRecipes.single { it.algorithm.id == "sarga.blender.material.principled.v1" }))
         registry.registerBlenderExactnessProfile(presentationProfile)
         registry.registerComponentAuthor(::JewelryPresentation, JewelryPresentationSchema::class,

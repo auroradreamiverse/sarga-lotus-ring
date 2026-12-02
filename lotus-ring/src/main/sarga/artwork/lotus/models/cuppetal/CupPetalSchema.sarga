@@ -1,7 +1,7 @@
 package artwork.lotus.models.cuppetal
 
 import artwork.lotus.geometry.PetalSchema
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
 
 class CupPetalSchema : PetalSchema() {
     init {

@@ -1,3 +1,0 @@
-package artwork.lotus.scenes
-
-class PhotoshootSceneSchema : LotusComposedSceneConfiguration("lotus-ring-photoshoot")

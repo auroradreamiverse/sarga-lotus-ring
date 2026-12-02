@@ -1,8 +1,8 @@
-import aurora.dreamiverse.sarga.build.gradleplugin.dsl.GradleConfigurationFormat
-import aurora.dreamiverse.sarga.build.gradleplugin.dsl.GradleModuleCoordinate
-import aurora.dreamiverse.sarga.build.gradleplugin.dsl.GradleResourceRoot
-import aurora.dreamiverse.sarga.build.gradleplugin.dsl.GradleStoryboardCatalogueSelector
-import aurora.dreamiverse.sarga.build.gradleplugin.dsl.TargetKind
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleConfigurationFormat
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleModuleCoordinate
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleResourceRoot
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleStoryboardCatalogueSelector
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.TargetKind
 
 plugins {
     alias(libs.plugins.sarga)

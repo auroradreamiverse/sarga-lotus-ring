@@ -1,17 +1,17 @@
 package artwork.lotus.animation
 
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ConfigurationSchema
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.DurationType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.IntegerType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.LengthType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ListType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.ScalarType
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.StringType
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionConversion
-import aurora.dreamiverse.sarga.creative.foundation.buffers.model.PrecisionPolicy
-import aurora.dreamiverse.sarga.creative.foundation.quantities.model.LengthUnit
-import aurora.dreamiverse.sarga.creative.foundation.temporal.model.DurationUnit
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.DurationType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.DurationUnit
 
 class TurntableAnimationSchema : ConfigurationSchema() {
     private val parameters = scope("values.parameters")

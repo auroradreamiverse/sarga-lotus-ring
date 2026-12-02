@@ -1,7 +1,7 @@
 package artwork.lotus.models.shoulderpetal
 
 import artwork.lotus.geometry.PetalSchema
-import aurora.dreamiverse.sarga.creative.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
 
 class ShoulderPetalSchema : PetalSchema() {
     init {
