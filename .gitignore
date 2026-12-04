@@ -7,5 +7,7 @@ build/
 .storyboard-source-bindings/
 
 /results/
-/lotus-ring/blender-package.local.properties
+/kotlin/results/
+/java/results/
+blender-package.local.properties
 **/docs/*.dplan
