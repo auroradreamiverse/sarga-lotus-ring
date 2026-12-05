@@ -1,0 +1,14 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the cup-petal result in the common Lotus Workspace plan.
+ * Its measured predecessors come from the same inventory as the project model.
+ */
+public final class LotusCupPetalPlan extends LotusPlanEntry {
+    /**
+     * * Binds the declared cup-petal selector with its exact resource inputs.
+     */
+    public LotusCupPetalPlan() {
+        super("cup-petal");
+    }
+}

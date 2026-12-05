@@ -1,0 +1,35 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Records the expected producer, source measurements, output and native identities for one assembly predecessor.
+ * The assembly validates the four measured model records before allowing a native copy or fit operation.
+ */
+public final class LotusRingAssemblyPart extends ConfigurationSchema {
+    public final SchemaField<String> builder = measured("builder", new StringType(1L, null));
+    public final SchemaField<String> componentId = measured("component_id", new StringType(1L, null));
+    public final SchemaField<String> componentType = measured("component_type", new EnumType(Set.of("models")));
+    public final SchemaField<String> parameters = measured("parameters", new StringType(1L, null));
+    public final SchemaField<String> output = measured("output", new StringType(1L, null));
+
+    // The complete authored entity identity set is checked against the actual admitted producer.
+    public final SchemaField<LargeSequence<String>> entityIds =
+        measured("entity_ids", new ListType<>(new StringType(1L, null), 1L, null));
+
+    /**
+     * Registers an expected producer or entity field with the supplied schema type and its original defaults.
+     */
+    private <T> SchemaField<T> measured(String path, SchemaType<T> type) {
+        return required(path, type, null, type.getMeasurement(), true, List.of());
+    }
+}

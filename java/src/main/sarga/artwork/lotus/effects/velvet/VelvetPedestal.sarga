@@ -1,0 +1,191 @@
+package artwork.lotus.effects.velvet;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementId;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagedArtwork;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingCopy;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyReuse;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.ArtworkMaterial;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BlenderMaterialAsset;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.TextureGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.geometry.model.ShadingMode;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.geometry.model.ShadingSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierResult;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeAddress;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+
+/**
+ * Builds the velvet display block and stages the admitted ring under its separately published placement root.
+ * The pedestal can stay put while a later still render selects a different measured pose for the product.
+ */
+public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalSchema> {
+    public static final String ID = "lotus-ring-velvet-pedestal";
+    public static final int SCHEMA_REVISION = 1;
+
+    private final EntityRole root = componentRoot("AURORA_VELVET_PEDESTAL", originalIdentity(ID + ".collection"));
+    private final EntityRole block = role("lotus_ring.stage.velvet_block", constant("Velvet Jewelry Block"),
+        constant("Cube"), originalIdentity("lotus_ring.stage.velvet_block"));
+    private final EntityRole fabric = role("lotus_ring.stage.velvet_material", "Deep Charcoal Jewelry Velvet",
+        originalIdentity("lotus_ring.stage.velvet_material"));
+
+    // Store both available poses and the active/default selection on the independently movable product root.
+    private final EntityRole productRoot = role("lotus_ring.stage.product_root", "Lotus Ring Product Placement Root",
+        originalIdentity("lotus_ring.stage.product_root")
+            .plus(roleProperties(
+                property("aurora_placements_json",
+                    NativeMetadataType.Companion.encodedField(getSchema().placements, ConfigurationFormat.JSON),
+                    from(getSchema().placements)),
+                property("aurora_default_placement_id", NativeMetadataType.Text.INSTANCE,
+                    from(getSchema().defaultPlacementId)),
+                property("aurora_active_placement_id", NativeMetadataType.Text.INSTANCE,
+                    from(getSchema().defaultPlacementId)))));
+
+    private final ArtworkInputKey<BlenderCollectionAsset, ArtworkCollection, TextureGroupInterface,
+        SurfaceGroupInterface> product = collectionInput("product");
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> blockOutput = modelOutput("velvet-block", block);
+    private final ArtworkOutputKey<BlenderMaterialAsset, ArtworkMaterial> materialOutput =
+        materialOutput("velvet-material", fabric);
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> productOutput =
+        modelOutput("product-placement", productRoot);
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+
+    /**
+     * Selects the measured pedestal, velvet, and pose schema before opening the admitted ring collection.
+     */
+    public VelvetPedestal() {
+        super(VelvetPedestalSchema.class);
+    }
+
+    /**
+     * Builds and shades the pedestal, then stages the exact selected ring members with the measured default pose.
+     * Geometry, surface, and product placement publish only after the native contribution is grouped.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var measurements = artwork.getMeasurements();
+            var placements = schema.placementSet(measurements);
+
+            // Match authored identities against the original admitted ring before requesting any native changes.
+            var entries = new LinkedHashMap<String, NativeAddress>();
+            for (var view : artwork.input(product).single().getObjects()) {
+                for (var property : view.getDescriptor().getProperties().getProperties()) {
+                    if (property.getName().equals("aurora_entity_id")
+                        && property.getValue() instanceof NativeMetadataValue.Text text) {
+                        entries.put(text.getValue(), view.getAddress());
+                        break;
+                    }
+                }
+            }
+
+            var addresses = new ArrayList<NativeAddress>();
+            for (var id : measurements.get(schema.stagedEntities).getValue()) {
+                var address = entries.get(id);
+                if (address == null)
+                    throw new IllegalArgumentException("Velvet stage is missing ring entity " + id);
+                addresses.add(address);
+            }
+
+            // Build the pedestal from the measured cube, keep the bevel editable, and smooth its surface.
+            var box = artwork.getSolids().box(measurements.settings(schema.block));
+            var bevel = measurements.settings(schema.edge);
+            return scope
+                .<ArtworkObject>call(
+                    (artist,
+                        continuation) -> artist.create(box, block, RoleProperties.Companion.getEmpty(), continuation))
+                .thenCompose(pedestal
+                    -> scope
+                        .<ModifierResult>call(
+                            (artist, continuation) -> artist.getDetails().bevel(pedestal, bevel, continuation))
+                        .thenCompose(unused
+                            -> scope.call((artist, continuation)
+                                              -> artist.getShading().apply(
+                                                  pedestal, new ShadingSpec(ShadingMode.Smooth, null), continuation)))
+                        .thenCompose(unused -> {
+                            // The normal comes from measured microfiber relief and links to the registered Principled
+                            // surface.
+                            var normal = artwork.getAppearance().bumpNormal(schema.relief(measurements));
+                            return scope.createMaterial(
+                                artwork.getAppearance().principled(schema.velvet(measurements, normal)), fabric);
+                        })
+                        .thenCompose(velvet
+                            -> scope
+                                .<ArtworkObject>call(
+                                    (artist,
+                                        continuation) -> artist.getAppearance().assign(pedestal, velvet, continuation))
+                                .thenCompose(finished -> {
+                                    // The saved member transforms become local to the root, whose authored pose moves
+                                    // the product.
+                                    var staging = new StagingSpec(new ModelInput.Port(product), productRoot,
+                                        new ModelSelection.Members(LargeSequence.inline(addresses)), placements,
+                                        new PlacementId(measurements.get(schema.defaultPlacementId).getValue()),
+                                        StagingCopy.PrivateCopy, AssemblyTransforms.ComposeDeclared,
+                                        AssemblyReuse.PrivateCopy);
+                                    return scope
+                                        .<StagedArtwork>call(
+                                            (artist, continuation) -> artist.getScenes().stage(staging, continuation))
+                                        .thenCompose(
+                                            stage -> scope.group(root, finished, stage).thenAccept(collection -> {
+                                                artwork.output(blockOutput, finished);
+                                                artwork.output(materialOutput, velvet);
+                                                artwork.output(productOutput, stage);
+                                                artwork.output(component, collection);
+                                            }));
+                                })));
+        });
+    }
+
+    /**
+     * Declines inverse capture because the finished scene does not contain the original fabric and placement controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Writes the stable producer and entity keys by which later render views select the observed native objects.
+     */
+    private static RoleProperties originalIdentity(String id) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("effect")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(id)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("VelvetPedestalBuilder")));
+    }
+}

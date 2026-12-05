@@ -1,0 +1,39 @@
+package artwork.lotus.animation
+
+import artwork.lotus.assembly.LotusRingModel
+import artwork.lotus.cameras.turntable.registerLotusTurntableCameras
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+
+/**
+ * Registers turntable motion and cameras under the same exact owner and Blender exactness profile.
+ */
+class LotusTurntableLibrary : CreativeExtension {
+    /**
+     * Registers this contributor using the exact types and versions supplied to the project registry.
+     */
+    override fun register(registry: RegistryBuilder) {
+        val owner = ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0")
+        val profile = registry.freeze().providedFacetedArtistProfile()
+        registry.registerComponentAuthor(
+            ::TurntableAnimation,
+            TurntableAnimationSchema::class,
+            owner,
+            "lotus-ring-turntable-animation",
+            1,
+            ComponentAuthorDefaults(profile.reference, PublicationPolicy.Contribution(MetadataPolicy.None)),
+        )
+        registry.registerLotusTurntableCameras(owner)
+    }
+}
+
+/**
+ * Selects the slow turntable and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusTurntableModel : LotusRingModel("slow-turntable", setOf(LotusTurntableLibrary::class.java))

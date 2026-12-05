@@ -1,0 +1,322 @@
+package artwork.lotus.models.cup;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.BoundOpenPavilionSeatRecipesKt;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.SupportPlacementSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_angleBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_bevelBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.TorusRecipesKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.TorusSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlaneSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.AxisDirection;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PlaneSpec;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.scaleBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.subtractBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.valueRows;
+
+/**
+ * Resolves the measured cup bands, open pavilion seat, and repeated petal support layout.
+ * The dimensions and constraints are checked together before any native object is created for the cup.
+ */
+public final class LotusCupSchema extends ConfigurationSchema {
+    private final PrecisionPolicy precision =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private final LengthType millimetres =
+        new LengthType(LengthUnit.MILLIMETRE, precision, QuantityEncoding.Scalar, null, null);
+    private final AngleType degrees = new AngleType(AngleUnit.DEGREE, precision, QuantityEncoding.Scalar, null, null);
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final CoordinateSpaceId world = new CoordinateSpaceId("world");
+    private final Frame basis =
+        new Frame(Point3.meters(world, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+
+    // The lower and upper ring dimensions define two physical support stations.
+    public final SchemaField<Length> lowerOuter =
+        measured("values.parameters.cup.lower_ring.outer_diameter_mm", millimetres);
+    public final SchemaField<Length> lowerSection =
+        measured("values.parameters.cup.lower_ring.section_diameter_mm", millimetres);
+    public final SchemaField<Length> lowerInner =
+        measured("values.parameters.cup.lower_ring.inner_diameter_mm", millimetres);
+    public final SchemaField<Length> lowerZ = measured("values.parameters.cup.lower_ring.center_z_mm", millimetres);
+    public final SchemaField<Boolean> lowerVisible =
+        measured("values.parameters.cup.lower_ring.visible_in_render", new BooleanType());
+    public final SchemaField<Length> upperOuter =
+        measured("values.parameters.cup.upper_ring.outer_diameter_mm", millimetres);
+    public final SchemaField<Length> upperSection =
+        measured("values.parameters.cup.upper_ring.section_diameter_mm", millimetres);
+    public final SchemaField<Length> upperInner =
+        measured("values.parameters.cup.upper_ring.inner_diameter_mm", millimetres);
+    public final SchemaField<Length> upperZ = measured("values.parameters.cup.upper_ring.center_z_mm", millimetres);
+    public final SchemaField<Boolean> upperVisible =
+        measured("values.parameters.cup.upper_ring.visible_in_render", new BooleanType());
+
+    // The diamond pavilion and girdle controls bound the seat opening.
+    public final SchemaField<Angle> pavilionAngle =
+        measured("values.parameters.cup.diamond_fit.pavilion_angle_deg", degrees);
+    public final SchemaField<Length> culetZ = measured("values.parameters.cup.diamond_fit.culet_z_mm", millimetres);
+    public final SchemaField<Length> girdleLowerZ =
+        measured("values.parameters.cup.diamond_fit.girdle_lower_z_mm", millimetres);
+    public final SchemaField<Length> girdleDiameter =
+        measured("values.parameters.cup.diamond_fit.girdle_diameter_mm", millimetres);
+    public final SchemaField<Length> girdleClearance =
+        measured("values.parameters.cup.diamond_fit.girdle_centerline_clearance_mm", millimetres);
+
+    // The rail layout is measured independently of the prototype petals.
+    public final SchemaField<Length> seatBottom =
+        measured("values.parameters.cup.diamond_fit.seat.bottom_z_mm", millimetres);
+    public final SchemaField<Length> seatTop = measured("values.parameters.cup.diamond_fit.seat.top_z_mm", millimetres);
+    public final SchemaField<Length> seatClearance =
+        measured("values.parameters.cup.diamond_fit.seat.radial_clearance_mm", millimetres);
+    public final SchemaField<Length> seatWall =
+        measured("values.parameters.cup.diamond_fit.seat.wall_thickness_mm", millimetres);
+    public final SchemaField<Length> seatEdge =
+        measured("values.parameters.cup.diamond_fit.seat.edge_radius_mm", millimetres);
+    public final SchemaField<Long> seatSegments =
+        measured("values.parameters.cup.diamond_fit.seat.radial_segments", new IntegerType(0L, null));
+    public final SchemaField<Long> supportCount =
+        measured("values.parameters.cup.diamond_fit.seat.support_count", new IntegerType(0L, null));
+    public final SchemaField<LargeSequence<Angle>> supportAngles =
+        measured("values.parameters.cup.diamond_fit.seat.support_center_angles_deg", new ListType<>(degrees, 0L, null));
+    public final SchemaField<Angle> supportWidth =
+        measured("values.parameters.cup.diamond_fit.seat.support_angular_width_deg", degrees);
+    public final SchemaField<FiniteScalar> openArea =
+        measured("values.parameters.cup.diamond_fit.seat.open_area_ratio", scalar);
+    public final SchemaField<String> seatShape =
+        measured("values.parameters.cup.diamond_fit.seat.shape", new StringType());
+    public final SchemaField<Boolean> seatVisible =
+        measured("values.parameters.cup.diamond_fit.seat.visible_in_render", new BooleanType());
+
+    // The prototype is copied once per authored angular position.
+    public final SchemaField<Long> petalCount =
+        measured("values.parameters.cup.petal_placement.count", new IntegerType(0L, null));
+    public final AngleType petalAngleType = degrees;
+    public final SchemaField<LargeSequence<Angle>> petalAngles =
+        measured("values.parameters.cup.petal_placement.center_angles_deg", new ListType<>(petalAngleType, 0L, null));
+    public final SchemaField<Angle> inclination =
+        measured("values.parameters.cup.petal_placement.inclination_angle_deg", degrees);
+    public final SchemaField<FiniteScalar> supportStation =
+        measured("values.parameters.cup.petal_placement.upper_support_station_u", scalar);
+    public final SchemaField<Length> supportSpan =
+        measured("values.parameters.cup.petal_placement.support_span_mm", millimetres);
+    public final SchemaField<Length> petalLength =
+        measured("values.parameters.cup.petal_placement.petal_centerline_length_mm", millimetres);
+
+    // The admitted source must match the measured predecessor declaration.
+    public final SchemaField<String> dependencyId =
+        measured("values.dependencies.petal_component.component_id", new StringType());
+    public final SchemaField<String> dependencyType =
+        measured("values.dependencies.petal_component.component_type", new StringType());
+    public final SchemaField<String> dependencyParameters =
+        measured("values.dependencies.petal_component.parameters", new StringType());
+    public final SchemaField<String> dependencyOutput =
+        measured("values.dependencies.petal_component.output", new StringType());
+    public final SchemaField<String> dependencyEntity =
+        measured("values.dependencies.petal_component.entity_id", new StringType());
+    public final SchemaField<Long> rimSegments =
+        measured("values.generation.mesh_resolution.cup_rim_segments", new IntegerType(3L, null));
+    public final SchemaField<Length> linearTolerance = measured("values.validation.linear_tolerance_mm", millimetres);
+    public final SchemaField<Angle> angularTolerance = measured("values.validation.angular_tolerance_deg", degrees);
+
+    // The rings and support placement share the original world XY plane and vertical axis.
+    private final BoundFragment<PlaneSpec> xy = PlaneSpecBindingsKt.bind(
+        PlaneSpec.Companion, constant(basis), constant(AxisDirection.PositiveX), constant(AxisDirection.PositiveY));
+    private final ValueBinding<Length> zero = constant(Length.meters(0));
+    private final ValueBinding<FiniteScalar> half = constant(new FiniteScalar(0.5));
+
+    public final BoundFragment<TorusSpec> lowerRing =
+        supportRing(from(lowerOuter), from(lowerSection), from(lowerZ), from(lowerVisible));
+    public final BoundFragment<TorusSpec> upperRing =
+        supportRing(from(upperOuter), from(upperSection), from(upperZ), from(upperVisible));
+    public final BoundFragment<OpenPavilionSeatSpec> seat = BoundOpenPavilionSeatRecipesKt.bind(
+        OpenPavilionSeatSpec.Companion, from(seatBottom), from(seatTop), from(culetZ), from(pavilionAngle),
+        from(seatClearance), from(seatWall), valueRows(supportAngles), from(supportWidth), fromCount(seatSegments),
+        from(openArea), from(linearTolerance), fromCount(supportCount), from(seatVisible));
+    public final BoundFragment<BevelSpec> seatFinish = Bevel_bevelBindingsKt.bind(BevelSpec.Companion, from(seatEdge),
+        constant(3L), null, Bevel_angleBindingsKt.bind(EdgeLimit.Angle.Companion, constant(Angle.degrees(30))),
+        constant(true), null, null, constant(ModifierDisposition.KeepUnapplied), constant("Construction Edge Radius"));
+
+    // Placement radii refer to each ring centerline rather than the exterior edge of its torus.
+    public final BoundFragment<SupportPlacementSpec> supports =
+        SupportPlacementSpec.Companion.bind(scaleBinding(subtractBinding(from(lowerOuter), from(lowerSection)), half),
+            scaleBinding(subtractBinding(from(upperOuter), from(upperSection)), half), from(lowerZ), from(upperZ),
+            from(supportStation), from(petalLength), from(inclination), valueRows(petalAngles), constant(basis),
+            AssetReuse.PrivateCopy, from(linearTolerance), from(angularTolerance), null);
+
+    /**
+     * Registers the construction values under the original measurement and cup revision.
+     * Retains source metadata that describes authoring intent without treating it as adjustable geometry.
+     */
+    public LotusCupSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(LotusCup.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version", "values.parameter_revision", "values.coordinate_system",
+            "values.generation.deterministic", "values.component", "values.dependencies.petal_component.builder",
+            "values.parameters.cup.lower_ring.centerline_diameter_mm", "values.parameters.cup.lower_ring.support_role",
+            "values.parameters.cup.upper_ring.centerline_diameter_mm", "values.parameters.cup.upper_ring.support_role",
+            "values.parameters.cup.diamond_fit.stone_shape", "values.parameters.cup.diamond_fit.seat.fit_rule",
+            "values.parameters.cup.petal_placement.angular_spacing_deg",
+            "values.parameters.cup.petal_placement.angle_reference",
+            "values.parameters.cup.petal_placement.radial_run_mm",
+            "values.parameters.cup.petal_placement.vertical_rise_mm",
+            "values.parameters.cup.petal_placement.root_attachment",
+            "values.parameters.cup.petal_placement.apex_attachment",
+            "values.parameters.cup.petal_placement.instance_scale",
+            "values.parameters.cup.petal_placement.tip_overhang_u",
+            "values.parameters.cup.petal_placement.tip_radial_run_mm",
+            "values.parameters.cup.petal_placement.tip_vertical_rise_mm",
+            "values.parameters.cup.petal_placement.upper_ring_relationship",
+            "values.parameters.cup.petal_placement.support_visibility",
+            "values.parameters.cup.petal_placement.upper_support_attachment",
+            "values.parameters.cup.petal_placement.diamond_relationship", "values.construction_constraints",
+            "values.validation.upper_ring_outer_diameter_mm", "values.validation.lower_ring_outer_diameter_mm",
+            "values.validation.ring_center_vertical_separation_mm", "values.validation.petal_inclination_angle_deg",
+            "values.validation.petal_count", "values.validation.petal_angular_spacing_deg",
+            "values.validation.ring_section_diameter_mm", "values.validation.upper_support_station_u",
+            "values.validation.petal_tip_overhang_u", "values.validation.support_span_mm",
+            "values.validation.petal_centerline_length_mm", "values.validation.diamond_girdle_diameter_mm",
+            "values.validation.diamond_pavilion_angle_deg", "values.validation.diamond_seat_bottom_z_mm",
+            "values.validation.diamond_seat_top_z_mm", "values.validation.diamond_seat_radial_clearance_mm",
+            "values.validation.diamond_seat_wall_thickness_mm", "values.validation.support_rings_visible_in_render");
+    }
+
+    /**
+     * Checks measured band diameters, rail count and opening, prototype identity and petal-to-girdle clearances.
+     * Each comparison uses lengths in metres or angles in radians with the original authored tolerances.
+     */
+    public void validateCup(Measurements measurements) {
+        var lower = measurements.settings(lowerRing);
+        var upper = measurements.settings(upperRing);
+        var rails = measurements.settings(seat);
+        var petals = measurements.settings(supports);
+        var lowerDiameter = lower.getOuterDiameter().getValue().inMeters();
+        var upperDiameter = upper.getOuterDiameter().getValue().inMeters();
+        var lowerSectionDiameter = lower.getRadialSectionDiameter().getValue().inMeters();
+        var upperSectionDiameter = upper.getRadialSectionDiameter().getValue().inMeters();
+        require(lowerSectionDiameter > 0 && lowerSectionDiameter < lowerDiameter && upperSectionDiameter > 0
+                && upperSectionDiameter < upperDiameter && upperDiameter > lowerDiameter,
+            "The lower and upper rings require positive wall and opening diameters, with the upper ring wider.");
+
+        // One private petal occurrence is created for each authored placement angle.
+        var count = measurements.get(petalCount).getValue();
+        require(
+            count >= 3 && count == petals.getCentres().getCount(), "Cup petal count must match its placement angles.");
+        require(measurements.get(dependencyEntity).getValue().equals("lotus_ring.petal.prototype.cup"),
+            "The cup requires its authored cup-petal prototype.");
+
+        // Validate the measured seat along the pavilion and its contact with the upper support ring.
+        var culet = rails.getCulet().getValue().inMeters();
+        var bottom = rails.getBottom().getValue().inMeters();
+        var top = rails.getTop().getValue().inMeters();
+        var girdle = measurements.get(girdleLowerZ).getValue().inMeters();
+        var pavilion = rails.getPavilionAngle().getValue().inRadians();
+        var clearance = rails.getClearance().getValue().inMeters();
+        var tolerance = rails.getTolerance().getValue().inMeters();
+        require(culet < bottom && bottom < top && top < girdle && pavilion > 0 && pavilion < Math.PI / 2
+                && clearance >= 0 && rails.getWall().getValue().inMeters() > 0,
+            "The open seat must fit along the pavilion.");
+
+        var railCount = measurements.get(supportCount).getValue();
+        require(railCount >= 3 && railCount == rails.getCentres().getCount(),
+            "The bearing count must match its authored angles.");
+        var ratio = 1 - railCount * rails.getRailWidth().getValue().inRadians() / (2 * Math.PI);
+        require(near(ratio, measurements.get(openArea).getValue().getValue(), 1e-6),
+            "The bearing open area is inconsistent.");
+        var seatRadius = (top - culet) / Math.tan(pavilion) + clearance;
+        require(near(seatRadius, measurements.get(upperInner).getValue().inMeters() * 0.5, tolerance),
+            "The upper support ring must fit the diamond-seat opening.");
+
+        // Determine the geometry implied by the support centers and compare it to the authored petal settings.
+        var run = petals.getUpperRadius().getValue().inMeters() - petals.getLowerRadius().getValue().inMeters();
+        var rise = petals.getUpperHeight().getValue().inMeters() - petals.getLowerHeight().getValue().inMeters();
+        var station = petals.getStation().getValue().getValue();
+        var span = Math.hypot(run, rise);
+        require(run > 0 && rise > 0 && station > 0 && station < 1,
+            "The supporting ring must cross each outward-rising petal before its tip.");
+        require(near(Math.atan2(rise, run), petals.getInclination().getValue().inRadians(),
+                    petals.getAngularTolerance().getValue().inRadians())
+                && near(span, measurements.get(supportSpan).getValue().inMeters(), tolerance)
+                && near(span / station, petals.getPetalLength().getValue().inMeters(), tolerance),
+            "The authored span, inclination and petal length must match the two rings.");
+
+        var radiusAtGirdle = petals.getLowerRadius().getValue().inMeters()
+            + run * (girdle - petals.getLowerHeight().getValue().inMeters()) / rise;
+        var expectedGirdle = measurements.get(girdleDiameter).getValue().inMeters() / 2
+            + measurements.get(girdleClearance).getValue().inMeters();
+        require(
+            near(radiusAtGirdle, expectedGirdle, tolerance), "The cup petals must clear the authored diamond girdle.");
+    }
+
+    /**
+     * Creates a checked torus setting with the measured centerline and the original angular sample counts.
+     */
+    private BoundFragment<TorusSpec> supportRing(ValueBinding<Length> outer, ValueBinding<Length> section,
+        ValueBinding<Length> height, ValueBinding<Boolean> visible) {
+        return TorusRecipesKt.bind(TorusSpec.Companion, outer, section, section,
+            point3Binding(zero, zero, height, world), fromCount(rimSegments), constant(24L), xy, visible);
+    }
+
+    /**
+     * Preserves the larger of the authored absolute tolerance and the original relative rounding tolerance.
+     */
+    private static boolean near(double first, double second, double tolerance) {
+        return Math.abs(first - second) <= Math.max(tolerance, 1e-9 * Math.max(Math.abs(first), Math.abs(second)));
+    }
+
+    /**
+     * Declares a field using its exact type and the decoder's original measurement and capture defaults.
+     */
+    private <T> SchemaField<T> measured(String path, SchemaType<T> type) {
+        return required(path, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Rejects violated measured constraints before native construction begins.
+     */
+    private static void require(boolean valid, String message) {
+        if (!valid)
+            throw new IllegalArgumentException(message);
+    }
+}

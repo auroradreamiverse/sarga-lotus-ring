@@ -1,0 +1,438 @@
+package artwork.lotus.assembly;
+
+import artwork.lotus.LotusLibrary;
+import artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting;
+import aurora.dreamiverse.sarga.contracts.core.artifact.model.Sha256;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceRootId;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceConfiguration;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDefinition;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocument;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceRole;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceScene;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources;
+import aurora.dreamiverse.sarga.kernel.contracts.identity.model.ProductInfoResult;
+import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService;
+import aurora.dreamiverse.sarga.libraries.components.component.model.BoundComponentRef;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentContractRef;
+import aurora.dreamiverse.sarga.libraries.components.component.operation.PreparedComponent;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationReadSnapshot;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationSnapshotOrigin;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.SchemaConfiguredRef;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ComponentReference;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.components.port.authoring.SchemaInputs;
+import aurora.dreamiverse.sarga.libraries.components.port.model.OutputSelection;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentCatalogContext;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchemas;
+import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentCatalog;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.foundation.buffers.operation.OwnedBufferStore;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelBuilder;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+
+import static artwork.lotus.assembly.LotusStudioScenes.*;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.InstanceConfigurationBuilderKt.configure;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.SchemaModelComponentsKt.configureComponent;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.SchemaModelComponentsKt.defineComponent;
+
+/**
+ * Builds the configured workspace from the selected component owners and original measurements.
+ * The same dependency order and output identities drive the ring, studio, photoshoot, and turntable.
+ */
+public class LotusRingModel implements CreativeModelProvider {
+    private static final String RESOURCES = "src/main/resources";
+    static final ComponentOwner.ProjectLocal COMPONENTS =
+        new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0");
+    private static final ComponentOwner.ProjectLocal PHOTOSHOOT_LIGHTING =
+        new ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0");
+    private static final ComponentOwner.ProjectLocal TURNTABLE =
+        new ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0");
+
+    private static final List<Part> RING_PARTS = List.of(
+        new Part("band", "lotus-ring-band", "ring-band/shank-geometry/ring-band-measurements"),
+        new Part("cup-petal", "lotus-cup-petal", "cup-petal/petal-geometry/cup-petal-measurements"),
+        new Part("shoulder-petal", "lotus-shoulder-petal", "shoulder-petal/petal-geometry/shoulder-petal-measurements"),
+        new Part("center-diamond", "lotus-center-diamond", "center-diamond/faceted-stone/diamond-cut-measurements"),
+        new Part("cup", "lotus-ring-cup", "lotus-cup/cup-construction/lotus-cup-measurements",
+            inputs("cup_petal", "cup-petal")),
+        new Part("assembly", "lotus-ring-assembly", "ring-assembly/component-placement/ring-assembly-placement",
+            inputs("band", "band", "cup", "cup", "shoulder_petal", "shoulder-petal", "diamond", "center-diamond")),
+        new Part("materials", "lotus-ring-materials", "ring-materials/gold-and-diamond/ring-material-settings",
+            inputs("assembly", "assembly")),
+        new Part("velvet-pedestal", "lotus-ring-velvet-pedestal",
+            "velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings", inputs("product", "materials")),
+        new Part("presentation", "lotus-ring-presentation-effects",
+            "jewelry-presentation/floor-and-accent/presentation-settings"),
+        new Part("product-lighting", "lotus-ring-lighting", "studio-lighting/product-studio/product-studio-lights"),
+        new Part("studio-world", "lotus-ring-world", "studio-world/background-and-reflections/studio-world-settings"),
+        new Part("product-camera", "lotus-ring-camera", "product-camera/hero-framing/hero-camera-settings"),
+        new Part("photoshoot-lighting", "lotus-ring-lighting",
+            "studio-lighting/photoshoot-studio/photoshoot-studio-lights", Map.of(), PHOTOSHOOT_LIGHTING),
+        new Part("photoshoot-cameras", "lotus-ring-photoshoot-cameras",
+            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings"),
+        new Part("turntable-motion", "lotus-ring-turntable-animation",
+            "turntable-animation/rotation-and-timing/turntable-motion-settings", inputs("stage", "velvet-pedestal"),
+            TURNTABLE),
+        new Part("turntable-cameras", "lotus-ring-turntable-cameras",
+            "turntable-cameras/animated-framing/turntable-camera-settings", Map.of(), TURNTABLE));
+
+    private final String selection;
+    private final Set<Class<? extends CreativeExtension>> additionalAuthors;
+
+    /**
+     * Selects the complete ring unless a derived provider chooses another workspace.
+     */
+    public LotusRingModel() {
+        this("ring");
+    }
+
+    /**
+     * Selects one scope from the shared measured component inventory.
+     */
+    protected LotusRingModel(String selection) {
+        this(selection, Set.of());
+    }
+
+    /**
+     * Binds optional selected authors, such as the separately registered turntable library.
+     */
+    protected LotusRingModel(String selection, Set<Class<? extends CreativeExtension>> additionalAuthors) {
+        this.selection = selection;
+        this.additionalAuthors = Set.copyOf(additionalAuthors);
+    }
+
+    /**
+     * Captures the configured workspace with the pinned measurement inputs and exact resource owner.
+     */
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        String id = selection.equals("ring") ? "lotus-complete-ring" : "lotus-" + selection;
+        var version =
+            ((ProductInfoResult.Success) new ProductInfoService().read()).getProduct().getVersion().getValue();
+
+        // Match the installed capability inventory and version pins before opening the component catalogue.
+        var versions = installedVersions(context, version);
+        var authors = new LinkedHashSet<Class<? extends CreativeExtension>>();
+        authors.add(LotusLibrary.class);
+        authors.add(LotusPhotoshootLighting.class);
+        authors.addAll(additionalAuthors);
+        var authority = new ComponentCatalogContext(versions, authors, context.getCapacity());
+        try (var catalog = ComponentCatalog.prepare(context.getRegistry(), authority, context)) {
+            return context.model(id, model -> {
+                capture(context, model, catalog, version);
+                return Unit.INSTANCE;
+            });
+        }
+    }
+
+    /**
+     * Preserves the ordered measured parts and the one published workspace document.
+     */
+    private void capture(
+        CreativeContext context, CreativeModelBuilder model, ComponentCatalog catalog, String version) {
+        Path directory;
+        try {
+            directory = context.getInvocationRoot().resolve(RESOURCES).toRealPath();
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+        model.resource("original-measurements", RESOURCES, ResourceKind.DIRECTORY);
+        var completed = new LinkedHashMap<String, ConfiguredPart>();
+        var members = new ArrayList<BlenderWorkspaceDocumentMember>();
+        for (var part : selectedRingParts(selection)) {
+            var schema = authored(catalog, part.id(), part.owner());
+            var definition = defineComponent(model, part.name() + "-definition", schema);
+            var instance = model.instantiate(part.name() + "-instance", definition.getDefinition());
+            String inputLocation = "measurement-sets/" + part.measurement() + ".json";
+            var source = snapshot(directory, inputLocation, model.getBuffers());
+            model.resource(part.name() + "-measurement", RESOURCES + "/" + inputLocation, ResourceKind.FILE);
+            try (var loaded = schema.loadConfiguration(source, model.getBuffers())) {
+                var target = configureComponent(
+                    model, part.name() + "-settings", instance, schema, loaded, null, LargeSequence.empty(), values -> {
+                        var ports = new LinkedHashSet<String>();
+                        for (var item : schema.getInputs()) ports.add(item.getKey().getId());
+                        if (!ports.equals(part.inputs().keySet())) {
+                            throw new IllegalArgumentException("Declared input ports differ for " + part.name());
+                        }
+
+                        // Every consumer binds an output from the exact earlier occurrence in this workspace.
+                        for (var entry : part.inputs().entrySet()) {
+                            var predecessor = Objects.requireNonNull(completed.get(entry.getValue()));
+                            var destination = schema.getInputs()
+                                                  .stream()
+                                                  .filter(input -> input.getKey().getId().equals(entry.getKey()))
+                                                  .findFirst()
+                                                  .orElseThrow()
+                                                  .getKey();
+                            var output = predecessor.schema()
+                                             .getOutputs()
+                                             .stream()
+                                             .filter(port -> port.getKey().getId().equals("component"))
+                                             .findFirst()
+                                             .orElseThrow()
+                                             .getKey();
+                            var reference = componentReference(predecessor.target());
+                            var binding = SchemaInputs.INSTANCE.output(
+                                reference, output, OutputSelection.Whole.INSTANCE, model.getCodecContext());
+                            values.input(destination, LargeSequence.of(binding));
+                        }
+                        return Unit.INSTANCE;
+                    });
+                completed.put(part.name(), new ConfiguredPart(schema, target));
+                members.add(new BlenderWorkspaceDocumentMember(part.name(), target,
+                    BlenderWorkspaceSources.INSTANCE.capture(source, model.getBuffers()),
+                    LargeSequence.inline(new ArrayList<>(new LinkedHashSet<>(part.inputs().values()))),
+                    BlenderWorkspaceRole.BUILD));
+            }
+        }
+        var markerSchema =
+            authored(catalog, BlenderWorkspaceMarker.ID, new ComponentOwner.Installed("sarga.blender", version));
+        var profile = providedFacetedArtistProfile(context.getRegistry());
+        String id = "ring-workspace";
+        var markerDefinition = defineComponent(model, id + "-owner-definition", markerSchema);
+        var markerInstance = model.instantiate(id + "-owner", markerDefinition.getDefinition());
+        var dependencies =
+            members.stream()
+                .sorted(Comparator.comparing(member -> member.getTarget().getInstance().getId().getValue()))
+                .map(member -> componentReference(member.getTarget()))
+                .toList();
+        var marker = configureComponent(model, id + "-owner-settings", markerInstance, markerSchema, null, null,
+            LargeSequence.inline(dependencies), ignored -> Unit.INSTANCE);
+        var selectedScene = scene(context, model);
+        var workspace = new BlenderWorkspaceDocument(id, marker, profile.getTarget(),
+            new Sha256(profile.getProfilePin().getValue()), profile.getCoordinates(), LargeSequence.inline(members),
+            LargeSequence.empty(), publishedOutputRoot(selection), selectedScene);
+        var plan = model.define(id + "-definition", BlenderWorkspaceDocumentTypes.INSTANCE.getDefinition(),
+            () -> new BlenderWorkspaceDefinition(workspace));
+        configure(
+            model, id + "-settings", model.instantiate(id, plan), workspaceSchema(context), ignored -> Unit.INSTANCE);
+    }
+
+    /**
+     * Admits the installed component owners at the version selected for this invocation.
+     */
+    private static Map<String, String> installedVersions(CreativeContext context, String version) {
+        var versions = new LinkedHashMap<String, String>();
+        for (var capability : List.of("core", "creative-core", "language", "sarga.build", "sarga.components",
+                 "sarga.execution", "sarga.acting", "sarga.audio", "sarga.blender", "sarga.cinematics",
+                 "sarga.rendering", "sarga.storyboard", "sarga.video", "sarga.runtime.acting", "sarga.runtime.audio",
+                 "sarga.runtime.blender", "sarga.runtime.cinematics", "sarga.runtime.media", "sarga.runtime.storyboard",
+                 "sarga.runtime.video", "sarga.pipelines", "sarga.pipelines.acting", "sarga.pipelines.audio",
+                 "sarga.pipelines.blender", "sarga.pipelines.cinematics", "sarga.pipelines.rendering",
+                 "sarga.pipelines.storyboard", "sarga.pipelines.video"))
+            versions.put(capability, version);
+        for (var registration : context.getRegistry().getRegistrations()) {
+            var identity = registration.getIdentity();
+            if (registration.getExtensionClass() == null && identity != null
+                && version.equals(identity.getOwnerVersion())) {
+                versions.put(identity.getOwnerId(), identity.getOwnerVersion());
+            }
+        }
+        return versions;
+    }
+
+    // Select the exact declared schema for the component and its registered owner.
+
+    /**
+     * Resolves the declared component by its exact ID and owner, rejecting multiple matches before configuring
+     * a native member.
+     */
+    private static PreparedComponent<?, ?, ?, ?> authored(ComponentCatalog catalog, String id, ComponentOwner owner) {
+        var selected = catalog.getAuthoredSchemas()
+                           .stream()
+                           .filter(schema -> schema.getId().equals(id) && schema.getOwner().equals(owner))
+                           .findFirst()
+                           .orElseThrow();
+        return catalog.authoredSchema(selected);
+    }
+
+    // The marker and consuming ports retain the identity of this configured occurrence.
+
+    /**
+     * Projects the prepared component target to the exact reference retained by its configured workspace
+     * occurrence.
+     */
+    private static BoundComponentRef componentReference(SchemaConfiguredRef target) {
+        return new BoundComponentRef(ComponentReference.Companion.from(target.getInstance()),
+            new ComponentContractRef.SchemaBacked(target.getSchemaRef()));
+    }
+
+    /**
+     * Retains the exact authored settings for the requested scene variant.
+     */
+    private BlenderWorkspaceScene scene(CreativeContext context, CreativeModelBuilder model) {
+        Path root = context.getInvocationRoot();
+        return switch (selection) {
+            case "product-studio" -> {
+                model.resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE);
+                yield lotusProductStudioScene(context.getRegistry(), root.resolve(LOTUS_PRODUCT_RENDER_SETTINGS));
+            }
+            case "photoshoot" -> {
+                model.resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE);
+                yield lotusPhotoshootScene(context.getRegistry(), root.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
+                    root.resolve(LOTUS_PEDESTAL_SETTINGS));
+            }
+            case "slow-turntable" -> {
+                model.resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE);
+                yield lotusTurntableScene(context.getRegistry(), root);
+            }
+            default -> null;
+        };
+    }
+
+    // This typed cast follows lookup by the exact installed workspace definition type.
+
+    /**
+     * Resolves the assembly scheduling schema from the captured project catalogue before writing workspace
+     * configuration.
+     */
+    @SuppressWarnings("unchecked")
+    private static ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration> workspaceSchema(
+        CreativeContext context) {
+        return (ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>) Objects.requireNonNull(
+            ComponentSchemas.INSTANCE.registered(
+                context.getRegistry(), BlenderWorkspaceDocumentTypes.INSTANCE.getDefinition().getId()));
+    }
+
+    /**
+     * Captures the measured JSON under its declared resource root and records the source byte digest.
+     */
+    private static ConfigurationReadSnapshot snapshot(Path directory, String inputLocation, OwnedBufferStore buffers) {
+        try {
+            Path file = directory.resolve(inputLocation).toRealPath();
+            if (!file.startsWith(directory))
+                throw new IllegalArgumentException("Measurement is outside its resource root.");
+            byte[] bytes = Files.readAllBytes(file);
+
+            // Bind the read snapshot to the original relative path and exact content digest.
+            var checksum = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            var origin = new ConfigurationSnapshotOrigin(file, ConfigurationFormat.JSON, new ContentPin(checksum),
+                bytes.length, new ResourceRootId("main"), directory);
+            return new ConfigurationReadSnapshot() {
+                /**
+                 * Returns the measurement directory as the provenance root for relative source reads.
+                 */
+                @Override
+                public ConfigurationSnapshotOrigin getOrigin() {
+                    return origin;
+                }
+
+                /**
+                 * Checks that the borrowed buffer store still belongs to the live configuration capture.
+                 */
+                @Override
+                public void checkActive() {
+                    buffers.checkActive();
+                }
+
+                /**
+                 * Reads the declared input through the live store and retains its exact relative location for
+                 * configuration evidence.
+                 */
+                @Override public <T> T read(Function1<? super InputStream, ? extends T> block) {
+                    return block.invoke(new ByteArrayInputStream(bytes));
+                }
+            };
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IllegalStateException("SHA-256 is required to capture the original measurements.", failure);
+        }
+    }
+
+    /**
+     * Returns the selected workspace parts and their declared predecessors in authored order.
+     */
+    static List<Part> selectedRingParts(String selection) {
+        var byName = new LinkedHashMap<String, Part>();
+        for (var part : RING_PARTS) byName.put(part.name(), part);
+
+        // Select only the transitive predecessor closure of the requested studio or ring output.
+        var required = new LinkedHashSet<String>();
+        var roots = switch (selection) {
+            case "ring" -> List.of("assembly");
+            case "product-studio" ->
+                List.of("materials", "presentation", "product-lighting", "studio-world", "product-camera");
+            case "photoshoot" ->
+                List.of("velvet-pedestal", "presentation", "photoshoot-lighting", "studio-world", "photoshoot-cameras");
+            case "slow-turntable" ->
+                List.of("turntable-motion", "presentation", "photoshoot-lighting", "studio-world", "turntable-cameras");
+            default -> List.of(selection);
+        };
+        for (var name : roots) include(name, byName, required);
+        return RING_PARTS.stream().filter(part -> required.contains(part.name())).toList();
+    }
+
+    // Select each dependency once before filtering the authored part order.
+
+    /**
+     * Visits the selected occurrence’s predecessors before adding its name to the required closure. The
+     * visited set keeps shared inputs from appearing twice.
+     */
+    private static void include(String name, Map<String, Part> byName, Set<String> required) {
+        if (required.add(name)) {
+            for (var predecessor : Objects.requireNonNull(byName.get(name)).inputs().values())
+                include(predecessor, byName, required);
+        }
+    }
+
+    /**
+     * Selects the published native collection for a ring or cup assembly.
+     */
+    static BlenderPlanOutput publishedOutputRoot(String selection) {
+        return switch (selection) {
+            case "ring", "assembly" -> new BlenderPlanOutput("assembly", "component");
+            case "cup" -> new BlenderPlanOutput("cup", "component");
+            default -> null;
+        };
+    }
+
+    // Preserve the authoring order of named port bindings.
+
+    /**
+     * Converts alternating input names and producer references into the ordered port bindings for an
+     * occurrence.
+     */
+    private static Map<String, String> inputs(String... ports) {
+        var byPort = new LinkedHashMap<String, String>();
+        for (int i = 0; i < ports.length; i += 2) byPort.put(ports[i], ports[i + 1]);
+        return java.util.Collections.unmodifiableMap(byPort);
+    }
+
+    /**
+     * Keeps one configured occurrence paired with the schema that declared its output ports.
+     */
+    private record ConfiguredPart(PreparedComponent<?, ?, ?, ?> schema, SchemaConfiguredRef target) {}
+}

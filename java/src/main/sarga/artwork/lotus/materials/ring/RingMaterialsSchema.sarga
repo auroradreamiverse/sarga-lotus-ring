@@ -1,0 +1,251 @@
+package artwork.lotus.materials.ring;
+
+import artwork.lotus.measurements.LinearRgbaArray;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.OpticalSpecDeclarations;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.SurfaceMaterialSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.AbsorptionSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.AnisotropySpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BumpSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BumpTarget;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.ChannelReduction;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.CoatSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.DiffuseSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.DispersiveGlassSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.GlassChannelSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.MaterialDisplaySpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.NoiseRoughnessSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.OcclusionSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PolishedMetalSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldOutput;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.model.ScalarRangeInput;
+import aurora.dreamiverse.sarga.libraries.blender.procedural.graphs.model.GlassDistribution;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecSourceType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.RayMixPolicy;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.InverseLength;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.FieldDomain;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseFieldSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseMethod;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseScaleInput;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+import kotlin.Unit;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.bind;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+
+/**
+ * Resolves measured gold surface, diamond dispersion, absorption, and exact material assignment identities.
+ * Appearance settings stay independent of the copied ring objects to which the artist assigns them.
+ */
+public final class RingMaterialsSchema extends ConfigurationSchema {
+    private final SchemaScope parameters = scope("values.parameters");
+    private final SchemaScope goldSource = parameters.scope("gold");
+    private final SchemaScope micro = goldSource.scope("microtexture");
+    private final SchemaScope optics = parameters.scope("diamond");
+    private final SchemaScope volume = optics.scope("volume_absorption");
+    private final SchemaScope assignments = parameters.scope("assignments");
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final LengthType length = new LengthType(LengthUnit.MILLIMETRE,
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
+        QuantityEncoding.Scalar, null, null);
+    private final SpecSourceType colours = SpecSourceType.of(LinearRgba.class);
+    private final SpecSourceType scalars = SpecSourceType.of(FiniteScalar.class);
+    private final SpecSourceType names = SpecSourceType.of(String.class);
+
+    // Independent exposed and recessed colors allow ambient occlusion to shade the gold without changing its roughness.
+    public final SchemaField<LinearRgba> exposed = measure(goldSource, "exposed_color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<LinearRgba> recessed = measure(goldSource, "recess_color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<Length> occlusionDistance = measure(goldSource, "occlusion_distance_mm", length);
+    public final SchemaField<FiniteScalar> metallic = measure(goldSource, "metallic", scalar);
+    public final SchemaField<FiniteScalar> roughnessMin = measure(goldSource, "roughness_min", scalar);
+    public final SchemaField<FiniteScalar> roughnessMax = measure(goldSource, "roughness_max", scalar);
+    public final SchemaField<FiniteScalar> anisotropic = measure(goldSource, "anisotropic", scalar);
+    public final SchemaField<FiniteScalar> coatWeight = measure(goldSource, "coat_weight", scalar);
+    public final SchemaField<FiniteScalar> coatRoughness = measure(goldSource, "coat_roughness", scalar);
+
+    // The same noise drives the measured roughness and normal variation.
+    public final SchemaField<FiniteScalar> noiseScale = measure(micro, "noise_scale", scalar);
+    public final SchemaField<FiniteScalar> noiseDetail = measure(micro, "noise_detail", scalar);
+    public final SchemaField<FiniteScalar> noiseRoughness = measure(micro, "noise_roughness", scalar);
+    public final SchemaField<FiniteScalar> bumpStrength = measure(micro, "bump_strength", scalar);
+    public final SchemaField<Length> bumpDistance = measure(micro, "bump_distance", length);
+
+    // Neutral refraction and measured spectral channels use the same distribution and roughness controls.
+    public final SchemaField<FiniteScalar> clearIor = measure(optics, "clear_ior", scalar);
+    public final SchemaField<FiniteScalar> clearRoughness = measure(optics, "clear_roughness", scalar);
+    public final SchemaField<FiniteScalar> cameraDispersion = measure(optics, "camera_dispersion_weight", scalar);
+    public final SchemaField<FiniteScalar> indirectDispersion = measure(optics, "indirect_dispersion_weight", scalar);
+    private final RecordType<SpectralChannel> spectral = new RecordType<>(SpectralChannel.class);
+    public final SchemaField<LargeSequence<ConfigurationRecord>> channels = measuredChannels();
+    public final SchemaField<LinearRgba> absorptionColor = measure(volume, "color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<InverseLength> absorptionDensity =
+        measure(volume, "density", PerMillimetreDensity.INSTANCE);
+
+    public final SchemaField<String> diamondEntity = measure(assignments, "diamond_entity", new StringType());
+    public final SchemaField<LargeSequence<String>> goldEntities =
+        measure(assignments, "gold_entities", new ListType<>(new StringType(), 1L, null));
+
+    private final BoundFragment<GlassChannelSpec> clear =
+        channel("Diamond Neutral Refraction", constant(new LinearRgba(1, 1, 1, 1)), from(clearIor));
+    private final BoundFragment<AnisotropySpec> anisotropy =
+        bind(SurfaceMaterialSpecs.INSTANCE.getAnisotropy(), inputs -> {
+            inputs.input("amount", scalars, from(anisotropic));
+            inputs.input("rotation", SpecSourceType.of(Angle.class), constant(Angle.degrees(0)));
+            return Unit.INSTANCE;
+        });
+
+    private final BoundFragment<DiffuseSpec> display = bind(SurfaceMaterialSpecs.INSTANCE.getDiffuse(), inputs -> {
+        inputs.input("colour", colours, constant(new LinearRgba(0.82, 0.93, 1.0, 0.3)));
+        inputs.input("roughness", scalars, from(clearRoughness));
+        return Unit.INSTANCE;
+    });
+
+    /**
+     * Requires the original measurement and component revisions before using any material or assignment fields.
+     */
+    public RingMaterialsSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(RingMaterials.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Combines measured polished-metal color, roughness, occlusion, bump, coat, and anisotropy.
+     * Generated noise drives both the bounded roughness map and the fine relief normal.
+     */
+    public PolishedMetalSpec gold(Measurements values) {
+        var artist = ArtistValues.INSTANCE;
+        var noise = new NoiseFieldSpec(artist.literal(NoiseMethod.NativeFbm3DV1),
+            new NoiseScaleInput.Isotropic(values.get(noiseScale)), values.get(noiseDetail), values.get(noiseRoughness),
+            artist.literal(0L), FieldDomain.Generated, null, null, null, null, null, null, null);
+
+        var roughness = new NoiseRoughnessSpec(noise, new ScalarRangeInput(artist.scalar(0.18), artist.scalar(0.82)),
+            new ScalarRangeInput(values.get(roughnessMin), values.get(roughnessMax)), artist.literal(true));
+        var bump = new BumpSpec(
+            new ShaderFieldSpec.Noise<>(ShaderFieldOutput.Scalar.INSTANCE, new CoordinateSpaceId("generated"), noise),
+            values.get(bumpStrength), values.get(bumpDistance), null, null, LargeSequence.of(BumpTarget.Normal));
+
+        return new PolishedMetalSpec(artist.literal("Polished 18K Gold"), values.get(exposed), values.get(recessed),
+            values.get(metallic), roughness, new OcclusionSpec(values.get(occlusionDistance), artist.literal(16L)),
+            bump,
+            new CoatSpec(values.get(coatWeight), values.get(coatRoughness),
+                (aurora.dreamiverse.sarga.libraries.foundation.artist.model.ColorInput) null),
+            values.settings(anisotropy));
+    }
+
+    /**
+     * Resolves measured spectral channels in original order and combines them with neutral refraction and absorption.
+     * Camera and indirect rays retain their independent measured dispersion weights.
+     */
+    public DispersiveGlassSpec diamond(Measurements values) {
+        var artist = ArtistValues.INSTANCE;
+        var spec = spectral.getSchema();
+        var selected = values.rows(channels).getRows().mapValues(row -> {
+            var name = row.getValues().get(spec.name);
+            var title = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            return values.settings(
+                channel("Diamond " + title + " Refraction", row.binding(spec.tint), row.binding(spec.ior)), row);
+        });
+
+        return new DispersiveGlassSpec(artist.literal("Optical Diamond"), values.settings(clear), selected,
+            artist.literal(ChannelReduction.EqualProgressiveMixV1), values.get(cameraDispersion),
+            values.get(indirectDispersion), artist.literal(RayMixPolicy.CameraVsNonCamera),
+            new AbsorptionSpec(values.get(absorptionColor), values.get(absorptionDensity)));
+    }
+
+    /**
+     * Sets the measured display color without replacing the diamond's render shader.
+     */
+    public MaterialDisplaySpec diamondDisplay(Measurements values) {
+        return new MaterialDisplaySpec(values.settings(display).getColour());
+    }
+
+    /**
+     * Binds a named optical channel with the original Beckmann distribution and common measured roughness.
+     */
+    private BoundFragment<GlassChannelSpec> channel(
+        String name, ValueBinding<LinearRgba> tint, ValueBinding<FiniteScalar> ior) {
+        return bind(OpticalSpecDeclarations.INSTANCE.getChannel(), inputs -> {
+            inputs.input("name", names, constant(name));
+            inputs.input("tint", colours, tint);
+            inputs.input("ior", scalars, ior);
+            inputs.input("roughness", scalars, from(clearRoughness));
+            inputs.input(
+                "distribution", SpecSourceType.of(GlassDistribution.class), constant(GlassDistribution.BECKMANN));
+            return Unit.INSTANCE;
+        });
+    }
+
+    /**
+     * Declares at least two measured spectral rows and preserves their source ordering.
+     */
+    @SuppressWarnings("unchecked")
+    private SchemaField<LargeSequence<ConfigurationRecord>> measuredChannels() {
+        return (SchemaField<LargeSequence<ConfigurationRecord>>) (SchemaField<?>) measure(
+            optics, "spectral_channels", new ListType<>(spectral, 2L, null));
+    }
+
+    /**
+     * Declares a field using the supplied schema type's default measurement and capture behavior.
+     */
+    private static <T> SchemaField<T> measure(SchemaScope scope, String id, SchemaType<T> type) {
+        return scope.required(id, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Defines one measured spectral channel name, refractive index and tint.
+     * Rows remain ordered so the glass recipe uses the same weighted mixture as the source author.
+     */
+    public static final class SpectralChannel extends ConfigurationSchema {
+        public final SchemaField<String> name = required("name", new StringType(), null, false, true, List.of());
+        public final SchemaField<FiniteScalar> ior = required(
+            "ior", ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), null, true, true, List.of());
+        public final SchemaField<LinearRgba> tint =
+            required("tint_rgba", LinearRgbaArray.INSTANCE, null, true, true, List.of());
+    }
+}

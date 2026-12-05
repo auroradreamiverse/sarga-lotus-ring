@@ -1,0 +1,268 @@
+package artwork.lotus.pipeline;
+
+import static artwork.lotus.assembly.LotusStudioScenes.LOTUS_PHOTOSHOOT_STILLS;
+import static artwork.lotus.assembly.LotusStudioScenes.LOTUS_PRODUCT_STILL;
+import static artwork.lotus.assembly.LotusStudioScenes.LOTUS_TURNTABLE_MOVIE;
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+import aurora.dreamiverse.sarga.execution.blender.core.bindings.model.BlenderTools;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceConfiguration;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDefinition;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes;
+import aurora.dreamiverse.sarga.libraries.workflows.blender.authoring.BlenderWorkspaceOperations;
+import aurora.dreamiverse.sarga.libraries.workflows.blender.model.BlenderPipelineArtifacts;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineContributor;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineInputs;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineOperations;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineRegistrar;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineRegistrationContext;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineTemplate;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.PipelineTemplateKeys;
+import aurora.dreamiverse.sarga.orchestration.core.authoring.JavaPipelineDefinitions;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineDefinition;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineNoParameters;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineNoParametersKt;
+import aurora.dreamiverse.sarga.orchestration.contracts.model.PipelineTemplateRef;
+import aurora.dreamiverse.sarga.orchestration.core.planning.PipelinePlanningContext;
+import aurora.dreamiverse.sarga.orchestration.contracts.source.model.PipelineOutputPublication;
+
+import aurora.dreamiverse.sarga.execution.blender.core.bindings.model.BlenderToolSettings;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceBlend;
+import aurora.dreamiverse.sarga.libraries.core.registry.TypeKey;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineComponentKey;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineExportKey;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineFormals;
+import aurora.dreamiverse.sarga.orchestration.core.model.PipelineToolKey;
+import java.util.ArrayList;
+import java.util.List;
+import kotlin.Unit;
+
+/**
+ * Registers the ring assembly, studio assets, photoshoot, and turntable templates. Each registration binds its
+ * component, Blender tool slot, and exact files exposed by the pipeline.
+ */
+public final class LotusRingPipeline implements CreativeExtension, PipelineContributor {
+    /**
+     * Contributes the extension to the creative registry. Pipeline templates are registered on the separate
+     * pipeline contributor port.
+     */
+    @Override
+    public void register(RegistryBuilder registry) {
+    }
+
+    /**
+     * Registers the assembly and each studio variant in project order, retaining the filenames and render
+     * destinations declared by those variants.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public void registerPipelines(PipelineRegistrar registrar, PipelineRegistrationContext context) {
+        var selected = context.getCatalog().schema(BlenderWorkspaceDocumentTypes.INSTANCE.getDefinition());
+        if (!selected.getConfigurationType().equals(BlenderWorkspaceDocumentTypes.INSTANCE.getConfiguration())) {
+            throw new IllegalArgumentException("Expected the Blender workspace configuration type.");
+        }
+        var schema = (ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>) selected;
+        registrar.register(new RingTemplate(schema));
+        registrar.register(new StudioTemplate(schema, "product-studio", "studio/lotus_diamond_ring_product.blend",
+            "renders/photoshoots", List.of(LOTUS_PRODUCT_STILL)));
+        registrar.register(new StudioTemplate(schema, "photoshoot", "studio/lotus_diamond_ring_photoshoot.blend",
+            "renders/photoshoots/lotus_ring", LOTUS_PHOTOSHOOT_STILLS));
+        registrar.register(new StudioTemplate(schema, "slow-turntable",
+            "studio/lotus_diamond_ring_slow_turntable.blend", "renders/animations", List.of(LOTUS_TURNTABLE_MOVIE)));
+    }
+}
+
+/**
+ * Stages the ring assembly with the selected Blender tool and publishes its resolved blend. It has no
+ * additional template parameters.
+ */
+final class RingTemplate implements PipelineTemplate<PipelineNoParameters> {
+    private final PipelineTemplateRef ref = new PipelineTemplateRef("artwork.lotus.ring", 1);
+    private final PipelineTemplateKeys keys = PipelineTemplateKeys.create(ref);
+    private final PipelineComponentKey<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration> assembly;
+    private final PipelineToolKey<BlenderToolSettings> blender;
+    private final PipelineExportKey<BlenderWorkspaceBlend> blend;
+    private final PipelineFormals formals;
+
+    /**
+     * Declares the ring assembly component input, Blender tool slot, and exported blend under a stable
+     * template reference.
+     */
+    RingTemplate(ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration> schema) {
+        assembly = keys.component("assembly", schema);
+        blender =
+            keys.tool("blender", BlenderTools.INSTANCE.getNativeContract(), BlenderTools.INSTANCE.getSettingsType());
+        blend = keys.output("blend", BlenderPipelineArtifacts.INSTANCE.getWorkspaceBlend());
+        formals = keys.formals();
+    }
+
+    /**
+     * Returns the versioned template reference used by the project pipeline catalogue.
+     */
+    @Override
+    public PipelineTemplateRef getRef() {
+        return ref;
+    }
+
+    /**
+     * Returns the empty typed template parameter contract because the workspace and Blender tool are bound as
+     * formals.
+     */
+    @Override
+    public TypeKey<PipelineNoParameters> getParameterType() {
+        return PipelineNoParametersKt.getPipelineNoParametersType();
+    }
+
+    /**
+     * Supplies the empty value for the template’s no-parameter contract.
+     */
+    @Override
+    public PipelineNoParameters getDefaultParameters() {
+        return PipelineNoParameters.INSTANCE;
+    }
+
+    /**
+     * Returns the component, tool, and export keys owned by this template reference.
+     */
+    @Override
+    public PipelineTemplateKeys getKeys() {
+        return keys;
+    }
+
+    /**
+     * Exposes the exact binding set required before the pipeline definition can be expanded.
+     */
+    @Override
+    public PipelineFormals getFormals() {
+        return formals;
+    }
+
+    /**
+     * Stages the selected ring workspace and publishes its exact blend member through the authored export
+     * binding.
+     */
+    @Override
+    public PipelineDefinition expand(
+        PipelinePlanningContext context, PipelineNoParameters parameters, PipelineInputs inputs) {
+        return JavaPipelineDefinitions.definition(context, pipeline -> {
+            var operation = PipelineOperations.INSTANCE.select(BlenderWorkspaceOperations.INSTANCE.commonWorkspace());
+            var built = pipeline.stage("assembly", context.getInstance().getProjectPath(), inputs.component(assembly),
+                operation, inputs.tool(blender), null, ignored -> Unit.INSTANCE);
+            pipeline.export(
+                blend, built.output(operation.getBlend()), new PortableRelativePath("assets/lotus-ring.blend"));
+        });
+    }
+}
+
+/**
+ * Builds a studio workspace and publishes the scene alongside its declared stills or movie. The same template
+ * structure serves each studio variant with its own inputs and export paths.
+ */
+final class StudioTemplate implements PipelineTemplate<PipelineNoParameters> {
+    private final String studioName;
+    private final String sceneDestination;
+    private final String renderDirectory;
+    private final PipelineTemplateRef ref;
+    private final PipelineTemplateKeys keys;
+    private final PipelineComponentKey<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration> studio;
+    private final PipelineToolKey<BlenderToolSettings> blender;
+    private final PipelineExportKey<BlenderWorkspaceBlend> blend;
+    private final List<Export> outputs;
+    private final PipelineFormals formals;
+
+    /**
+     * Builds the formals for the selected studio variant, including its workspace and ordered still or movie
+     * export names.
+     */
+    StudioTemplate(ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration> schema, String studioName,
+        String sceneDestination, String renderDirectory, List<String> renders) {
+        this.studioName = studioName;
+        this.sceneDestination = sceneDestination;
+        this.renderDirectory = renderDirectory;
+        ref = new PipelineTemplateRef("artwork.lotus." + studioName, 1);
+        keys = PipelineTemplateKeys.create(ref);
+        studio = keys.component("studio", schema);
+        blender =
+            keys.tool("blender", BlenderTools.INSTANCE.getNativeContract(), BlenderTools.INSTANCE.getSettingsType());
+        blend = keys.output("blend", BlenderPipelineArtifacts.INSTANCE.getWorkspaceBlend());
+        var declared = new ArrayList<Export>(renders.size());
+        for (int i = 0; i < renders.size(); i++) {
+            declared.add(
+                new Export(keys.output("render-" + (i + 1), BlenderPipelineArtifacts.INSTANCE.getWorkspaceBlend()),
+                    renders.get(i)));
+        }
+        outputs = List.copyOf(declared);
+        formals = keys.formals();
+    }
+
+    /**
+     * Returns the versioned template reference used by the project pipeline catalogue.
+     */
+    @Override
+    public PipelineTemplateRef getRef() {
+        return ref;
+    }
+
+    /**
+     * Returns the empty typed template parameter contract because the workspace and Blender tool are bound as
+     * formals.
+     */
+    @Override
+    public TypeKey<PipelineNoParameters> getParameterType() {
+        return PipelineNoParametersKt.getPipelineNoParametersType();
+    }
+
+    /**
+     * Supplies the empty value for the template’s no-parameter contract.
+     */
+    @Override
+    public PipelineNoParameters getDefaultParameters() {
+        return PipelineNoParameters.INSTANCE;
+    }
+
+    /**
+     * Returns the component, tool, and export keys owned by this template reference.
+     */
+    @Override
+    public PipelineTemplateKeys getKeys() {
+        return keys;
+    }
+
+    /**
+     * Exposes the exact binding set required before the pipeline definition can be expanded.
+     */
+    @Override
+    public PipelineFormals getFormals() {
+        return formals;
+    }
+
+    /**
+     * Stages the selected studio workspace before exporting the scene and each named render from the resulting
+     * native bundle.
+     */
+    @Override
+    public PipelineDefinition expand(
+        PipelinePlanningContext context, PipelineNoParameters parameters, PipelineInputs inputs) {
+        return JavaPipelineDefinitions.definition(context, pipeline -> {
+            var operation = PipelineOperations.INSTANCE.select(BlenderWorkspaceOperations.INSTANCE.commonWorkspace());
+            var built = pipeline.stage(studioName, context.getInstance().getProjectPath(), inputs.component(studio),
+                operation, inputs.tool(blender), null, ignored -> Unit.INSTANCE);
+            var result = built.output(operation.getBlend());
+            pipeline.export(blend, result, new PortableRelativePath(sceneDestination));
+            for (var output : outputs) {
+                pipeline.export(output.key(), result,
+                    PipelineOutputPublication.of(output.name(), renderDirectory + "/" + output.name(),
+                        PipelineOutputPublication.Kind.File, true));
+            }
+        });
+    }
+
+    /**
+     * Pairs a typed blend export key with the exact native output member name to select from the completed
+     * stage.
+     */
+    private record Export(PipelineExportKey<BlenderWorkspaceBlend> key, String name) {}
+}

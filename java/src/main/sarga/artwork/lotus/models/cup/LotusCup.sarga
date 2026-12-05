@@ -1,0 +1,249 @@
+package artwork.lotus.models.cup;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ReuseSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.TextureGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.authoring.NativeRolePropertyCodecs;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierResult;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleFamily;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.component.model.SourceCheck;
+import aurora.dreamiverse.sarga.libraries.components.component.model.SourceExpectations;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.RoleFamiliesKt.roleFamily;
+import static aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.RoleFamiliesKt.roleRow;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rowBindings;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.valueRows;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.TextBindingsKt.integerDegrees;
+
+/**
+ * Builds the two support bands and open diamond seat, then fits privately copied petals around the cup.
+ * The checked prototype comes from the admitted predecessor and every native occurrence retains its authored identity.
+ */
+public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
+    public static final String ID = "lotus-ring-cup";
+    public static final int SCHEMA_REVISION = 1;
+    private static final String SEAT_ID = "lotus_ring.cup.diamond_seat";
+    private static final String SEAT_NAME = "Open Six-Rail Pavilion Seat";
+
+    private final NativeMetadataType<Length> millimetres =
+        NativeMetadataType.Companion.physicalLength(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding);
+    private final NativeMetadataType<Angle> degrees = NativeMetadataType.Companion.physicalAngle(AngleUnit.DEGREE);
+    private final EntityRole root = componentRoot("AURORA_LOTUS_CUP", originalIdentity(constant(ID + ".collection")));
+
+    // The support rings bind their own measured metadata for later fitting in the complete ring.
+    private final EntityRole lower = ring("lotus_ring.cup.lower_ring", "Lower Cup Ring", from(getSchema().lowerOuter),
+        from(getSchema().lowerSection), from(getSchema().lowerZ));
+    private final EntityRole upper = ring("lotus_ring.cup.upper_ring", "Upper Cup Ring", from(getSchema().upperOuter),
+        from(getSchema().upperSection), from(getSchema().upperZ));
+    private final EntityRole seat = role(SEAT_ID, constant(SEAT_NAME), constant(SEAT_NAME + "_Mesh"),
+        originalIdentity(constant(SEAT_ID))
+            .plus(roleProperties(
+                property("aurora_seat_shape", NativeMetadataType.Text.INSTANCE, from(getSchema().seatShape)),
+                property("aurora_pavilion_angle_deg", degrees, from(getSchema().pavilionAngle)),
+                property("aurora_radial_clearance_mm", millimetres, from(getSchema().seatClearance)),
+                property("aurora_wall_thickness_mm", millimetres, from(getSchema().seatWall)),
+                property("aurora_support_count", NativeMetadataType.Integer.INSTANCE, from(getSchema().supportCount)),
+                property("aurora_support_angular_width_deg", degrees, from(getSchema().supportWidth)),
+                property("aurora_open_area_ratio", NativeMetadataType.Scalar.INSTANCE, from(getSchema().openArea)),
+                property("aurora_open_bottom", NativeMetadataType.Boolean.INSTANCE, constant(true)),
+                property("aurora_open_top", NativeMetadataType.Boolean.INSTANCE, constant(true)))));
+
+    // Each measured angle determines both the stable entity ID and the original native display label.
+    private final EntityRole petals = role("lotus_ring.cup_petal", "Cup Petal", RoleProperties.Companion.getEmpty());
+    private final RoleProperties petalProperties =
+        roleProperties(property("aurora_petal_kind", NativeMetadataType.Text.INSTANCE, constant("cup")),
+            property("aurora_placement_angle_deg", degrees, from(getSchema().inclination)),
+            property(
+                "aurora_upper_support_station_u", NativeMetadataType.Scalar.INSTANCE, from(getSchema().supportStation)),
+            property("aurora_source_component_id", NativeMetadataType.Text.INSTANCE, from(getSchema().dependencyId)));
+    private final RoleFamily petalFamily =
+        roleFamily("cup-petal-instances", getSchema().petalAngles, rowBindings(getSchema().petalAngleType, row -> {
+            var angle = row.<Angle>fromRowValue();
+            var id = integerDegrees(angle, constant("lotus_ring.cup_petal."), 3);
+            var name = integerDegrees(angle, constant("Cup Petal "), 3);
+            return roleRow(id, name, originalIdentity(id).plus(petalProperties), null);
+        }));
+    private final ArtworkInputKey<BlenderObjectAsset, ArtworkModel, TextureGroupInterface, SurfaceGroupInterface>
+        cupPetal = modelInput("cup_petal");
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> lowerOutput = modelOutput("lower-ring", lower);
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> upperOutput = modelOutput("upper-ring", upper);
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> seatOutput = modelOutput("pavilion-seat", seat);
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> petalsOutput = modelOutput("petals",
+        new EntityRoleMember[] {new EntityRoleMember.Native(petals, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+            new EntityRoleMember.Native(new RoleSelection.Rows(petalFamily), NativeKind.OBJECT,
+                EntityRoleVisibility.Export,
+                valueRows(getSchema().petalAngles,
+                    rowBindings(getSchema().petalAngleType, row -> row.<Angle>fromRowValue())))},
+        LargeSequence.empty());
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+
+    /**
+     * Registers the original measured cup schema and associates the petal family with its output port.
+     */
+    public LotusCup() {
+        super(LotusCupSchema.class);
+        declareRoleFamily(petalFamily, petalsOutput.getKey());
+    }
+
+    /**
+     * Validates the measured assembly and creates the cup geometry in the original native operation order.
+     * The admitted prototype length must agree with the source expectation before the placement copies run.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var measurements = artwork.getMeasurements();
+            schema.validateCup(measurements);
+
+            // The ring recipes remain live until each native object is created, then close on either outcome.
+            var lowerRecipe = artwork.getSolids().torus(measurements.settings(schema.lowerRing));
+            return scope
+                .<ArtworkObject>call(
+                    (artist, continuation)
+                        -> artist.create(lowerRecipe, lower, RoleProperties.Companion.getEmpty(), continuation))
+                .whenComplete((object, failure) -> lowerRecipe.close())
+                .thenCompose(lowerPart -> {
+                    var upperRecipe = artwork.getSolids().torus(measurements.settings(schema.upperRing));
+                    return scope
+                        .<ArtworkObject>call(
+                            (artist, continuation)
+                                -> artist.create(upperRecipe, upper, RoleProperties.Companion.getEmpty(), continuation))
+                        .whenComplete((object, failure) -> upperRecipe.close())
+                        .thenCompose(upperPart -> {
+                            // Build the open seat and retain the authored construction-edge modifier.
+                            var setting = measurements.settings(schema.seat);
+                            var seatRecipe = artwork.getForms().openPavilionSeat(setting);
+                            return scope
+                                .<ArtworkObject>call(
+                                    (artist, continuation)
+                                        -> artist.create(seatRecipe, seat, seatDiameters(setting), continuation))
+                                .whenComplete((object, failure) -> seatRecipe.close())
+                                .thenCompose(bearing
+                                    -> scope
+                                        .<ModifierResult<ArtworkObject>>call(
+                                            (artist, continuation)
+                                                -> artist.getDetails().bevel(
+                                                    bearing, measurements.settings(schema.seatFinish), continuation))
+                                        .thenCompose(unused -> {
+                                            // Read the measured prototype check before laying out any private copies.
+                                            var lengthKey = NativeRolePropertyCodecs.INSTANCE.lengthMetadata(
+                                                "aurora_petal_length_mm", LengthUnit.MILLIMETRE);
+                                            var checks = new SourceExpectations(
+                                                LargeSequence.of(new SourceCheck.MetadataWithin<>(lengthKey,
+                                                    measurements.get(schema.petalLength),
+                                                    measurements.get(schema.linearTolerance))));
+                                            var prototype = artwork.getAssets().use(
+                                                new ReuseSpec(artwork.input(cupPetal), AssetReuse.PrivateCopy, petals,
+                                                    ModelSelection.Declared.INSTANCE, checks));
+                                            var support = measurements.settings(schema.supports);
+                                            return scope.<ArtworkModel>call(
+                                                (artist, continuation)
+                                                    -> artist.createAll(
+                                                        artist.getPlacements().supports(prototype, support),
+                                                        petalFamily, continuation));
+                                        })
+                                        .thenCompose(placed
+                                            -> scope.group(root, lowerPart, upperPart, bearing, placed)
+                                                .thenAccept(collection -> {
+                                                    artwork.output(lowerOutput, lowerPart);
+                                                    artwork.output(upperOutput, upperPart);
+                                                    artwork.output(seatOutput, bearing);
+                                                    artwork.output(petalsOutput, placed);
+                                                    artwork.output(component, collection);
+                                                })));
+                        });
+                });
+        });
+    }
+
+    /**
+     * Declines inverse capture because the finished native cup cannot recover the source checks and positioning
+     * controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Binds a native torus role and records its measured diameters, height, and internal support purpose.
+     */
+    private EntityRole ring(
+        String entity, String name, ValueBinding<Length> outer, ValueBinding<Length> section, ValueBinding<Length> z) {
+        return role(entity, constant(name), constant(name + "_Mesh"),
+            originalIdentity(constant(entity))
+                .plus(roleProperties(property("aurora_outer_diameter_mm", millimetres, outer),
+                    property("aurora_section_diameter_mm", millimetres, section),
+                    property("aurora_center_z_mm", millimetres, z),
+                    property("aurora_internal_support", NativeMetadataType.Boolean.INSTANCE, constant(true)))));
+    }
+
+    /**
+     * Captures the two opening diameters derived from the exact measured pavilion and radial clearance.
+     */
+    private RoleProperties seatDiameters(OpenPavilionSeatSpec settings) {
+        return roleProperties(property("aurora_bottom_inner_diameter_mm", millimetres,
+                                  constant(seatDiameter(settings.getBottom().getValue(), settings))),
+            property("aurora_top_inner_diameter_mm", millimetres,
+                constant(seatDiameter(settings.getTop().getValue(), settings))));
+    }
+
+    /**
+     * Computes the inside diameter at a selected seat height measured above the original culet position.
+     */
+    private static Length seatDiameter(Length height, OpenPavilionSeatSpec settings) {
+        var radius = (height.inMeters() - settings.getCulet().getValue().inMeters())
+            / Math.tan(settings.getPavilionAngle().getValue().inRadians());
+        return Length.meters(2 * (radius + settings.getClearance().getValue().inMeters()));
+    }
+
+    /**
+     * Preserves the component producer and stable entity role metadata for later assembly selection.
+     */
+    private static RoleProperties originalIdentity(ValueBinding<String> entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, entity),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("LotusCupBuilder")));
+    }
+}

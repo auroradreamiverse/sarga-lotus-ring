@@ -1,0 +1,278 @@
+package artwork.lotus.lighting.studio
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecs
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.authoring.LightSpecs
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.model.LightSpec
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AimSpec
+import aurora.dreamiverse.sarga.libraries.components.blender.model.ObjectTrackingAxis
+import aurora.dreamiverse.sarga.libraries.components.blender.model.ObjectUpAxis
+import aurora.dreamiverse.sarga.libraries.components.blender.model.PowerW
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.MeasuredRow
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.element
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.frameBinding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.point3Binding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.size2Binding
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+
+private val millimetres =
+    LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding))
+
+/**
+ * Resolves named light rows into typed optics and geometry while retaining the original light order and units.
+ */
+abstract class StudioLightMeasurements(
+    componentId: String,
+    componentVersion: String,
+) : ConfigurationSchema() {
+    private val world = CoordinateSpaceId("world")
+    private val xAxis = constant(Direction3.of(Vec3(1.0, 0.0, 0.0)))
+    private val zAxis = constant(Direction3.of(Vec3(0.0, 0.0, 1.0)))
+    internal val lightRecord = RecordType(StudioLightRow::class)
+    val targetXyzMm = required("values.parameters.target_xyz_mm", ListType(millimetres, 3L, 3L))
+    val lights = required("values.parameters.lights", ListType(lightRecord, 1L))
+    private val targetPoint =
+        point3Binding(
+            from(element(targetXyzMm, 0L)),
+            from(element(targetXyzMm, 1L)),
+            from(element(targetXyzMm, 2L)),
+            world,
+        )
+
+    /**
+     * Resolves one named light’s shape, energy, color, placement, and optional aim from its measurement row.
+     */
+    fun light(
+        values: Measurements,
+        row: MeasuredRow<ConfigurationRecord>,
+        nativeName: String,
+    ): LightSpec {
+        val fields = lightRecord.schema
+        val position =
+            point3Binding(
+                row.binding(element(fields.location, 0L)),
+                row.binding(element(fields.location, 1L)),
+                row.binding(element(fields.location, 2L)),
+                world,
+            )
+        val width = row.binding(fields.size)
+        val shape =
+            when (row.values[fields.shape]) {
+                "RECTANGLE" -> LightSpecs.rectangle(size2Binding(width, row.binding(fields.sizeY)))
+                "DISK" -> LightSpecs.disc(width)
+                else -> error("Unsupported studio area shape")
+            }
+        val specification =
+            LightSpec.bind(
+                name = constant(nativeName),
+                shape = shape,
+                power = LightSpecs.watts(row.binding(fields.watts)),
+                colour = row.binding(fields.colour),
+                placement = PlacementSpec.At.bind(frameBinding(position, xAxis, zAxis)),
+                aim =
+                    CameraSpecs.aim(
+                        CameraSpecs.point(targetPoint),
+                        constant(AimSpec.Mode.Static),
+                        constant(ObjectTrackingAxis.NegativeZ),
+                        constant(ObjectUpAxis.Y),
+                    ),
+            )
+        return values.settings(specification, row)
+    }
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf(componentId)), captureWritable = false)
+        required("component.version", EnumType(setOf(componentVersion)), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}
+
+/**
+ * Declares one measured light, including its pose, energy, color, and source metadata.
+ */
+class StudioLightRow : ConfigurationSchema() {
+    val id = required("id", StringType(1L))
+    val location = required("location_xyz_mm", ListType(millimetres, 3L, 3L))
+    val watts = required("energy_w", WattNumber)
+    val shape = defaulted("shape", EnumType(setOf("DISK", "RECTANGLE")), "DISK")
+    val size = required("size_mm", millimetres)
+    val sizeY = optional("size_y_mm", millimetres)
+    val colour = required("color_rgb", LinearRgbArray)
+}
+
+/**
+ * Decodes a numeric light-power field as watts and writes the same unit on capture.
+ */
+private object WattNumber : SchemaType<PowerW> {
+    private const val ID = "artwork.lotus.light-watts"
+    override val identity =
+        SchemaTypeIdentity(
+            ID,
+            1,
+            ContentPin(CanonicalJson.hash(ID, mapOf("representation" to "binary64", "unit" to "W"))),
+        )
+    override val runtimeClass = PowerW::class.java
+
+    /**
+     * Reads the source field at its declared path and reports malformed input at the original location.
+     *
+     * A missing value remains distinct from an explicitly supplied value. Type and range failures use the
+     * selected field’s location and preserve its original spelling where the schema requires it.
+     */
+    override fun readAttribute(
+        input: StructuredInput,
+        field: SchemaField<PowerW>,
+        context: SchemaReadContext,
+    ): Presence<PowerW> {
+        val selected = context.attribute(input, field.path)
+        if (selected !is Presence.Present) return Presence.Missing
+        val value = selected.value
+        val located = context.forValue(context.path.resolve(field.path), value)
+        if (value.kind != StructuredKind.Number) located.fail("CONFIGURATION_TYPE", "Expected a numeric watt value.")
+        val watts =
+            value.number().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+                ?: located.fail("CONFIGURATION_RANGE", "Light power must be finite and nonnegative.")
+        return Presence.Present(PowerW(watts))
+    }
+
+    /**
+     * Returns extra schema diagnostics after the typed value has passed construction checks.
+     *
+     * The decoded value has already been checked by the value constructor. This method supplies only any
+     * additional field-specific diagnostics.
+     */
+    override fun validate(
+        value: PowerW,
+        context: SchemaValidationContext,
+    ): List<CreativeDiagnostic> = emptyList()
+
+    /**
+     * Writes the accepted value in the authored representation at the original field path.
+     *
+     * The writer uses the same bound field path as the reader and emits the same unit or channel order. It
+     * does not open or choose the destination document.
+     */
+    override fun writeAttribute(
+        output: StructuredOutput,
+        field: SchemaField<PowerW>,
+        value: PowerW,
+        context: SchemaWriteContext,
+    ) = output.attribute(field.path).number(value.watts.toString())
+}
+
+/**
+ * Decodes ordered scene-linear RGB values and supplies the fixed alpha required by the light specification.
+ */
+private object LinearRgbArray : SchemaType<LinearRgba> {
+    private const val ID = "artwork.lotus.linear-rgb-array"
+    override val identity =
+        SchemaTypeIdentity(
+            ID,
+            1,
+            ContentPin(
+                CanonicalJson.hash(ID, mapOf("channels" to listOf("r", "g", "b"), "representation" to "binary64")),
+            ),
+        )
+    override val runtimeClass = LinearRgba::class.java
+
+    /**
+     * Reads the source field at its declared path and reports malformed input at the original location.
+     *
+     * A missing value remains distinct from an explicitly supplied value. Type and range failures use the
+     * selected field’s location and preserve its original spelling where the schema requires it.
+     */
+    override fun readAttribute(
+        input: StructuredInput,
+        field: SchemaField<LinearRgba>,
+        context: SchemaReadContext,
+    ): Presence<LinearRgba> {
+        val selected = context.attribute(input, field.path)
+        if (selected !is Presence.Present) return Presence.Missing
+        val value = selected.value
+        val path = context.path.resolve(field.path)
+        val located = context.forValue(path, value)
+        if (value.kind != StructuredKind.List) located.fail("CONFIGURATION_TYPE", "Expected an ordered RGB array.")
+        val channels = value.elements()
+        if (channels.count != 3L) located.fail("CONFIGURATION_TYPE", "Expected exactly three scene-linear channels.")
+
+        /**
+         * Reads one ordered scene-linear light channel at its original source position.
+         * Type and range failures retain the channel index in the diagnostic.
+         */
+        fun channel(index: Long): Double {
+            val raw = channels[index]
+            val channelContext = context.forValue(path.child(index.toString()), raw)
+            if (raw.kind !=
+                StructuredKind.Number
+            ) {
+                channelContext.fail("CONFIGURATION_TYPE", "Expected a numeric colour channel.")
+            }
+            return raw.number().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+                ?: channelContext.fail("CONFIGURATION_RANGE", "Light colour channels must be finite and nonnegative.")
+        }
+        return Presence.Present(LinearRgba(channel(0L), channel(1L), channel(2L), 1.0))
+    }
+
+    /**
+     * Returns extra schema diagnostics after the typed value has passed construction checks.
+     *
+     * The decoded value has already been checked by the value constructor. This method supplies only any
+     * additional field-specific diagnostics.
+     */
+    override fun validate(
+        value: LinearRgba,
+        context: SchemaValidationContext,
+    ): List<CreativeDiagnostic> = emptyList()
+
+    /**
+     * Writes the accepted value in the authored representation at the original field path.
+     *
+     * The writer uses the same bound field path as the reader and emits the same unit or channel order. It
+     * does not open or choose the destination document.
+     */
+    override fun writeAttribute(
+        output: StructuredOutput,
+        field: SchemaField<LinearRgba>,
+        value: LinearRgba,
+        context: SchemaWriteContext,
+    ) {
+        val channels = doubleArrayOf(value.r, value.g, value.b)
+        output.attribute(field.path).list(3L) { index, channel -> channel.number(channels[index.toInt()].toString()) }
+    }
+}

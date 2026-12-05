@@ -107,12 +107,10 @@ case "$selection" in
     *) usage; exit 2 ;;
 esac
 if [[ "$syntax" == java && ( "$selection" != all || $# -gt 1 ) ]]; then
-    print -u2 'The Java starter currently supports its compile replay. Use: run-lotus-cli.zsh java'
+    print -u2 'The Java dialect currently supports the application compile replay. Use: run-lotus-cli.zsh java'
     exit 2
 fi
-if [[ ! -f "$project/sarga.project.json" ||
-      ( "$syntax" == kotlin && ! -d "$project/lotus-ring" ) ||
-      ( "$syntax" == java && ! -d "$project/src/main/java" ) ]]; then
+if [[ ! -f "$project/sarga.project.json" || ! -d "$project/src/main/sarga" ]]; then
     print -u2 "Missing $syntax project inputs in $project"
     exit 2
 fi
@@ -169,7 +167,7 @@ if [[ -n "$warm_from" ]]; then
     IFS=$'\t' read -r work prior_sdk prior_syntax < "$warm_report/cache-workspace.tsv"
     if [[ "${work:h}" != "${workspace_dir:A}" || "${work:t}" != .replay.* || ! -d "$work" ||
         -L "$work" || "$prior_sdk" != "$sdk" || "${prior_syntax:-kotlin}" != "$syntax" ||
-        ! -d "$work/LotusDiamondRing" ]]; then
+        ! -d "$work/LotusDiamondRing/src/main/sarga" ]]; then
         print -u2 'The warm replay workspace or SDK differs from the clean report.'
         exit 2
     fi
@@ -227,7 +225,7 @@ fi
 printf 'command\tseconds\tresult\texit\tcase\targuments\tlog\n' > "$timings"
 printf '%s\t%s\n' "$$" "$selection" > "$report_dir/runner.tsv"
 if [[ "$syntax" == java ]]; then
-    printf 'java-starter-v1\n' > "$report_dir/replay-schema.txt"
+    printf 'java-sarga-v1\n' > "$report_dir/replay-schema.txt"
 else
     printf 'source-plans-v3\n' > "$report_dir/replay-schema.txt"
 fi
@@ -236,7 +234,7 @@ print -r -- "$timings"
 copy_project() {
     local source="$1" destination="$2"
     mkdir -p "$destination/.sarga-local" || return 1
-    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output --exclude=/lotus-ring/results --exclude=/lotus-ring/replay-output \
+    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output \
         "$source/" "$destination/" || return 1
     if [[ -f "$source/.sarga-local/blender-package.properties" ]]; then
         cp "$source/.sarga-local/blender-package.properties" "$destination/.sarga-local/"
@@ -272,8 +270,7 @@ cache_pair() {
     local dir="$(mktemp -d "$work/pair.XXXXXX")" || return 1
     local copy="$dir/LotusDiamondRing"
     copy_project "$project_copy" "$copy" || exit 1
-    local cwd="$copy/lotus-ring"
-    if [[ "$runner" == run_viewer || "$syntax" == java ]]; then cwd="$copy"; fi
+    local cwd="$copy"
     "$runner" "$command_label" "$cwd" "$description" "$@"
     replay_phase=warm
     if [[ "$case_passed" == true ]]; then
@@ -436,7 +433,9 @@ verify_result() {
     local label="$1" cwd="$2" log="$3"
     case "$label" in
         init) [[ -s "$starter/sarga.build.json" ]] ;;
-        'compile Java starter') [[ -s "$cwd/build/replay/java/artwork/lotus/LotusJavaSample.class" ]] ;;
+        'compile Java Sarga')
+            local classes="$cwd/build/replay/java/artwork/lotus/production"
+            [[ -s "$classes/LotusDiamondRingApplication.class" && -s "$classes/LotusComponentApplication.class" ]] ;;
         compile) [[ -s "$cwd/build/sarga/LotusDiamondRingApplication/artwork/lotus/production/LotusDiamondRingApplication.class" ]] ;;
         'compile source')
             local output="$cwd/build/sarga/CenterDiamond"
@@ -615,24 +614,24 @@ if [[ "$syntax" == java ]]; then
     run_sarga 'modules search' "$project_copy" 'Blender capabilities' modules search blender
     run_sarga 'run --help' "$project_copy" 'help for compiled run modes' run --help
     run_sarga 'view --help' "$project_copy" 'help for the project viewer' view --help
-    cache_pair 'compile Java starter' run_sarga 'compile the Java starter to JVM bytecode' \
-        compile src/main/java --dialect java --output build/replay/java
+    cache_pair 'compile Java Sarga' run_sarga 'compile the Java-dialect Sarga application to JVM bytecode' \
+        compile src/main/sarga --dialect java --output build/replay/java
     finish_report
 fi
 
 case "$selection" in
     assembly)
-        run_class_case 'run -class assembly' "$project_copy/lotus-ring" 'publish the full ring from its typed assembly class' "$assembly_id"
+        run_class_case 'run -class assembly' "$project_copy" 'publish the full ring from its typed assembly class' "$assembly_id"
         finish_report ;;
     component)
-        run_class_case 'run -class component' "$project_copy/lotus-ring" "publish the declared $component class" "$component"
+        run_class_case 'run -class component' "$project_copy" "publish the declared $component class" "$component"
         finish_report ;;
     failing)
-        run_class_case 'run -class assembly' "$project_copy/lotus-ring" 'publish the full ring from its typed assembly class' "$assembly_id"
-        run_sarga 'run -pipeline ring' "$project_copy/lotus-ring" 'publish the declared ring pipeline' run -pipeline :lotus-m1-ring
+        run_class_case 'run -class assembly' "$project_copy" 'publish the full ring from its typed assembly class' "$assembly_id"
+        run_sarga 'run -pipeline ring' "$project_copy" 'publish the declared ring pipeline' run -pipeline :lotus-m1-ring
         finish_report ;;
     ring)
-        run_sarga 'run -pipeline ring' "$project_copy/lotus-ring" 'publish the declared ring pipeline' run -pipeline :lotus-m1-ring
+        run_sarga 'run -pipeline ring' "$project_copy" 'publish the declared ring pipeline' run -pipeline :lotus-m1-ring
         finish_report ;;
 esac
 

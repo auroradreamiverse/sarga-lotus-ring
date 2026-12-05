@@ -1,0 +1,203 @@
+package artwork.lotus.models.band;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_angleBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_bevelBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.ContourBandRecipesKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.AngularWidthStation;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.ContourBandSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CurveSamplesCountBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlaneSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.Span2RadiiBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SuperellipseSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.AxisDirection;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.CurveSamples;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PlaneSpec;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.ProfileMethod;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.Span2Spec;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.SuperellipseSpec;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+
+/**
+ * Binds inner and outer shank profiles, ordered width stations, mesh resolution, and the editable edge radius.
+ *
+ * The inner opening and outer envelope are independent signed-power superellipses in the XZ plane. Width
+ * stations are evaluated in their authored order, and the edge radius produces an editable bevel instead of
+ * changing the section coordinates.
+ */
+public final class RingBandSchema extends ConfigurationSchema {
+    private static final PrecisionPolicy precision =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private static final LengthType millimetres =
+        new LengthType(LengthUnit.MILLIMETRE, precision, QuantityEncoding.Scalar, null, null);
+    private static final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final RecordType<WidthStation> stations = new RecordType<>(WidthStation.class);
+
+    private final SchemaScope ring = scope("values.parameters.band");
+    private final SchemaScope opening = ring.scope("inner_opening");
+    private final SchemaScope envelope = ring.scope("outer_envelope");
+    private final SchemaScope section = ring.scope("base_section");
+    private final SchemaScope mesh = scope("values.generation.mesh_resolution");
+
+    // The independently measured inner profile controls the ring fit.
+    public final SchemaField<Length> innerX = parameter(opening, "semi_axis_x_mm", millimetres);
+    public final SchemaField<Length> innerZ = parameter(opening, "semi_axis_z_mm", millimetres);
+    public final SchemaField<FiniteScalar> innerExponent = parameter(opening, "exponent", scalar);
+
+    // The measured outer silhouette remains independent of the inner opening.
+    public final SchemaField<Length> outerX = parameter(envelope, "semi_axis_x_mm", millimetres);
+    public final SchemaField<Length> outerZ = parameter(envelope, "semi_axis_z_mm", millimetres);
+    public final SchemaField<FiniteScalar> outerExponent = parameter(envelope, "exponent", scalar);
+
+    // The measured section controls affect both the profile shape and edge finish.
+    public final SchemaField<FiniteScalar> sectionExponent =
+        parameter(section, "cross_section_superellipse_exponent", scalar);
+    public final SchemaField<Length> edgeRadius = parameter(section, "edge_radius_mm", millimetres);
+
+    // The authored path and section sample counts are used directly by the mesh recipe.
+    public final SchemaField<Long> pathSegments =
+        parameter(mesh, "band_path_segments", new IntegerType(3L, Long.MAX_VALUE));
+    public final SchemaField<Long> sectionSegments =
+        parameter(mesh, "band_section_segments", new IntegerType(3L, Long.MAX_VALUE));
+
+    public final SchemaField<LargeSequence<? extends ConfigurationRecord>> widthStations =
+        parameter(ring, "section_stations", new ListType<>(stations, 8L, null));
+
+    // The opening and envelope share one XZ plane and one original curve sampling count.
+    private final BoundFragment<PlaneSpec> xz = PlaneSpecBindingsKt.bind(
+        PlaneSpec.Companion, null, constant(AxisDirection.PositiveX), constant(AxisDirection.PositiveZ));
+    private final BoundFragment<CurveSamples.Count> sampling =
+        CurveSamplesCountBindingsKt.bind(CurveSamples.Count.Companion, fromCount(pathSegments));
+    private final BoundFragment<SuperellipseSpec> inner = outline(innerX, innerZ, innerExponent);
+    private final BoundFragment<SuperellipseSpec> outer = outline(outerX, outerZ, outerExponent);
+
+    // Width stations are evaluated in supplied order to retain the measured transition from shoulder to shank.
+    public final BoundFragment<ContourBandSpec> band =
+        ContourBandRecipesKt.bind(ContourBandSpec.Companion, inner, outer,
+            ContourBandRecipesKt.rows(AngularWidthStation.Companion, widthStations,
+                SpecBindingsKt.rowBindings(stations,
+                    row
+                    -> ContourBandRecipesKt.bind(AngularWidthStation.Companion, row.fromRow(row.getSchema().angle),
+                        row.fromRow(row.getSchema().width)))),
+            from(sectionExponent), fromCount(pathSegments), fromCount(sectionSegments));
+
+    // The native mesh retains an editable bevel with the measured radius and a fixed 30° angle threshold.
+    public final BoundFragment<BevelSpec> edge = Bevel_bevelBindingsKt.bind(BevelSpec.Companion, from(edgeRadius),
+        constant(3L), null, Bevel_angleBindingsKt.bind(EdgeLimit.Angle.Companion, constant(Angle.degrees(30.0))),
+        constant(true), null, null, constant(ModifierDisposition.KeepUnapplied), constant("Construction Edge Radius"));
+
+    /**
+     * Binds a paired-axis signed-power profile using the exact band plane and measured sampling.
+     * The caller supplies independent axes and an exponent for the inner or outer outline.
+     */
+    private BoundFragment<SuperellipseSpec> outline(
+        SchemaField<Length> x, SchemaField<Length> z, SchemaField<FiniteScalar> exponent) {
+        return SuperellipseSpecBindingsKt.bind(SuperellipseSpec.Companion,
+            Span2RadiiBindingsKt.bind(Span2Spec.Radii.Companion, from(x), from(z)), from(exponent), sampling, xz, null,
+            null, constant(ProfileMethod.SignedPowerAxisZeroV1));
+    }
+
+    /**
+     * Captures a single angular station for axial shank width.
+     * Optional region and nominal radial thickness are metadata, so they do not override the measured section.
+     */
+    public static final class WidthStation extends ConfigurationSchema {
+        public final SchemaField<Angle> angle =
+            required("angle_deg", new AngleType(AngleUnit.DEGREE, precision, QuantityEncoding.Scalar, null, null), null,
+                true, true, List.of());
+        public final SchemaField<Length> width = required("axial_width_y_mm", millimetres, null, true, true, List.of());
+
+        /**
+         * Preserves the original station metadata outside the modeled width controls.
+         */
+        public WidthStation() {
+            metadata("region", "nominal_radial_thickness_mm");
+        }
+    }
+
+    /**
+     * Admits the exact measurement document header and separates source metadata from writable geometry fields.
+     * Input paths and the capture rules match the Kotlin authoring schema.
+     */
+    public RingBandSchema() {
+        constructionValues("values");
+        locked("schema_version", new IntegerType(1L, 1L));
+        locked("measurement_id", new StringType());
+        locked("component.id", new EnumType(Set.of(RingBand.ID)));
+        locked("component.version", new EnumType(Set.of("1.0.0")));
+        metadata("values.schema_version", "values.coordinate_system", "values.generation.deterministic",
+            "values.generation.random_seed", "values.generation.apply_object_transforms",
+            "values.generation.merge_distance_mm", "values.generation.surface_tolerance_mm",
+            "values.generation.angular_tolerance_deg", "values.generation.mesh_resolution.cup_rim_segments",
+            "values.generation.mesh_resolution.petal_longitudinal_segments",
+            "values.generation.mesh_resolution.petal_transverse_segments",
+            "values.generation.mesh_resolution.stone_radial_segments", "values.generation.symmetry", "values.component",
+            "values.parameters.band.style", "values.parameters.band.plane",
+            "values.parameters.band.inner_opening.curve", "values.parameters.band.inner_opening.center_mm",
+            "values.parameters.band.inner_opening.width_mm", "values.parameters.band.inner_opening.height_mm",
+            "values.parameters.band.inner_opening.parameterization",
+            "values.parameters.band.inner_opening.parameter_range_deg",
+            "values.parameters.band.inner_opening.exponent_status", "values.parameters.band.outer_envelope.curve",
+            "values.parameters.band.outer_envelope.center_mm", "values.parameters.band.outer_envelope.width_mm",
+            "values.parameters.band.outer_envelope.height_mm", "values.parameters.band.outer_envelope.parameterization",
+            "values.parameters.band.outer_envelope.parameter_range_deg",
+            "values.parameters.band.outer_envelope.exponent_status", "values.parameters.band.hard_boundary_rule",
+            "values.parameters.band.proportion_basis", "values.parameters.band.base_section.axial_width_y_mm",
+            "values.parameters.band.base_section.radial_thickness_mm", "values.parameters.band.base_section.profile",
+            "values.parameters.band.base_section.inside_radius_mm",
+            "values.parameters.band.base_section.outer_crown_radius_mm",
+            "values.parameters.band.base_section.outer_crown_radius_status",
+            "values.parameters.band.base_section.edge_radius_status",
+            "values.parameters.band.base_section.cross_section_superellipse_exponent_status",
+            "values.parameters.band.section_interpolation", "values.parameters.band.shoulder_to_shank_blend",
+            "values.construction_constraints", "values.validation");
+    }
+
+    /**
+     * Binds a required typed field in the supplied scope with the author's capture and profile rules.
+     */
+    private static <T> SchemaField<T> parameter(SchemaScope scope, String name, SchemaType<T> type) {
+        return scope.required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Checks a fixed document attribute while preserving its original value during capture.
+     */
+    private <T> void locked(String name, SchemaType<T> type) {
+        required(name, type, null, type.getMeasurement(), false, List.of());
+    }
+}

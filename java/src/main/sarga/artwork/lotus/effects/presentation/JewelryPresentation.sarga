@@ -1,0 +1,186 @@
+package artwork.lotus.effects.presentation;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ModelSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereSpec;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.PartSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.ArtworkMaterial;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPublication;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.MaterialSet;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BlenderMaterialAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.core.identity.model.PartId;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import java.util.ArrayList;
+import java.util.Locale;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.execution.blender.artwork.artist.operation.ModelFormsKt.model;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Builds the reflective studio sweep and the separately placed warm bokeh accents.
+ * The contributions share an owning collection but retain their own material and model outputs for the studio scene.
+ */
+public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPresentationSchema> {
+    public static final String ID = "lotus-ring-presentation-effects";
+    public static final int SCHEMA_REVISION = 1;
+
+    private final EntityRole root = componentRoot("AURORA_JEWELRY_PRESENTATION", originalIdentity(ID + ".collection"));
+    private final EntityRole floor = role("lotus_ring.effects.floor", constant("Seamless Jewelry Studio Sweep"),
+        constant("Seamless Jewelry Studio Sweep_Mesh"), originalIdentity("lotus_ring.effects.floor"));
+    private final EntityRole floorSurface = role("lotus_ring.effects.floor_material", "Warm Reflective Jewelry Surface",
+        originalIdentity("lotus_ring.effects.floor_material"));
+    private final EntityRole bokeh =
+        role("lotus_ring.effects.bokeh", "Bokeh Highlight", RoleProperties.Companion.getEmpty());
+    private final EntityRole bokehSurface = role("lotus_ring.effects.bokeh_material", "Warm Optical Bokeh",
+        originalIdentity("lotus_ring.effects.bokeh_material"));
+
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> floorOutput = modelOutput("floor", floor);
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> bokehOutput = modelOutput("bokeh", bokeh, 0L);
+    private final ArtworkOutputKey<BlenderMaterialAsset, MaterialSet> materialSlots =
+        materialOutput("materials", LargeSequence.of(floorSurface, bokehSurface));
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+
+    /**
+     * Selects the measured floor and sphere schema before resolving native appearance or geometry.
+     */
+    public JewelryPresentation() {
+        super(JewelryPresentationSchema.class);
+    }
+
+    /**
+     * Creates both materials, builds the measured backdrop, and groups the optional bokeh accents with it.
+     * Native steps complete in order so material assignment and visibility apply to objects that already exist.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var measurements = artwork.getMeasurements();
+            var floorRecipe = artwork.getAppearance().principled(schema.floorMaterial(measurements));
+
+            return scope.createMaterial(floorRecipe, floorSurface).thenCompose(floorMaterial -> {
+                var bokehRecipe = artwork.getAppearance().emission(measurements.settings(schema.bokehMaterial));
+
+                return scope.createMaterial(bokehRecipe, bokehSurface).thenCompose(bokehMaterial -> {
+                    // Create the continuous floor sweep and apply the observed floor material before adding accents.
+                    var backdrop = artwork.getForms().cyclorama(measurements.settings(schema.backdrop));
+                    return scope
+                        .<ArtworkObject>call(
+                            (artist, continuation)
+                                -> artist.create(backdrop, floor, RoleProperties.Companion.getEmpty(), continuation))
+                        .whenComplete((unused, failure) -> backdrop.close())
+                        .thenCompose(body
+                            -> scope.<ArtworkObject>call(
+                                (artist,
+                                    continuation) -> artist.getAppearance().assign(body, floorMaterial, continuation)))
+                        .thenCompose(finishedFloor -> {
+                            // Build one positioned sphere per measured row, retaining the source order and
+                            // ordinal-based role.
+                            var rows = measurements.rows(schema.spheres).getRows();
+                            var origin = measurements.settings(schema.sphereOrigin).getPoint();
+                            var parts = rows.mapIndexedValues((index, row) -> {
+                                var ordinal = String.format(Locale.ROOT, "%02d", index + 1);
+                                var id = "lotus_ring.effects.bokeh." + ordinal;
+                                var sphere = schema.sphere(measurements, row);
+                                var mesh = artwork.getSolids().uvSphere(new UVSphereSpec(sphere.getRadius(), origin,
+                                    sphere.getSegments(), sphere.getRings(), sphere.getMethod()));
+                                return new PartSpec(new PartId(id), mesh,
+                                    new PlacementSpec.TranslationOnly(sphere.getLocation()), null,
+                                    LargeSequence.empty(), ArtistValues.INSTANCE.literal("Bokeh Highlight " + ordinal),
+                                    originalIdentity(id));
+                            });
+
+                            if (parts.getCount() == 0) {
+                                return scope.group(root, finishedFloor)
+                                    .thenAccept(collection
+                                        -> publish(artwork, finishedFloor, floorMaterial, bokehMaterial, collection));
+                            }
+
+                            // The authored visibility affects only the bokeh geometry; the floor keeps its own ray
+                            // behavior.
+                            var modelRecipe = model(artwork.getForms(),
+                                new ModelSpec(parts, new AssemblyPolicy(AssemblyPublication.ContributeToParent)));
+                            return scope
+                                .<ArtworkModel>call(
+                                    (artist, continuation) -> artist.create(modelRecipe, bokeh, continuation))
+                                .thenCompose(highlights
+                                    -> scope
+                                        .call((artist, continuation)
+                                                  -> artist.getAppearance().assign(highlights, bokehMaterial,
+                                                      aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model
+                                                          .ModelSelection.Declared.INSTANCE,
+                                                      continuation))
+                                        .thenCompose(assigned
+                                            -> scope.call((artist, continuation)
+                                                              -> artist.getVisibility().apply(
+                                                                  highlights, schema.bokehVisibility(), continuation)))
+                                        .thenCompose(visible -> {
+                                            var members = new ArrayList<ArtworkModel>();
+                                            members.add(finishedFloor);
+                                            for (var object : highlights.getObjects()) members.add(object);
+                                            return scope.group(root, members.toArray(ArtworkModel[] ::new));
+                                        })
+                                        .thenAccept(collection -> {
+                                            artwork.output(bokehOutput, highlights);
+                                            publish(artwork, finishedFloor, floorMaterial, bokehMaterial, collection);
+                                        }));
+                        });
+                });
+            });
+        });
+    }
+
+    /**
+     * Publishes the floor, authored material order and owning scene contribution after native grouping completes.
+     */
+    private void publish(aurora.dreamiverse.sarga.execution.blender.core.artist.operation.BlenderArtwork artwork,
+        ArtworkObject body, ArtworkMaterial floorMaterial, ArtworkMaterial bokehMaterial,
+        ArtworkCollection collection) {
+        artwork.output(floorOutput, body);
+        artwork.output(materialSlots, artwork.materials(floorMaterial, bokehMaterial));
+        artwork.output(component, collection);
+    }
+
+    /**
+     * Declines inverse capture because the native backdrop cannot recover the complete measured recipe.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Stores stable authoring identity on each native role for downstream selection in the studio scene.
+     */
+    private static RoleProperties originalIdentity(String id) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("effect")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(id)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("JewelryPresentationBuilder")));
+    }
+}

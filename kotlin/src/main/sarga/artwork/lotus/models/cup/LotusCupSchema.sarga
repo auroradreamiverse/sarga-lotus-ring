@@ -1,0 +1,325 @@
+package artwork.lotus.models.cup
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.SupportPlacementSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.TorusSpec
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.fromCount
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.point3Binding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.scaleBinding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.subtractBinding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.valueRows
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.AxisDirection
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PlaneSpec
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.tan
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.bind as bindOpenSeat
+
+/**
+ * Binds the support-ring dimensions, seat constraints, and petal placement controls used to build the cup.
+ *
+ * The support rings and pavilion seat are separate pieces of measured geometry. The original source
+ * expectation and fit tolerance remain attached to the petal placement instead of being inferred from a copied
+ * object.
+ */
+class LotusCupSchema : ConfigurationSchema() {
+    private val precision = PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)
+    private val millimetres = LengthType(LengthUnit.MILLIMETRE, precision)
+    private val degrees = AngleType(AngleUnit.DEGREE, precision)
+    private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+    private val world = CoordinateSpaceId("world")
+    private val basis =
+        Frame(
+            Point3.meters(world, 0.0, 0.0, 0.0),
+            Vec3(1.0, 0.0, 0.0),
+            Vec3(0.0, 1.0, 0.0),
+            Vec3(0.0, 0.0, 1.0),
+        )
+
+    val lowerOuter = required("values.parameters.cup.lower_ring.outer_diameter_mm", millimetres)
+    val lowerSection = required("values.parameters.cup.lower_ring.section_diameter_mm", millimetres)
+    val lowerInner = required("values.parameters.cup.lower_ring.inner_diameter_mm", millimetres)
+    val lowerZ = required("values.parameters.cup.lower_ring.center_z_mm", millimetres)
+    val lowerVisible = required("values.parameters.cup.lower_ring.visible_in_render", BooleanType())
+    val upperOuter = required("values.parameters.cup.upper_ring.outer_diameter_mm", millimetres)
+    val upperSection = required("values.parameters.cup.upper_ring.section_diameter_mm", millimetres)
+    val upperInner = required("values.parameters.cup.upper_ring.inner_diameter_mm", millimetres)
+    val upperZ = required("values.parameters.cup.upper_ring.center_z_mm", millimetres)
+    val upperVisible = required("values.parameters.cup.upper_ring.visible_in_render", BooleanType())
+    val pavilionAngle = required("values.parameters.cup.diamond_fit.pavilion_angle_deg", degrees)
+    val culetZ = required("values.parameters.cup.diamond_fit.culet_z_mm", millimetres)
+    val girdleLowerZ = required("values.parameters.cup.diamond_fit.girdle_lower_z_mm", millimetres)
+    val girdleDiameter = required("values.parameters.cup.diamond_fit.girdle_diameter_mm", millimetres)
+    val girdleClearance = required("values.parameters.cup.diamond_fit.girdle_centerline_clearance_mm", millimetres)
+    val seatBottom = required("values.parameters.cup.diamond_fit.seat.bottom_z_mm", millimetres)
+    val seatTop = required("values.parameters.cup.diamond_fit.seat.top_z_mm", millimetres)
+    val seatClearance = required("values.parameters.cup.diamond_fit.seat.radial_clearance_mm", millimetres)
+    val seatWall = required("values.parameters.cup.diamond_fit.seat.wall_thickness_mm", millimetres)
+    val seatEdge = required("values.parameters.cup.diamond_fit.seat.edge_radius_mm", millimetres)
+    val seatSegments = required("values.parameters.cup.diamond_fit.seat.radial_segments", IntegerType(0L))
+    val supportCount = required("values.parameters.cup.diamond_fit.seat.support_count", IntegerType(0L))
+    val supportAngles = required("values.parameters.cup.diamond_fit.seat.support_center_angles_deg", ListType(degrees))
+    val supportWidth = required("values.parameters.cup.diamond_fit.seat.support_angular_width_deg", degrees)
+    val openArea = required("values.parameters.cup.diamond_fit.seat.open_area_ratio", scalar)
+    val seatShape = required("values.parameters.cup.diamond_fit.seat.shape", StringType())
+    val seatVisible = required("values.parameters.cup.diamond_fit.seat.visible_in_render", BooleanType())
+    val petalCount = required("values.parameters.cup.petal_placement.count", IntegerType(0L))
+    val petalAngleType = degrees
+    val petalAngles = required("values.parameters.cup.petal_placement.center_angles_deg", ListType(petalAngleType))
+    val inclination = required("values.parameters.cup.petal_placement.inclination_angle_deg", degrees)
+    val supportStation = required("values.parameters.cup.petal_placement.upper_support_station_u", scalar)
+    val supportSpan = required("values.parameters.cup.petal_placement.support_span_mm", millimetres)
+    val petalLength = required("values.parameters.cup.petal_placement.petal_centerline_length_mm", millimetres)
+    val dependencyId = required("values.dependencies.petal_component.component_id", StringType())
+    val dependencyType = required("values.dependencies.petal_component.component_type", StringType())
+    val dependencyParameters = required("values.dependencies.petal_component.parameters", StringType())
+    val dependencyOutput = required("values.dependencies.petal_component.output", StringType())
+    val dependencyEntity = required("values.dependencies.petal_component.entity_id", StringType())
+    val rimSegments = required("values.generation.mesh_resolution.cup_rim_segments", IntegerType(3L))
+    val linearTolerance = required("values.validation.linear_tolerance_mm", millimetres)
+    val angularTolerance = required("values.validation.angular_tolerance_deg", degrees)
+
+    private val xy =
+        PlaneSpec.bind(
+            frame = constant(basis),
+            u = constant(AxisDirection.PositiveX),
+            v = constant(AxisDirection.PositiveY),
+        )
+    private val zero = constant(Length.meters(0.0))
+    private val half = constant(FiniteScalar(0.5))
+    val lowerRing = supportRing(from(lowerOuter), from(lowerSection), from(lowerZ), from(lowerVisible))
+    val upperRing = supportRing(from(upperOuter), from(upperSection), from(upperZ), from(upperVisible))
+
+    val seat =
+        OpenPavilionSeatSpec.bindOpenSeat(
+            bottom = from(seatBottom),
+            top = from(seatTop),
+            culet = from(culetZ),
+            pavilionAngle = from(pavilionAngle),
+            clearance = from(seatClearance),
+            wall = from(seatWall),
+            centres = valueRows(supportAngles),
+            railWidth = from(supportWidth),
+            circumferenceSegments = fromCount(seatSegments),
+            expectedOpenRatio = from(openArea),
+            tolerance = from(linearTolerance),
+            supportCount = fromCount(supportCount),
+            visible = from(seatVisible),
+        )
+
+    val seatFinish =
+        BevelSpec.bind(
+            width = from(seatEdge),
+            segments = constant(3L),
+            name = constant("Construction Edge Radius"),
+            limit = EdgeLimit.Angle.bind(constant(Angle.degrees(30.0))),
+            clampOverlap = constant(true),
+            disposition = constant(ModifierDisposition.KeepUnapplied),
+        )
+
+    val supports =
+        SupportPlacementSpec.bind(
+            lowerRadius = scaleBinding(subtractBinding(from(lowerOuter), from(lowerSection)), half),
+            upperRadius = scaleBinding(subtractBinding(from(upperOuter), from(upperSection)), half),
+            lowerHeight = from(lowerZ),
+            upperHeight = from(upperZ),
+            station = from(supportStation),
+            petalLength = from(petalLength),
+            inclination = from(inclination),
+            centres = valueRows(petalAngles),
+            nativeBasis = constant(basis),
+            sharing = AssetReuse.PrivateCopy,
+            tolerance = from(linearTolerance),
+            angularTolerance = from(angularTolerance),
+        )
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(), captureWritable = false)
+        required("component.id", EnumType(setOf(LotusCup.ID)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata(
+            "values.schema_version",
+            "values.parameter_revision",
+            "values.coordinate_system",
+            "values.generation.deterministic",
+            "values.component",
+            "values.dependencies.petal_component.builder",
+            "values.parameters.cup.lower_ring.centerline_diameter_mm",
+            "values.parameters.cup.lower_ring.support_role",
+            "values.parameters.cup.upper_ring.centerline_diameter_mm",
+            "values.parameters.cup.upper_ring.support_role",
+            "values.parameters.cup.diamond_fit.stone_shape",
+            "values.parameters.cup.diamond_fit.seat.fit_rule",
+            "values.parameters.cup.petal_placement.angular_spacing_deg",
+            "values.parameters.cup.petal_placement.angle_reference",
+            "values.parameters.cup.petal_placement.radial_run_mm",
+            "values.parameters.cup.petal_placement.vertical_rise_mm",
+            "values.parameters.cup.petal_placement.root_attachment",
+            "values.parameters.cup.petal_placement.apex_attachment",
+            "values.parameters.cup.petal_placement.instance_scale",
+            "values.parameters.cup.petal_placement.tip_overhang_u",
+            "values.parameters.cup.petal_placement.tip_radial_run_mm",
+            "values.parameters.cup.petal_placement.tip_vertical_rise_mm",
+            "values.parameters.cup.petal_placement.upper_ring_relationship",
+            "values.parameters.cup.petal_placement.support_visibility",
+            "values.parameters.cup.petal_placement.upper_support_attachment",
+            "values.parameters.cup.petal_placement.diamond_relationship",
+            "values.construction_constraints",
+            "values.validation.upper_ring_outer_diameter_mm",
+            "values.validation.lower_ring_outer_diameter_mm",
+            "values.validation.ring_center_vertical_separation_mm",
+            "values.validation.petal_inclination_angle_deg",
+            "values.validation.petal_count",
+            "values.validation.petal_angular_spacing_deg",
+            "values.validation.ring_section_diameter_mm",
+            "values.validation.upper_support_station_u",
+            "values.validation.petal_tip_overhang_u",
+            "values.validation.support_span_mm",
+            "values.validation.petal_centerline_length_mm",
+            "values.validation.diamond_girdle_diameter_mm",
+            "values.validation.diamond_pavilion_angle_deg",
+            "values.validation.diamond_seat_bottom_z_mm",
+            "values.validation.diamond_seat_top_z_mm",
+            "values.validation.diamond_seat_radial_clearance_mm",
+            "values.validation.diamond_seat_wall_thickness_mm",
+            "values.validation.support_rings_visible_in_render",
+        )
+    }
+
+    /**
+     * Checks that the measured cup and seat dimensions agree within the authored tolerance.
+     *
+     * The seat and support settings are checked against the actual measured dimensions, before the native
+     * recipe constructs and places the cup components.
+     */
+    fun validateCup(measurements: Measurements) {
+        val lower = measurements.settings(lowerRing)
+        val upper = measurements.settings(upperRing)
+        val rails = measurements.settings(seat)
+        val petals = measurements.settings(supports)
+        val lowerDiameter = lower.outerDiameter.value.inMeters()
+        val upperDiameter = upper.outerDiameter.value.inMeters()
+        val lowerSection = lower.radialSectionDiameter.value.inMeters()
+        val upperSection = upper.radialSectionDiameter.value.inMeters()
+        require(
+            lowerSection > 0.0 && lowerSection < lowerDiameter &&
+                upperSection > 0.0 && upperSection < upperDiameter && upperDiameter > lowerDiameter,
+        ) {
+            "The lower and upper rings require positive wall and opening diameters, with the upper ring wider."
+        }
+        val count = measurements[petalCount].value
+        require(count >= 3L && count == petals.centres.count) {
+            "Cup petal count must match its placement angles."
+        }
+        require(measurements[dependencyEntity].value == "lotus_ring.petal.prototype.cup") {
+            "The cup requires its authored cup-petal prototype."
+        }
+        val culet = rails.culet.value.inMeters()
+        val bottom = rails.bottom.value.inMeters()
+        val top = rails.top.value.inMeters()
+        val girdle = measurements[girdleLowerZ].value.inMeters()
+        val pavilion = rails.pavilionAngle.value.inRadians()
+        val clearance = rails.clearance.value.inMeters()
+        val tolerance = rails.tolerance.value.inMeters()
+        require(
+            culet < bottom && bottom < top && top < girdle && pavilion > 0.0 && pavilion < Math.PI / 2 &&
+                clearance >= 0.0 && rails.wall.value.inMeters() > 0.0,
+        ) { "The open seat must fit along the pavilion." }
+        val railCount = measurements[supportCount].value
+        require(
+            railCount >= 3L && railCount == rails.centres.count,
+        ) { "The bearing count must match its authored angles." }
+        val openArea = 1.0 - railCount * rails.railWidth.value.inRadians() / (2.0 * Math.PI)
+        require(
+            near(openArea, measurements[this.openArea].value.value, 1e-6),
+        ) { "The bearing open area is inconsistent." }
+        val seatRadius = (top - culet) / tan(pavilion) + clearance
+        require(near(seatRadius, measurements[upperInner].value.inMeters() * 0.5, tolerance)) {
+            "The upper support ring must fit the diamond-seat opening."
+        }
+        val run = petals.upperRadius.value.inMeters() - petals.lowerRadius.value.inMeters()
+        val rise = petals.upperHeight.value.inMeters() - petals.lowerHeight.value.inMeters()
+        val station = petals.station.value.value
+        val span = hypot(run, rise)
+        require(run > 0.0 && rise > 0.0 && station > 0.0 && station < 1.0) {
+            "The supporting ring must cross each outward-rising petal before its tip."
+        }
+        require(
+            near(atan2(rise, run), petals.inclination.value.inRadians(), petals.angularTolerance.value.inRadians()) &&
+                near(span, measurements[supportSpan].value.inMeters(), tolerance) &&
+                near(span / station, petals.petalLength.value.inMeters(), tolerance),
+        ) {
+            "The authored span, inclination and petal length must match the two rings."
+        }
+        val radiusAtGirdle =
+            petals.lowerRadius.value.inMeters() + run * (girdle - petals.lowerHeight.value.inMeters()) / rise
+        val expectedGirdle =
+            measurements[girdleDiameter].value.inMeters() / 2 + measurements[girdleClearance].value.inMeters()
+        require(
+            near(radiusAtGirdle, expectedGirdle, tolerance),
+        ) { "The cup petals must clear the authored diamond girdle." }
+    }
+
+    /**
+     * Compares measured dimensions using the supplied absolute tolerance.
+     */
+    private fun near(
+        first: Double,
+        second: Double,
+        tolerance: Double,
+    ) = abs(first - second) <= maxOf(tolerance, 1e-9 * maxOf(abs(first), abs(second)))
+
+    /**
+     * Binds the selected support ring and its exact dimensions or native source properties.
+     */
+    private fun supportRing(
+        outer: ValueBinding<Length>,
+        section: ValueBinding<Length>,
+        height: ValueBinding<Length>,
+        visible: ValueBinding<Boolean>,
+    ) = TorusSpec.bind(
+        outerDiameter = outer,
+        radialSectionDiameter = section,
+        axialSectionDiameter = section,
+        center = point3Binding(zero, zero, height, world),
+        majorSamples = fromCount(rimSegments),
+        minorSamples = constant(24L),
+        plane = xy,
+        visible = visible,
+    )
+}

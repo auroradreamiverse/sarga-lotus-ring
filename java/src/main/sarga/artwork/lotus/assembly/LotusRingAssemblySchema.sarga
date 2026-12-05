@@ -1,0 +1,330 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.MirroredContactSharing;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.MirroredContactSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.NamedSideSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.PrototypeMetricSelection;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.SupportAttachmentMethod;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.SupportAttachmentSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.operation.ContactPlacementInputsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.authoring.FitSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.ContactSelection;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.FitMethod;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.FitSpec;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.FitTie;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.MirrorFacing;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.MirrorFitSpec;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.RayFitSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.NullableValue;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.NullableType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SocketRef;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import java.math.RoundingMode;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.directionBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.lengthRangeBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.specRows;
+
+/**
+ * Defines the exact saved predecessors, contact measurements and fit policies that form the complete ring.
+ * The authored geometry and tolerances are validated before the assembly borrows any native fit operation.
+ */
+public final class LotusRingAssemblySchema extends ConfigurationSchema {
+    private final PrecisionPolicy precision =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private final LengthType millimetres =
+        new LengthType(LengthUnit.MILLIMETRE, precision, QuantityEncoding.Scalar, null, null);
+    private final AngleType degrees = new AngleType(AngleUnit.DEGREE, precision, QuantityEncoding.Scalar, null, null);
+    private final ValueBinding<Direction3> downward = constant(Direction3.of(new Vec3(0, 0, -1)));
+    private final ValueBinding<Length> zero = constant(Length.meters(0));
+    public final SchemaField<String> measurementId = measured("measurement_id", new StringType(1L, null));
+    public final SchemaField<String> schemaVersion = measured("values.schema_version", new StringType());
+    public final SchemaField<String> parameterRevision = measured("values.parameter_revision", new StringType());
+    public final SchemaField<String> componentId = measured("values.component.id", new StringType());
+    public final SchemaField<String> componentType = measured("values.component.type", new StringType());
+    public final SchemaField<String> componentBuilder = measured("values.component.builder", new StringType());
+    public final SchemaField<String> componentDesignId = measured("values.component.design_id", new StringType());
+    public final SchemaField<String> componentOutputFile = measured("values.component.output_file", new StringType());
+    final RecordType<LotusRingAssemblyPart> partRecord = new RecordType<>(LotusRingAssemblyPart.class);
+    public final SchemaField<LargeSequence<ConfigurationRecord>> components = componentRows();
+
+    // Setting placement locates the lower cup support and the band it must contact.
+    public final SchemaField<String> settingPlacementBandEntityId =
+        measured("values.setting_placement.band_entity_id", new StringType(1L, null));
+    public final SchemaField<String> settingPlacementLowerCupRingEntityId =
+        measured("values.setting_placement.lower_cup_ring_entity_id", new StringType(1L, null));
+    public final SchemaField<LargeSequence<String>> settingPlacementTranslatedComponentIds =
+        measured("values.setting_placement.translated_component_ids", new ListType<>(new StringType(), 0L, null));
+    public final SchemaField<Length> settingPlacementContactYMm =
+        measured("values.setting_placement.contact_y_mm", millimetres);
+    public final SchemaField<Length> settingPlacementContactRayStartZMm =
+        measured("values.setting_placement.contact_ray_start_z_mm", millimetres);
+    public final SchemaField<String> settingPlacementAttachmentRule =
+        measured("values.setting_placement.attachment_rule", new StringType());
+
+    // The shoulder fields refer to the unchanged prototype, its cup root and the fitted tip on the band.
+    public final SchemaField<String> shoulderPlacementSourceComponentId =
+        measured("values.shoulder_placement.source_component_id", new StringType());
+    public final SchemaField<String> shoulderPlacementSourceEntityId =
+        measured("values.shoulder_placement.source_entity_id", new StringType(1L, null));
+    public final SchemaField<String> shoulderPlacementBandEntityId =
+        measured("values.shoulder_placement.band_entity_id", new StringType(1L, null));
+    public final SchemaField<String> shoulderPlacementCupRootEntityId =
+        measured("values.shoulder_placement.cup_root_entity_id", new StringType(1L, null));
+    public final SchemaField<LargeSequence<String>> shoulderPlacementSides =
+        measured("values.shoulder_placement.sides", new ListType<>(new StringType(), 0L, null));
+    public final SchemaField<LargeSequence<FiniteScalar>> shoulderPlacementSurfaceFacingDirection =
+        measured("values.shoulder_placement.surface_facing_direction",
+            new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L));
+    public final SchemaField<Angle> shoulderPlacementRotationAboutCenterlineDeg =
+        measured("values.shoulder_placement.rotation_about_centerline_deg", degrees);
+    public final SchemaField<String> shoulderPlacementWidthAxisRule =
+        measured("values.shoulder_placement.width_axis_rule", new StringType());
+    public final SchemaField<String> shoulderPlacementSurfaceRule =
+        measured("values.shoulder_placement.surface_rule", new StringType());
+    public final SchemaField<Length> shoulderPlacementContactYMm =
+        measured("values.shoulder_placement.contact_y_mm", millimetres);
+    public final SchemaField<Length> shoulderPlacementContactRayStartZMm =
+        measured("values.shoulder_placement.contact_ray_start_z_mm", millimetres);
+    public final SchemaField<LargeSequence<Length>> shoulderPlacementContactSearchXMm =
+        measured("values.shoulder_placement.contact_search_x_mm", new ListType<>(millimetres, 2L, 2L));
+    public final SchemaField<Long> shoulderPlacementContactSearchSamples =
+        measured("values.shoulder_placement.contact_search_samples", new IntegerType(0L, null));
+    public final SchemaField<Long> shoulderPlacementContactRefinementSteps =
+        measured("values.shoulder_placement.contact_refinement_steps", new IntegerType(0L, null));
+    public final SchemaField<Length> shoulderPlacementMaximumContactErrorMm =
+        measured("values.shoulder_placement.maximum_contact_error_mm", millimetres);
+    public final SchemaField<String> shoulderPlacementLongitudinalFit =
+        measured("values.shoulder_placement.longitudinal_fit", new StringType());
+    public final SchemaField<String> shoulderPlacementRootRule =
+        measured("values.shoulder_placement.root_rule", new StringType());
+    public final SchemaField<String> shoulderPlacementTipRule =
+        measured("values.shoulder_placement.tip_rule", new StringType());
+    public final SchemaField<Boolean> shoulderPlacementPreserveSourceMesh =
+        measured("values.shoulder_placement.preserve_source_mesh", new BooleanType());
+    public final SchemaField<Boolean> shoulderPlacementMirrorAboutYzPlane =
+        measured("values.shoulder_placement.mirror_about_yz_plane", new BooleanType());
+
+    // Composition consumes saved predecessor geometry and keeps appearance and studio settings outside this component.
+    public final SchemaField<String> compositionMode = measured("values.composition.mode", new StringType());
+    public final SchemaField<Boolean> compositionPreserveSourceComponentIds =
+        measured("values.composition.preserve_source_component_ids", new BooleanType());
+    public final SchemaField<Boolean> compositionRebuildComponentsInsideAssembly =
+        measured("values.composition.rebuild_components_inside_assembly", new BooleanType());
+    public final SchemaField<NullableValue<String>> compositionMaterials =
+        measured("values.composition.materials", new NullableType<>(new StringType()));
+    public final SchemaField<NullableValue<String>> compositionLighting =
+        measured("values.composition.lighting", new NullableType<>(new StringType()));
+    public final SchemaField<NullableValue<String>> compositionEffects =
+        measured("values.composition.effects", new NullableType<>(new StringType()));
+    public final SchemaField<NullableValue<String>> compositionCamera =
+        measured("values.composition.camera", new NullableType<>(new StringType()));
+    public final SchemaField<NullableValue<String>> compositionRendering =
+        measured("values.composition.rendering", new NullableType<>(new StringType()));
+
+    // Measured expectations constrain the count, accepted transforms, and tolerances of the assembled geometry.
+    public final SchemaField<Long> validationRequiredComponentOutputCount =
+        measured("values.validation.required_component_output_count", new IntegerType(0L, null));
+    public final SchemaField<Long> validationExpectedAssemblyObjectCount =
+        measured("values.validation.expected_assembly_object_count", new IntegerType(0L, null));
+    public final SchemaField<Long> validationShoulderPetalCount =
+        measured("values.validation.shoulder_petal_count", new IntegerType(0L, null));
+    public final SchemaField<Boolean> validationCupAttachedToBand =
+        measured("values.validation.cup_attached_to_band", new BooleanType());
+    public final SchemaField<Boolean> validationShoulderMatchesCupPetalSize =
+        measured("values.validation.shoulder_matches_cup_petal_size", new BooleanType());
+    public final SchemaField<Boolean> validationShoulderCurveIsMeasurementDriven =
+        measured("values.validation.shoulder_curve_is_measurement_driven", new BooleanType());
+    public final SchemaField<Length> validationLinearToleranceMm =
+        measured("values.validation.linear_tolerance_mm", millimetres);
+    public final SchemaField<Length> validationContactToleranceMm =
+        measured("values.validation.contact_tolerance_mm", millimetres);
+    public final SchemaField<Boolean> validationSourceOutputsAreImmutable =
+        measured("values.validation.source_outputs_are_immutable", new BooleanType());
+
+    /**
+     * Requires the original ring assembly schema and component revision before binding its measurements.
+     */
+    public LotusRingAssemblySchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(LotusRingAssembly.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+    }
+
+    /**
+     * Resolves the measured downward contact ray and applies the vertical support tangent method.
+     * The observed lower cup ring supplies its original center and physical section radius for the fit.
+     */
+    public SupportAttachmentSpec supportAttachment(Measurements values, SocketRef socket, ModelSelection members) {
+        var frame = socket.getFrame().getValue();
+        var binding = ContactPlacementInputsKt.bind(SupportAttachmentSpec.Companion, socket,
+            FitSpecsKt.bind(ContactSelection.Role.Companion, from(settingPlacementBandEntityId)),
+            ray(frame.getOrigin().getSpace(), from(settingPlacementContactYMm),
+                from(settingPlacementContactRayStartZMm)),
+            constant(Objects.requireNonNull(socket.getRing()).getSectionRadius()), constant(frame.getOrigin()), members,
+            from(validationContactToleranceMm), SupportAttachmentMethod.VerticalSupportTangentV1);
+        return ContactPlacementInputsKt.settings(values, binding);
+    }
+
+    /**
+     * Resolves both mirrored shoulder placements using the measured band search and the original source metrics.
+     * The measured source mesh stays unchanged while the first owned fitted object supplies shared geometry to its
+     * mirror.
+     */
+    public MirroredContactSpec shoulders(
+        Measurements values, SocketRef socket, ModelInput.Occurrence source, PrototypeMetricSelection metrics) {
+        var space = socket.getFrame().getValue().getOrigin().getSpace();
+        var origin = Point3.meters(space, 0, 0, 0);
+        var mirrorPlane = new Frame(origin, new Vec3(0, 1, 0), new Vec3(0, 0, 1), new Vec3(1, 0, 0));
+        var facing = directionBinding(from(element(shoulderPlacementSurfaceFacingDirection, 0L)),
+            from(element(shoulderPlacementSurfaceFacingDirection, 1L)),
+            from(element(shoulderPlacementSurfaceFacingDirection, 2L)));
+
+        // Search the exact authored X interval and resolve ambiguous hits with the lower-parameter tie rule.
+        var fit = FitSpecsKt.bind(FitSpec.Companion,
+            FitSpecsKt.bind(ContactSelection.Role.Companion, from(shoulderPlacementSourceEntityId)),
+            FitSpecsKt.bind(ContactSelection.Role.Companion, from(shoulderPlacementBandEntityId)),
+            constant(Direction3.of(new Vec3(1, 0, 0))),
+            lengthRangeBinding(from(element(shoulderPlacementContactSearchXMm, 0L)),
+                from(element(shoulderPlacementContactSearchXMm, 1L))),
+            from(shoulderPlacementMaximumContactErrorMm), fromCount(shoulderPlacementContactRefinementSteps),
+            constant(FitMethod.FirstBracketBisectionV1), constant(FitTie.LowerParameter),
+            fromCount(shoulderPlacementContactSearchSamples),
+            ray(space, from(shoulderPlacementContactYMm), from(shoulderPlacementContactRayStartZMm)), null,
+            FitSpecsKt.bind(MirrorFitSpec.Companion, constant(mirrorPlane), constant(MirrorFacing.PreserveOriginal),
+                constant(AssetReuse.SharedUnchangedData)));
+
+        // Bind the original ordered right and left names to their respective signs and observed role identities.
+        var sides = specRows(
+            ContactPlacementInputsKt.bind(NamedSideSpec.Companion, from(element(shoulderPlacementSides, 0L)),
+                constant(new FiniteScalar(1)), constant(LotusRingAssembly.RIGHT), constant("Shoulder Petal Right")),
+            ContactPlacementInputsKt.bind(NamedSideSpec.Companion, from(element(shoulderPlacementSides, 1L)),
+                constant(new FiniteScalar(-1)), constant(LotusRingAssembly.LEFT), constant("Shoulder Petal Left")));
+        return ContactPlacementInputsKt.settings(values,
+            ContactPlacementInputsKt.bind(MirroredContactSpec.Companion, source, socket, fit, facing, sides, metrics,
+                MirroredContactSharing.FirstOwnedOccurrenceThenSharedCopy,
+                from(shoulderPlacementMaximumContactErrorMm)));
+    }
+
+    /**
+     * Builds a vertical search ray in the observed support frame using the measured Y and Z coordinates.
+     */
+    private BoundFragment<RayFitSpec> ray(CoordinateSpaceId space, ValueBinding<Length> y, ValueBinding<Length> z) {
+        return FitSpecsKt.bind(RayFitSpec.Companion, point3Binding(zero, y, z, space), downward, null, null);
+    }
+
+    /**
+     * Validates distinct predecessor and entity identities, right/left order and shape-preserving composition.
+     * Keeps studio appearance controls out of the model and checks the direction of the measured contact search.
+     */
+    public void validateAssembly(Measurements values) {
+        var ids = new HashSet<String>();
+        var entities = new HashSet<String>();
+        var fields = partRecord.getSchema();
+        var rows = values.rows(components).getRows();
+        require(rows.getCount() == values.get(validationRequiredComponentOutputCount).getValue(),
+            "Assembly source component count differs from the measured count.");
+
+        for (var row : rows) {
+            require(ids.add(row.getValues().get(fields.componentId)), "Assembly source component IDs must be unique.");
+            require(
+                row.getValues().get(fields.componentType).equals("models"), "Assembly predecessors must be models.");
+            for (var id : row.getValues().get(fields.entityIds)) {
+                require(entities.add(id), "Assembly source entity IDs must be unique.");
+            }
+        }
+
+        // A single shared shape is mirrored around the measured plane with the original right/left ordering.
+        require(values.get(shoulderPlacementSides).getValue().toList().equals(List.of("right", "left")),
+            "Shoulder sides must be right then left.");
+        require(values.get(shoulderPlacementPreserveSourceMesh).getValue()
+                && values.get(shoulderPlacementMirrorAboutYzPlane).getValue(),
+            "Shoulder placement must preserve and mirror the source geometry.");
+        require(Math.abs(values.get(shoulderPlacementRotationAboutCenterlineDeg).getValue().inRadians() - Math.PI / 2)
+                <= Math.toRadians(0.1),
+            "Shoulder rotation differs from the measured quarter turn.");
+
+        require(values.get(compositionMode).getValue().equals("consume_generated_blend_outputs")
+                && values.get(compositionPreserveSourceComponentIds).getValue()
+                && !values.get(compositionRebuildComponentsInsideAssembly).getValue(),
+            "Assembly must preserve the admitted predecessors.");
+        for (var field : List.of(compositionMaterials, compositionLighting, compositionEffects, compositionCamera,
+                 compositionRendering)) {
+            require(values.get(field).getValue() == NullableValue.Null.INSTANCE,
+                "Ring assembly must contain only the supplied model geometry");
+        }
+
+        var interval = values.get(shoulderPlacementContactSearchXMm).getValue();
+        require(values.get(shoulderPlacementContactRayStartZMm).getValue().inMeters() > 0
+                && interval.get(0).inMeters() < interval.get(1).inMeters(),
+            "Shoulder contact search must be ordered and start above the band.");
+    }
+
+    /**
+     * Declares the exact four source component rows used to bind the assembly predecessors.
+     */
+    @SuppressWarnings("unchecked")
+    private SchemaField<LargeSequence<ConfigurationRecord>> componentRows() {
+        return (SchemaField<LargeSequence<ConfigurationRecord>>) (SchemaField<?>) measured(
+            "values.components", new ListType<>(partRecord, 4L, 4L));
+    }
+
+    /**
+     * Declares an authored field without changing its schema type's measurement and capture defaults.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Reports malformed authored composition before any output object is copied or placed.
+     */
+    private static void require(boolean valid, String message) {
+        if (!valid)
+            throw new IllegalArgumentException(message);
+    }
+}

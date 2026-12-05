@@ -1,0 +1,160 @@
+package artwork.lotus.models.diamond;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.CaptureMapping;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults;
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy;
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+
+/**
+ * Builds the measured round brilliant stone and declares the independent capture mapping for its facet geometry.
+ * The original native metadata remains available to the containing assembly and studio material authors.
+ */
+public final class CenterDiamond extends ArtistBlenderComponent<CenterDiamondSchema> {
+    public static final String ID = "lotus-center-diamond";
+    public static final String VERSION = "1.0.0";
+    public static final int SCHEMA_REVISION = 1;
+
+    // The physical length property codec preserves authored millimetres and the original rounding policy.
+    private final NativeMetadataType<Length> millimetres =
+        NativeMetadataType.Companion.physicalLength(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding);
+    private final EntityRole root = componentRoot("AURORA_CENTER_DIAMOND", originalIdentity(ID + ".collection"));
+    private final EntityRole stone;
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> component;
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> nativeCollection;
+    private final CaptureMapping.BrilliantCut observedCut;
+
+    /**
+     * Declares the exact stone and mesh names, observed facet counts, and measured cut metadata.
+     * The capture fields are registered from the same recipe that owns those source controls.
+     */
+    public CenterDiamond() {
+        super(CenterDiamondSchema.class);
+        var fields = getSchema();
+        String name = "Center Diamond — 5.20 mm Round Brilliant";
+
+        // The metadata carries original topology and dimension controls for consumers of the native object.
+        stone = role("lotus_ring.center_stone", constant(name), constant(name + "_Mesh"),
+            originalIdentity("lotus_ring.center_stone")
+                .plus(roleProperties(
+                    property("aurora_cut", NativeMetadataType.Text.INSTANCE, constant("round_brilliant_57")),
+                    property("aurora_brilliant_facet_count", NativeMetadataType.Integer.INSTANCE,
+                        from(fields.topologyBrilliantFacetTotal)),
+                    property("aurora_mesh_face_count", NativeMetadataType.Integer.INSTANCE,
+                        from(fields.topologyMeshFaceTotal)),
+                    property("aurora_facet_families_json", NativeMetadataType.Text.INSTANCE,
+                        constant("{\"table\": 1, \"star\": 2, \"bezel_kite\": 3, \"upper_half\": 4, \"girdle\": 5, "
+                            + "\"pavilion_main\": 6, \"lower_half\": 7}")),
+                    property("aurora_table_diameter_mm", millimetres, from(fields.tableDiameter)),
+                    property("aurora_crown_height_mm", millimetres, from(fields.crownHeight)),
+                    property("aurora_girdle_thickness_mm", millimetres, from(fields.girdleThickness)),
+                    property("aurora_pavilion_depth_mm", millimetres, from(fields.pavilionDepth)),
+                    property("aurora_total_depth_mm", millimetres, from(fields.totalDepth)),
+                    property("aurora_total_depth_ratio", NativeMetadataType.Scalar.INSTANCE, from(fields.depthRatio)),
+                    property("aurora_girdle_lower_z_mm", millimetres, from(fields.girdleLowerZ)),
+                    property("aurora_girdle_upper_z_mm", millimetres, from(fields.girdleUpperZ)),
+                    property("aurora_table_z_mm", millimetres, from(fields.tableZ)))));
+
+        // Publish the exact same stone as a scalar component and within its owning collection.
+        component = modelOutput("component", stone);
+        nativeCollection = collectionOutput("collection", root);
+        observedCut = (CaptureMapping.BrilliantCut) captures.INSTANCE.brilliantCut(stone, fields.stone);
+        captureFields(observedCut.getFields().values().toArray(SchemaField<?>[] ::new));
+    }
+
+    /**
+     * Resolves the measured 57-facet recipe and creates the stone with its registered native recipe.
+     * The collected mesh remains the one observed object used for downstream assembly and capture.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var recipe = artwork.getForms().brilliantCut(artwork.getMeasurements().settings(getSchema().stone));
+            return scope
+                .<ArtworkObject>call(
+                    (artist, continuation)
+                        -> artist.create(recipe, stone, RoleProperties.Companion.getEmpty(), continuation))
+                .thenCompose(body -> scope.group(root, body).thenAccept(collection -> {
+                    artwork.output(component, body);
+                    artwork.output(nativeCollection, collection);
+                }))
+                .whenComplete((unused, failure) -> recipe.close());
+        });
+    }
+
+    /**
+     * Recovers fields from the actual tagged facets through the installed brilliant-cut inverse.
+     * The inverse checks the measured native geometry before reconstructing source dimensions.
+     */
+    @Override
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return captures.INSTANCE.fields(observedCut);
+    }
+
+    /**
+     * Registers the exact observed-stone author and its original measurement snapshot publication policy.
+     */
+    public static void registerLotusCenterDiamond(RegistryBuilder registry) {
+        var profile = providedFacetedArtistProfile(registry.freeze());
+        var publication = new PublicationPolicy.Contribution(
+            new MetadataPolicy.DeclaredSnapshot(MetadataKey.Companion.text("aurora_parameters_json"),
+                FieldPath.Companion.parse("/values"), ConfigurationFormat.JSON));
+        registerComponentAuthor(registry, CenterDiamond::new, CenterDiamondSchema.class,
+            new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), ID, SCHEMA_REVISION,
+            new ComponentAuthorDefaults(profile.getReference(), publication));
+    }
+
+    /**
+     * Retains authored identity metadata that later operations use to select this observed stone.
+     */
+    private static RoleProperties originalIdentity(String entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("CenterDiamondBuilder")));
+    }
+}
+
+/**
+ * Registers the center diamond as a standalone source dependency with the same author and capture policy.
+ */
+final class DiamondSourceLibrary implements CreativeExtension {
+    /**
+     * Delegates registration to the shared center-diamond author.
+     */
+    @Override
+    public void register(RegistryBuilder registry) {
+        CenterDiamond.registerLotusCenterDiamond(registry);
+    }
+}

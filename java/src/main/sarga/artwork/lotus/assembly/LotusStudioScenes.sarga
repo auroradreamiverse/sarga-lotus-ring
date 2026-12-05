@@ -1,0 +1,380 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.rendering.authoring.BlenderColorDescriptors;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.JsonDocuments;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceCamera;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceCameraCut;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceMovie;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceScene;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStill;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStillPose;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.BlenderRenderSettings;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.CyclesDevice;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativeImageEncoding;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativeMotionBlur;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativeRenderEngine;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativeResolution;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NonnegativeTimeFraction;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.rendering.model.BlenderRegisteredRenderControls;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.rendering.model.BlenderRenderAssignments;
+import aurora.dreamiverse.sarga.libraries.blender.procedural.simulation.model.Acceleration3;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.PreviewWindow;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.SceneClock;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.FrameMapping;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeId;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeName;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeRegistry;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Rotation3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.operation.Frames;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameIndex;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.rendering.authoring.NativeRenderControlsKt.registeredNativeMetadata;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativePass;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativePassRequest;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.PositiveDouble;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Transform3;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Assembles the product still, multi-view photoshoot, and turntable movie from their measured settings and
+ * exact workspace outputs. The scene and its render schedule share the same camera, world, and clock bindings.
+ */
+public final class LotusStudioScenes {
+    public static final String LOTUS_PRODUCT_RENDER_SETTINGS =
+        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json";
+    public static final String LOTUS_PRODUCT_STILL = "lotus_diamond_ring_product_visualization.png";
+    public static final String LOTUS_TURNTABLE_MOVIE = "lotus_ring_slow_turntable.mp4";
+    public static final String LOTUS_TURNTABLE_RENDER_SETTINGS =
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json";
+    private static final String LOTUS_TURNTABLE_MOTION =
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json";
+    private static final String LOTUS_TURNTABLE_CAMERAS =
+        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json";
+    public static final List<String> LOTUS_PHOTOSHOOT_STILLS =
+        List.of("01_wide_center_establishing.png", "02_wide_corner_editorial.png", "03_medium_center_hero.png",
+            "04_medium_corner_profile.png", "05_top_down_velvet_composition.png", "06_low_block_edge_hero.png",
+            "07_diamond_cup_macro.png", "08_lotus_shoulder_macro.png");
+
+    public static final String LOTUS_PHOTOSHOOT_RENDER_SETTINGS =
+        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json";
+    public static final String LOTUS_PEDESTAL_SETTINGS =
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
+
+    /**
+     * Keeps the scene factory stateless. All render settings are supplied by the selected measurements.
+     */
+    private LotusStudioScenes() {
+    }
+
+    /**
+     * Builds the single-frame studio scene from the materialized ring, presentation, lighting, product camera,
+     * and world. The one-frame clock and authored output name define the still.
+     */
+    public static BlenderWorkspaceScene lotusProductStudioScene(CreativeRegistry registry, Path source) {
+        var settings = new MeasuredRender(source).settings(registry);
+
+        // A single frame and its following boundary define the still scene’s clock.
+        var frame = new FrameIndex(1);
+        var domain = new TimeDomainId("lotus-product-studio");
+
+        var mapping = new FrameMapping(domain, FrameRate.of(24, 1), new TimePoint(domain, TimeSpan.seconds(0L)));
+        var clock = new SceneClock(mapping, new TimeRange(mapping.timeAt(frame), mapping.timeAt(new FrameIndex(2))),
+            PreviewWindow.Off.INSTANCE);
+
+        // Bind the scene to the exact owned ring, presentation, light, and camera contributions.
+        var collections = List.of(new BlenderPlanOutput("materials", "component"),
+            new BlenderPlanOutput("presentation", "component"), new BlenderPlanOutput("product-lighting", "component"),
+            new BlenderPlanOutput("product-camera", "collection"));
+        return new BlenderWorkspaceScene(new NativeId("lotus-product"), new NativeName("Lotus Diamond Ring Product"),
+            new Acceleration3(new CoordinateSpaceId("world"), new Vec3(0, 0, -9.81)), clock, settings, collections,
+            new BlenderWorkspaceCamera(new BlenderPlanOutput("product-camera", "component"), null),
+            new BlenderPlanOutput("studio-world", "component"),
+            List.of(new BlenderWorkspaceStill(frame, new PortableRelativePath(LOTUS_PRODUCT_STILL), null, null)),
+            List.of(), List.of(), List.of(), null);
+    }
+
+    /**
+     * The photoshoot's output names and per-shot ring placements come from the authored measurements.
+     */
+    public static BlenderWorkspaceScene lotusPhotoshootScene(
+        CreativeRegistry registry, Path renderSource, Path pedestalSource) {
+        var rendering = new MeasuredRender(renderSource);
+        var pedestal = measuredParameters(pedestalSource);
+        var space = new CoordinateSpaceId("world");
+
+        // Reconstruct the original named product poses from their measured coordinates and Euler rotations.
+        var placements = new LinkedHashMap<String, Transform3>();
+        for (Object value : (List<?>) pedestal.get("placements")) {
+            var row = (Map<?, ?>) value;
+            var xyz = (List<?>) row.get("location_xyz_mm");
+            var angles = (List<?>) row.get("rotation_xyz_degrees");
+            var axes = List.of(new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+            var rotations = new ArrayList<Rotation3>(3);
+            for (int i = 0; i < Math.min(axes.size(), angles.size()); i++) {
+                rotations.add(Rotation3.axisAngle(
+                    Direction3.of(axes.get(i)), Angle.degrees(Double.parseDouble(angles.get(i).toString()))));
+            }
+
+            // Rotate the basis vectors in authored order before applying the translated center.
+            var basis = new ArrayList<Vec3>(3);
+            for (var axis : axes) {
+                for (var rotation : rotations) axis = rotation.rotate(axis);
+                basis.add(axis);
+            }
+            var center =
+                Point3.meters(space, millimetres(xyz.get(0)), millimetres(xyz.get(1)), millimetres(xyz.get(2)));
+            placements.put((String) row.get("id"),
+                Frames.INSTANCE.rigidTransform(new Frame(center, basis.get(0), basis.get(1), basis.get(2))));
+        }
+        var frame = new FrameIndex(1);
+
+        // Pair each output file with the exact camera and saved product pose selected by the render
+        // measurements.
+        var shots = new ArrayList<BlenderWorkspaceStill>();
+        for (Object value : (List<?>) rendering.parameters.get("views")) {
+            var view = (Map<?, ?>) value;
+            var camera = new BlenderWorkspaceCamera(new BlenderPlanOutput("photoshoot-cameras", "component"),
+                new NativeId("lotus_ring.photoshoot.camera." + view.get("camera_id")));
+            var placement = Objects.requireNonNull(placements.get(view.get("placement_id")));
+            shots.add(new BlenderWorkspaceStill(frame, new PortableRelativePath((String) view.get("file")), camera,
+                new BlenderWorkspaceStillPose(new BlenderPlanOutput("velvet-pedestal", "product-placement"), placement,
+                    new NativeId("lotus_ring.stage.product_root"))));
+        }
+
+        // Use one frame for the stills. Their view and pose bindings determine how each output differs.
+        var domain = new TimeDomainId("lotus-photoshoot");
+        var mapping = new FrameMapping(domain, FrameRate.of(24, 1), new TimePoint(domain, TimeSpan.seconds(0L)));
+        var clock = new SceneClock(mapping, new TimeRange(mapping.timeAt(frame), mapping.timeAt(new FrameIndex(2))),
+            PreviewWindow.Off.INSTANCE);
+        return new BlenderWorkspaceScene(new NativeId("lotus-photoshoot"),
+            new NativeName("Lotus Diamond Ring Photoshoot"), new Acceleration3(space, new Vec3(0, 0, -9.81)), clock,
+            rendering.settings(registry),
+            List.of(new BlenderPlanOutput("velvet-pedestal", "component"),
+                new BlenderPlanOutput("presentation", "component"),
+                new BlenderPlanOutput("photoshoot-lighting", "component"),
+                new BlenderPlanOutput("photoshoot-cameras", "collection")),
+            Objects.requireNonNull(shots.getFirst().getCamera()), new BlenderPlanOutput("studio-world", "component"),
+            shots, List.of(), List.of(), List.of(), null);
+    }
+
+    /**
+     * Builds the movie scene using the measured frame interval, scheduled camera cuts, ring rotation, and per-
+     * camera actions. The last configured frame is included and the configured video format is checked before
+     * scheduling.
+     */
+    public static BlenderWorkspaceScene lotusTurntableScene(CreativeRegistry registry, Path project) {
+        var render = new MeasuredRender(project.resolve(LOTUS_TURNTABLE_RENDER_SETTINGS));
+        var motion = measuredParameters(project.resolve(LOTUS_TURNTABLE_MOTION));
+        var cameras = measuredParameters(project.resolve(LOTUS_TURNTABLE_CAMERAS));
+        // Build the movie clock from the measured frame rate and inclusive end frame.
+        var domain = new TimeDomainId("lotus-ring-turntable");
+        var mapping = new FrameMapping(
+            domain, FrameRate.of(count(motion, "fps"), 1), new TimePoint(domain, TimeSpan.seconds(0L)));
+        var clock = new SceneClock(mapping,
+            new TimeRange(mapping.timeAt(new FrameIndex(count(motion, "frame_start"))),
+                mapping.timeAt(new FrameIndex(Math.incrementExact(count(motion, "frame_end"))))),
+            PreviewWindow.Off.INSTANCE);
+
+        // Bind each camera cut to its exact camera port and sort by the authored frame.
+        var cuts = new ArrayList<BlenderWorkspaceCameraCut>();
+        for (Object value : (List<?>) cameras.get("shots")) {
+            var shot = (Map<?, ?>) value;
+            var port = ((String) shot.get("id")).replace('_', '-');
+            cuts.add(new BlenderWorkspaceCameraCut(new NativeName((String) shot.get("title")),
+                new FrameIndex(count(shot, "frame_start")),
+                new BlenderWorkspaceCamera(new BlenderPlanOutput("turntable-cameras", port), null)));
+        }
+        cuts.sort(Comparator.comparingLong(cut -> cut.getFrame().getValue()));
+        if (!"libx264".equals(render.parameters.get("video_codec"))
+            || !"yuv420p".equals(render.parameters.get("video_pixel_format"))) {
+            throw new IllegalArgumentException("The Lotus turntable selects H.264 with YUV 4:2:0.");
+        }
+
+        // The ring rotation and each camera action are separate animation contributions on the same clock.
+        var actions = new ArrayList<BlenderPlanOutput>();
+        actions.add(new BlenderPlanOutput("turntable-motion", "turntable-motion"));
+        for (var cut : cuts) {
+            actions.add(new BlenderPlanOutput("turntable-cameras", cut.getCamera().getOutput().getPort() + "-motion"));
+        }
+        return new BlenderWorkspaceScene(new NativeId("lotus-turntable"),
+            new NativeName("Lotus Diamond Ring Slow Turntable"),
+            new Acceleration3(new CoordinateSpaceId("world"), new Vec3(0, 0, -9.81)), clock, render.settings(registry),
+            List.of(new BlenderPlanOutput("turntable-motion", "component"),
+                new BlenderPlanOutput("presentation", "component"),
+                new BlenderPlanOutput("photoshoot-lighting", "component"),
+                new BlenderPlanOutput("turntable-cameras", "component")),
+            cuts.getFirst().getCamera(), new BlenderPlanOutput("studio-world", "component"), List.of(),
+            List.of(new BlenderPlanOutput("velvet-pedestal", "velvet-block")), actions, cuts,
+            new BlenderWorkspaceMovie(
+                new PortableRelativePath(LOTUS_TURNTABLE_MOVIE), (int) render.count("video_crf")));
+    }
+
+    /**
+     * Converts one measured coordinate from millimetres to the metres expected by the world position
+     * constructor.
+     */
+    private static double millimetres(Object value) {
+        return Double.parseDouble(value.toString()) / 1000.0;
+    }
+
+    /**
+     * Reads an exact required integer from a measured parameter record. A missing field has no implicit
+     * default.
+     */
+    private static long count(Map<?, ?> values, String name) {
+        return Long.parseLong(Objects.requireNonNull(values.get(name)).toString());
+    }
+
+    /**
+     * Decodes a bounded source document and returns its authored parameter record for scene and camera setup.
+     */
+    static Map<?, ?> measuredParameters(Path source) {
+        try {
+            var record = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(source), 64 * 1024);
+            return (Map<?, ?>) ((Map<?, ?>) record.get("values")).get("parameters");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+}
+
+/**
+ * Resolves the author’s render settings into typed output size, samples, backend, and motion blur controls.
+ * The inputs come from one measured file shared by the scene’s render requests.
+ */
+final class MeasuredRender {
+    final Map<?, ?> parameters;
+    private final Path sourcePath;
+
+    /**
+     * Retains the exact render settings path for both configuration errors and the project’s source
+     * provenance.
+     */
+    MeasuredRender(Path source) {
+        sourcePath = source;
+        parameters = LotusStudioScenes.measuredParameters(source);
+    }
+
+    /**
+     * Reads a required render integer such as output size, sample count, or quality from the captured
+     * parameters.
+     */
+    long count(String name) {
+        return Long.parseLong(parameter(name).toString());
+    }
+
+    /**
+     * Reads an optional integer parameter and keeps the selected render default when it is omitted.
+     */
+    Long optionalCount(String name) {
+        Object value = parameters.get(name);
+        return value == null ? null : Long.valueOf(value.toString());
+    }
+
+    /**
+     * Reads an optional decimal without replacing an explicitly supplied value with a default.
+     */
+    Double optionalDecimal(String name) {
+        Object value = parameters.get(name);
+        return value == null ? null : Double.valueOf(value.toString());
+    }
+
+    /**
+     * Reads the measured Boolean switch used to enable optional render or motion settings.
+     */
+    boolean flag(String name) {
+        return (Boolean) parameter(name);
+    }
+
+    /**
+     * Requires a named value from the render measurements so absent mandatory settings fail before rendering.
+     */
+    private Object parameter(String name) {
+        Object value = parameters.get(name);
+        if (value == null)
+            throw new IllegalArgumentException("Missing render setting '" + name + "' in " + sourcePath + ".");
+        return value;
+    }
+
+    /**
+     * Converts the measured settings to Blender’s typed render configuration and associates the selected
+     * backend with the active registry.
+     */
+    BlenderRenderSettings settings(CreativeRegistry registry) {
+        Object format = parameters.get("file_format");
+        if (format == null)
+            format = parameters.get("frame_format");
+        if (!"CYCLES".equals(parameters.get("engine")) || !"AgX".equals(parameters.get("view_transform"))
+            || !"AgX - Medium High Contrast".equals(parameters.get("look")) || !"PNG".equals(format)) {
+            throw new IllegalArgumentException(
+                "Expected Cycles, AgX Medium High Contrast and PNG in " + sourcePath + ".");
+        }
+
+        // Transfer the authored ray-bounce limits into Blender’s render assignments.
+        var bounces = new BlenderRenderAssignments.Bounces(count("max_bounces"), optionalCount("diffuse_bounces"),
+            optionalCount("glossy_bounces"), count("transmission_bounces"), count("transparent_bounces"),
+            optionalCount("volume_bounces"));
+        var assignments = new BlenderRenderAssignments(bounces, null, null, null, null, null,
+            Boolean.TRUE.equals(parameters.get("transparent_background")), null, null);
+
+        // Resolve the measured sampling and denoising switches before combining the render controls.
+        var adaptive = flag("adaptive_sampling")
+            ? new BlenderRegisteredRenderControls.AdaptiveSampling.On(
+                  (double) Objects.requireNonNull(optionalDecimal("adaptive_threshold")).floatValue())
+            : BlenderRegisteredRenderControls.AdaptiveSampling.Off.INSTANCE;
+        var denoise = flag("denoising") ? BlenderRegisteredRenderControls.Denoise.OPEN_IMAGE_DENOISE_CPU
+                                        : BlenderRegisteredRenderControls.Denoise.OFF;
+        var controls = new BlenderRegisteredRenderControls(adaptive, denoise, null, null, null, assignments);
+        Long depth = optionalCount("color_depth");
+        Double exposure = optionalDecimal("exposure");
+        return new BlenderRenderSettings(
+            new NativeRenderEngine.Cycles(count("samples"), 0, count("max_bounces"), CyclesDevice.CPU),
+            new NativeResolution(count("resolution_x_px"), count("resolution_y_px"), count("resolution_percentage"),
+                new PositiveDouble(1), new PositiveDouble(1)),
+            new NativeImageEncoding.Png((int) (depth == null ? count("frame_color_depth") : depth.longValue()),
+                "RGBA".equals(parameters.get("color_mode"))),
+            List.of(new NativePassRequest(new NativeId("view"), NativePass.combined)),
+            BlenderColorDescriptors.INSTANCE.installedAgxColor(registry, exposure == null ? 0.0 : exposure),
+            motionBlur(), List.of(registeredNativeMetadata(registry, BlenderRegisteredRenderControls.type, controls)));
+    }
+
+    /**
+     * Builds the requested shutter and motion blur settings when enabled by the authored render measurements.
+     */
+    private NativeMotionBlur motionBlur() {
+        if (!Boolean.TRUE.equals(parameters.get("motion_blur")))
+            return NativeMotionBlur.Off.INSTANCE;
+        var shutter = new BigDecimal(parameter("motion_blur_shutter").toString()).stripTrailingZeros();
+        int scale = Math.max(shutter.scale(), 0);
+        var denominator = BigInteger.TEN.pow(scale);
+        var numerator = shutter.scaleByPowerOfTen(scale).toBigIntegerExact();
+        var divisor = numerator.gcd(denominator);
+        return new NativeMotionBlur.Centered(
+            new NonnegativeTimeFraction(numerator.divide(divisor), denominator.divide(divisor)));
+    }
+}

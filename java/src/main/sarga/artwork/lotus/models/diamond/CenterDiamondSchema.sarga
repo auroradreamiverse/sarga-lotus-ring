@@ -1,0 +1,155 @@
+package artwork.lotus.models.diamond;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.BrilliantCutSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.BrilliantCutSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.BrilliantMeasurementsSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.BrilliantTopologySpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.StonePlacementSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+
+/**
+ * [DIAMOND-02] Typed schema keys retain every original path and permitted metadata.
+ *
+ * Cut inputs define the recipe, while the resolved dimensions and ordered facet counts represent separate
+ * expected values. The native capture uses those same field paths and explicit length and angle units.
+ */
+public final class CenterDiamondSchema extends ConfigurationSchema {
+    private final PrecisionPolicy precision =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private final LengthType mm = new LengthType(LengthUnit.MILLIMETRE, precision, QuantityEncoding.Scalar, null, null);
+    private final AngleType degrees = new AngleType(AngleUnit.DEGREE, precision, QuantityEncoding.Scalar, null, null);
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final IntegerType count = new IntegerType(0L, Long.MAX_VALUE);
+
+    private final SchemaScope stoneSource = scope("values.parameters.stone");
+    private final SchemaScope placement = stoneSource.scope("placement");
+    private final SchemaScope cut = stoneSource.scope("cut_parameters");
+    private final SchemaScope resolved = stoneSource.scope("resolved_measurements");
+    private final SchemaScope topology = stoneSource.scope("facet_topology");
+
+    // Coordinates and phase position the cut without changing its size.
+    public final SchemaField<Length> centerX =
+        placement.defaulted("center_x_mm", mm, Length.meters(0.0), null, mm.getMeasurement(), true, List.of());
+    public final SchemaField<Length> centerY =
+        placement.defaulted("center_y_mm", mm, Length.meters(0.0), null, mm.getMeasurement(), true, List.of());
+    public final SchemaField<Length> culetZ = parameter(placement, "culet_z_mm", mm);
+    public final SchemaField<Angle> phase = parameter(placement, "rotational_phase_deg", degrees);
+
+    // These values define the round brilliant recipe and original internal proportions.
+    public final SchemaField<Length> diameter = parameter(cut, "girdle_diameter_mm", mm);
+    public final SchemaField<FiniteScalar> tableRatio = parameter(cut, "table_diameter_ratio", scalar);
+    public final SchemaField<Angle> crownAngle = parameter(cut, "crown_angle_deg", degrees);
+    public final SchemaField<Angle> pavilionAngle = parameter(cut, "pavilion_angle_deg", degrees);
+    public final SchemaField<FiniteScalar> girdleRatio = parameter(cut, "girdle_thickness_ratio", scalar);
+    public final SchemaField<FiniteScalar> starRatio = parameter(cut, "star_facet_length_ratio", scalar);
+    public final SchemaField<FiniteScalar> lowerHalfRatio = parameter(cut, "lower_half_facet_length_ratio", scalar);
+    public final SchemaField<FiniteScalar> culetRatio = parameter(cut, "culet_diameter_ratio", scalar);
+
+    // Resolved measurements are independent expectations used to check the native stone.
+    public final SchemaField<Length> tableDiameter = parameter(resolved, "table_diameter_mm", mm);
+    public final SchemaField<Length> crownHeight = parameter(resolved, "crown_height_mm", mm);
+    public final SchemaField<Length> girdleThickness = parameter(resolved, "girdle_thickness_mm", mm);
+    public final SchemaField<Length> pavilionDepth = parameter(resolved, "pavilion_depth_mm", mm);
+    public final SchemaField<Length> totalDepth = parameter(resolved, "total_depth_mm", mm);
+    public final SchemaField<FiniteScalar> depthRatio = parameter(resolved, "total_depth_ratio", scalar);
+    public final SchemaField<Length> girdleLowerZ = parameter(resolved, "girdle_lower_z_mm", mm);
+    public final SchemaField<Length> girdleUpperZ = parameter(resolved, "girdle_upper_z_mm", mm);
+    public final SchemaField<Length> tableZ = parameter(resolved, "table_z_mm", mm);
+
+    // The declared facet counts preserve the intended families and total mesh topology.
+    public final SchemaField<Long> topologyTable = parameter(topology, "table", count);
+    public final SchemaField<Long> topologyStar = parameter(topology, "star", count);
+    public final SchemaField<Long> topologyBezelKite = parameter(topology, "bezel_kite", count);
+    public final SchemaField<Long> topologyUpperHalf = parameter(topology, "upper_half", count);
+    public final SchemaField<Long> topologyPavilionMain = parameter(topology, "pavilion_main", count);
+    public final SchemaField<Long> topologyLowerHalf = parameter(topology, "lower_half", count);
+    public final SchemaField<Long> topologyCulet = parameter(topology, "culet", count);
+    public final SchemaField<Long> topologyBrilliantFacetTotal = parameter(topology, "brilliant_facet_total", count);
+    public final SchemaField<Long> topologyGirdleSideFaces = parameter(topology, "girdle_side_faces", count);
+    public final SchemaField<Long> topologyMeshFaceTotal = parameter(topology, "mesh_face_total", count);
+    // The tolerance belongs to construction and stays outside inverse capture.
+    public final SchemaField<Length> linearTolerance =
+        required("values.generation.linear_tolerance_mm", mm, null, mm.getMeasurement(), false, List.of());
+
+    // The installed recipe binds the original placement, expected measured dimensions, and facet totals separately.
+    public final BoundFragment<BrilliantCutSpec> stone = BrilliantCutSpecsKt.bind(BrilliantCutSpec.Companion,
+        from(diameter), from(tableRatio), from(crownAngle), from(pavilionAngle), from(girdleRatio), from(starRatio),
+        from(lowerHalfRatio), from(culetRatio),
+        BrilliantCutSpecsKt.bind(StonePlacementSpec.Companion, from(centerX), from(centerY), from(culetZ), from(phase)),
+        BrilliantCutSpecsKt.bind(BrilliantMeasurementsSpec.Companion, from(tableDiameter), from(crownHeight),
+            from(girdleThickness), from(pavilionDepth), from(totalDepth), from(depthRatio), from(girdleLowerZ),
+            from(girdleUpperZ), from(tableZ),
+            BrilliantCutSpecsKt.bind(BrilliantTopologySpec.Companion, fromCount(topologyTable), fromCount(topologyStar),
+                fromCount(topologyBezelKite), fromCount(topologyUpperHalf), fromCount(topologyPavilionMain),
+                fromCount(topologyLowerHalf), fromCount(topologyCulet), fromCount(topologyGirdleSideFaces),
+                fromCount(topologyBrilliantFacetTotal), fromCount(topologyMeshFaceTotal))),
+        from(linearTolerance));
+
+    /**
+     * Admits the exact measurement document header and separates source metadata from writable geometry fields.
+     * Input paths and the capture rules match the Kotlin authoring schema.
+     */
+    public CenterDiamondSchema() {
+        constructionValues("values");
+        locked("schema_version", new IntegerType(1L, 1L));
+        locked("measurement_id", new StringType());
+        locked("component.id", new EnumType(Set.of(CenterDiamond.ID)));
+        locked("component.version", new EnumType(Set.of(CenterDiamond.VERSION)));
+        locked(stoneSource, "cut", new EnumType(Set.of("round_brilliant_57")));
+        locked(stoneSource, "role", new EnumType(Set.of("center_stone")));
+        locked(stoneSource, "axis", new EnumType(Set.of("+Z")));
+        metadata("values.schema_version", "values.parameter_revision", "values.coordinate_system",
+            "values.generation.deterministic", "values.generation.apply_object_transforms",
+            "values.generation.angular_tolerance_deg", "values.component", "values.construction_constraints",
+            "values.validation");
+        rejectUndeclaredAttributes();
+    }
+
+    /**
+     * Binds a required typed field in the supplied scope with the author's capture and profile rules.
+     */
+    private static <T> SchemaField<T> parameter(SchemaScope scope, String name, SchemaType<T> type) {
+        return scope.required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Checks a fixed document attribute while preserving its original value during capture.
+     */
+    private <T> void locked(String name, SchemaType<T> type) {
+        required(name, type, null, type.getMeasurement(), false, List.of());
+    }
+
+    /**
+     * Checks a fixed attribute within the nested stone representation without admitting inverse writes.
+     */
+    private static <T> void locked(SchemaScope scope, String name, SchemaType<T> type) {
+        scope.required(name, type, null, type.getMeasurement(), false, List.of());
+    }
+}

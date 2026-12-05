@@ -1,0 +1,287 @@
+package artwork.lotus.models.cup
+
+import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ReuseSpec
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.instances
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.authoring.NativeRolePropertyCodecs
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleFamily
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleRow
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.component.model.SourceCheck
+import aurora.dreamiverse.sarga.libraries.components.component.model.SourceExpectations
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.integerDegrees
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.rowBindings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.valueRows
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import kotlin.math.tan
+
+/**
+ * Builds the crown and pavilion seat, then fits private petal copies onto the measured support rings.
+ *
+ * The ring and seat use the measured diameter and axial settings. Each petal starts from the same admitted
+ * predecessor and receives its own placement and private mesh copy.
+ */
+class LotusCup : ArtistBlenderComponent<LotusCupSchema>(LotusCupSchema::class) {
+    private val millimetres =
+        NativeMetadataType.physicalLength(
+            LengthUnit.MILLIMETRE,
+            PrecisionConversion.AllowRounding,
+        )
+    private val degrees = NativeMetadataType.physicalAngle(AngleUnit.DEGREE)
+    private val root = componentRoot("AURORA_LOTUS_CUP", originalIdentity("$ID.collection"))
+
+    // Declare native roles for the measured cup bands and seat independently from the reusable petal copies.
+    private val lower =
+        ring(
+            "lotus_ring.cup.lower_ring",
+            "Lower Cup Ring",
+            from(schema.lowerOuter),
+            from(schema.lowerSection),
+            from(schema.lowerZ),
+        )
+    private val upper =
+        ring(
+            "lotus_ring.cup.upper_ring",
+            "Upper Cup Ring",
+            from(schema.upperOuter),
+            from(schema.upperSection),
+            from(schema.upperZ),
+        )
+    private val seatId = "lotus_ring.cup.diamond_seat"
+    private val seatName = "Open Six-Rail Pavilion Seat"
+    private val seat =
+        role(
+            seatId,
+            nativeName = constant(seatName),
+            dataName = constant("${seatName}_Mesh"),
+            properties =
+                originalIdentity(seatId) +
+                    roleProperties(
+                        property("aurora_seat_shape", NativeMetadataType.Text, from(schema.seatShape)),
+                        property("aurora_pavilion_angle_deg", degrees, from(schema.pavilionAngle)),
+                        property("aurora_radial_clearance_mm", millimetres, from(schema.seatClearance)),
+                        property("aurora_wall_thickness_mm", millimetres, from(schema.seatWall)),
+                        property("aurora_support_count", NativeMetadataType.Integer, from(schema.supportCount)),
+                        property("aurora_support_angular_width_deg", degrees, from(schema.supportWidth)),
+                        property("aurora_open_area_ratio", NativeMetadataType.Scalar, from(schema.openArea)),
+                        property("aurora_open_bottom", NativeMetadataType.Boolean, constant(true)),
+                        property("aurora_open_top", NativeMetadataType.Boolean, constant(true)),
+                    ),
+        )
+    private val petals = role("lotus_ring.cup_petal", nativeName = "Cup Petal")
+    private val petalProperties =
+        roleProperties(
+            property("aurora_petal_kind", NativeMetadataType.Text, constant("cup")),
+            property("aurora_placement_angle_deg", degrees, from(schema.inclination)),
+            property("aurora_upper_support_station_u", NativeMetadataType.Scalar, from(schema.supportStation)),
+            property("aurora_source_component_id", NativeMetadataType.Text, from(schema.dependencyId)),
+        )
+    private val petalRows =
+        valueRows(
+            schema.petalAngles,
+            rowBindings(schema.petalAngleType) {
+                fromRowValue<Angle>()
+            },
+        )
+    private val petalFamily =
+        roleFamily(
+            "cup-petal-instances",
+            schema.petalAngles,
+            rowBindings(schema.petalAngleType) {
+                val angle = fromRowValue<Angle>()
+                val id = integerDegrees(angle, constant("lotus_ring.cup_petal."), minimumDigits = 3)
+                val name = integerDegrees(angle, constant("Cup Petal "), minimumDigits = 3)
+                roleRow(id, name, originalIdentity(id) + petalProperties)
+            },
+        )
+
+    // Bind the original petal through an admitted predecessor port rather than constructing a second
+    // prototype.
+    private val cupPetal = modelInput("cup_petal")
+    private val lowerOutput = modelOutput("lower-ring", lower)
+    private val upperOutput = modelOutput("upper-ring", upper)
+    private val seatOutput = modelOutput("pavilion-seat", seat)
+    private val petalsOutput =
+        modelOutput(
+            "petals",
+            EntityRoleMember.Native(petals, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+            EntityRoleMember.Native(
+                RoleSelection.Rows(petalFamily),
+                NativeKind.OBJECT,
+                EntityRoleVisibility.Export,
+                petalRows,
+            ),
+        )
+    private val component = collectionOutput("component", root)
+
+    init {
+        declareRoleFamily(petalFamily, petalsOutput.key)
+    }
+
+    /**
+     * Builds the crown and pavilion seat, then fits private petal copies onto the measured support rings.
+     *
+     * The ring and seat use the measured diameter and axial settings. Each petal starts from the same admitted
+     * predecessor and receives its own placement and private mesh copy.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Validate the authored seat and ring dimensions before allocating any native geometry.
+            schema.validateCup(measurements)
+            val lowerPart = solids.torus(measurements.settings(schema.lowerRing)).use { create(it, lower) }
+            val upperPart = solids.torus(measurements.settings(schema.upperRing)).use { create(it, upper) }
+            val seatSettings = measurements.settings(schema.seat)
+            val bearing =
+                forms.openPavilionSeat(seatSettings).use {
+                    create(it, seat, seatDiameters(seatSettings))
+                }
+            details.bevel(bearing, measurements.settings(schema.seatFinish))
+
+            // Select the original admitted cup petal and retain its exact source metadata for placement.
+            val sourceLength = NativeRolePropertyCodecs.lengthMetadata("aurora_petal_length_mm", LengthUnit.MILLIMETRE)
+            val expectations =
+                SourceExpectations(
+                    LargeSequence.of(
+                        SourceCheck.MetadataWithin(
+                            sourceLength,
+                            measurements[schema.petalLength],
+                            measurements[schema.linearTolerance],
+                        ),
+                    ),
+                )
+            val prototype =
+                assets.use(
+                    ReuseSpec(input(cupPetal), AssetReuse.PrivateCopy, petals, expectations = expectations),
+                )
+            val support = measurements.settings(schema.supports)
+            val placed = createAll(placements.supports(prototype, support), petalFamily)
+
+            // Publish all cup geometry in the native collection once the measured placement operations
+            // complete.
+            val collection = assemblies.group(root, lowerPart, upperPart, bearing, placed)
+            output(lowerOutput, lowerPart)
+            output(upperOutput, upperPart)
+            output(seatOutput, bearing)
+            output(petalsOutput, placed)
+            output(component, collection)
+        }
+
+    /**
+     * Declines inverse capture of the cup assembly.
+     *
+     * The final native placements do not recover the checked prototype, seat controls, or the authored recipe
+     * used to space the petals.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Declares the measured ring role and records its geometric source controls as native properties.
+     */
+    private fun ring(
+        entity: String,
+        name: String,
+        outer: ValueBinding<Length>,
+        section: ValueBinding<Length>,
+        z: ValueBinding<Length>,
+    ) = role(
+        entity,
+        nativeName = constant(name),
+        dataName = constant("${name}_Mesh"),
+        properties =
+            originalIdentity(entity) +
+                roleProperties(
+                    property("aurora_outer_diameter_mm", millimetres, outer),
+                    property("aurora_section_diameter_mm", millimetres, section),
+                    property("aurora_center_z_mm", millimetres, z),
+                    property("aurora_internal_support", NativeMetadataType.Boolean, constant(true)),
+                ),
+    )
+
+    /**
+     * Records the seat dimensions needed to recognize its original authored geometry.
+     */
+    private fun seatDiameters(settings: OpenPavilionSeatSpec) =
+        roleProperties(
+            property(
+                "aurora_bottom_inner_diameter_mm",
+                millimetres,
+                constant(seatDiameter(settings.bottom.value, settings)),
+            ),
+            property("aurora_top_inner_diameter_mm", millimetres, constant(seatDiameter(settings.top.value, settings))),
+        )
+
+    /**
+     * Resolves the open-pavilion seat diameter at the supplied axial height.
+     */
+    private fun seatDiameter(
+        height: Length,
+        settings: OpenPavilionSeatSpec,
+    ): Length {
+        val radius =
+            (height.inMeters() - settings.culet.value.inMeters()) /
+                tan(settings.pavilionAngle.value.inRadians())
+        return Length.meters(2 * (radius + settings.clearance.value.inMeters()))
+    }
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(entity: String) = originalIdentity(constant(entity))
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(entity: ValueBinding<String>) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text, entity),
+            property("aurora_builder", NativeMetadataType.Text, constant("LotusCupBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-ring-cup"
+        const val SCHEMA_REVISION = 1
+    }
+}
+
+@SourcePlan(
+    "cup",
+    outputs = ["blend"],
+    inputs = [
+        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
+        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json",
+    ],
+)
+/**
+ * Declares a standalone cup plan with the two ordered measurement inputs required for the source petal and cup.
+ * The cup is the published collection while the petal remains its admitted predecessor.
+ */
+class LotusCupSourcePlan : LotusPlanEntry("cup")

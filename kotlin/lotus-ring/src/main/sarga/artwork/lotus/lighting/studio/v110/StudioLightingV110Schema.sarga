@@ -1,5 +1,0 @@
-package artwork.lotus.lighting.studio.v110
-
-import artwork.lotus.lighting.studio.StudioLightMeasurements
-
-class StudioLightingV110Schema : StudioLightMeasurements(StudioLightingV110.ID, StudioLightingV110.VERSION)

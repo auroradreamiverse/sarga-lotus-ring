@@ -1,0 +1,33 @@
+package artwork.lotus.animation;
+
+import artwork.lotus.cameras.turntable.TurntableCameras;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults;
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy;
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
+
+/**
+ * Registers the original rotation and camera authors under one exact versioned turntable owner.
+ * The movie scene consumes the resulting camera clips and ring action through their declared outputs.
+ */
+public final class LotusTurntableLibrary implements CreativeExtension {
+    /**
+     * Binds the measured ring motion to the installed faceted profile and registers the camera author under the same
+     * owner. This registration publishes native contributions without attaching an unrelated measurement snapshot.
+     */
+    @Override
+    public void register(RegistryBuilder registry) {
+        var owner = new ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0");
+        var profile = providedFacetedArtistProfile(registry.freeze());
+        registerComponentAuthor(registry, TurntableAnimation::new, TurntableAnimationSchema.class, owner,
+            "lotus-ring-turntable-animation", 1,
+            new ComponentAuthorDefaults(
+                profile.getReference(), new PublicationPolicy.Contribution(MetadataPolicy.None.INSTANCE)));
+        TurntableCameras.registerLotusTurntableCameras(registry, owner);
+    }
+}

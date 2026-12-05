@@ -1,0 +1,140 @@
+package artwork.lotus.cameras.product;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraSpec;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.FocusSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AimSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.SensorFit;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementAtSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.directionBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.frameBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SourceDefaultBindingsKt.optionalBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+
+/**
+ * Binds the product camera from the original measured lens, aim, and depth-of-field settings.
+ * Position, aim, and focus remain distinct scene-space points even when they lie on the same axis.
+ */
+public final class ProductCameraSchema extends ConfigurationSchema {
+    public static final String CAMERA_NAME = "Product Camera";
+
+    // Camera distances and focal measurements use millimetres and the original binary64 conversion policy.
+    private final PrecisionPolicy precision =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private final LengthType mm = new LengthType(LengthUnit.MILLIMETRE, precision, QuantityEncoding.Scalar, null, null);
+    private final ListType<Length> position = new ListType<>(mm, 3L, 3L);
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final CoordinateSpaceId sceneSpace = new CoordinateSpaceId("world");
+    private final SchemaScope parameters = scope("values.parameters");
+    private final SchemaScope depthOfField = parameters.scope("depth_of_field");
+
+    public final SchemaField<LargeSequence<? extends Length>> location =
+        measured(parameters, "location_xyz_mm", position);
+    public final SchemaField<LargeSequence<? extends Length>> target = measured(parameters, "target_xyz_mm", position);
+    public final SchemaField<Length> lens = measured(parameters, "lens_mm", mm);
+    public final SchemaField<Length> sensorWidth = measured(parameters, "sensor_width_mm", mm);
+
+    // Aperture and focus values are present only when the authored depth-of-field configuration selects them.
+    public final SchemaField<Boolean> focusEnabled =
+        depthOfField.defaulted("enabled", new BooleanType(), false, null, false, true, List.of());
+    public final SchemaField<LargeSequence<? extends Length>> focusPosition = optionalFocus("focus_xyz_mm", position);
+    public final SchemaField<FiniteScalar> fStop = optionalFocus("f_stop", scalar);
+    public final SchemaField<Long> apertureBlades =
+        optionalFocus("aperture_blades", new IntegerType(0L, Long.MAX_VALUE));
+    public final SchemaField<Angle> apertureRotation = optionalFocus(
+        "aperture_rotation_deg", new AngleType(AngleUnit.DEGREE, precision, QuantityEncoding.Scalar, null, null));
+    public final SchemaField<FiniteScalar> apertureRatio = optionalFocus("aperture_ratio", scalar);
+
+    // Author camera optics, transform, aim, and focus through the original installed binding owners.
+    public final BoundFragment<CameraSpec> camera = CameraSpecsKt.bind(CameraSpec.Companion, constant(CAMERA_NAME),
+        CameraSpecs.INSTANCE.perspective(from(lens), from(sensorWidth), constant(SensorFit.Auto)),
+        PlacementAtSpecBindingsKt.bind(
+            PlacementSpec.At.Companion, frameBinding(point(location), axis(1, 0, 0), axis(0, 0, 1))),
+        CameraSpecs.INSTANCE.aim(CameraSpecs.INSTANCE.point(point(target)), constant(AimSpec.Mode.Static), null, null),
+        optionalBinding(from(focusEnabled),
+            CameraSpecsKt.bind(FocusSpec.Companion, from(focusEnabled),
+                CameraSpecs.INSTANCE.point(point(focusPosition)), from(fStop), from(apertureBlades),
+                from(apertureRotation), from(apertureRatio))),
+        null);
+
+    /**
+     * Pins the document header to the exact original product camera component and revision.
+     * The additional source focus metadata remains outside writable geometry fields.
+     */
+    public ProductCameraSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(ProductCamera.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of(ProductCamera.VERSION)), null, false, false, List.of());
+        metadata("values.schema_version", "values.parameters.depth_of_field.focus");
+    }
+
+    /**
+     * Maps the original ordered XYZ list into a typed point in the shared world space.
+     */
+    @SuppressWarnings("unchecked")
+    private ValueBinding<Point3> point(SchemaField<LargeSequence<? extends Length>> field) {
+        var xyz = (SchemaField<LargeSequence<Length>>) (SchemaField<?>) field;
+        return point3Binding(from(element(xyz, 0L)), from(element(xyz, 1L)), from(element(xyz, 2L)), sceneSpace);
+    }
+
+    /**
+     * Binds an explicit basis direction for the starting camera frame before applying the measured aim.
+     */
+    private static ValueBinding<Direction3> axis(double x, double y, double z) {
+        return directionBinding(
+            constant(new FiniteScalar(x)), constant(new FiniteScalar(y)), constant(new FiniteScalar(z)));
+    }
+
+    /**
+     * Declares a required measure while retaining the type's own capture and profile rules.
+     */
+    private static <T> SchemaField<T> measured(SchemaScope scope, String id, SchemaType<T> type) {
+        return scope.required(id, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Binds a focus-only attribute without requiring it when the source omits depth of field.
+     */
+    private <T> SchemaField<T> optionalFocus(String id, SchemaType<T> type) {
+        return depthOfField.optional(id, type, null, type.getMeasurement(), true, List.of());
+    }
+}

@@ -1,0 +1,14 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the shoulder-petal result in the common Lotus Workspace plan.
+ * Its measured predecessors come from the same inventory as the project model.
+ */
+public final class LotusShoulderPetalPlan extends LotusPlanEntry {
+    /**
+     * * Binds the declared shoulder-petal selector with its exact resource inputs.
+     */
+    public LotusShoulderPetalPlan() {
+        super("shoulder-petal");
+    }
+}

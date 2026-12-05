@@ -1,0 +1,16 @@
+package artwork.lotus.lighting.studio.v110;
+
+import artwork.lotus.lighting.studio.StudioLightMeasurements;
+
+/**
+ * Selects the photoshoot lighting layout shared by the still and movie scenes. It retains the component
+ * revision that owns the measured row set.
+ */
+public final class StudioLightingV110Schema extends StudioLightMeasurements {
+    /**
+     * Binds the photoshoot rig to its exact component ID and measured schema revision.
+     */
+    public StudioLightingV110Schema() {
+        super(StudioLightingV110.ID, StudioLightingV110.VERSION);
+    }
+}

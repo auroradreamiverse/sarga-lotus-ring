@@ -1,0 +1,71 @@
+package artwork.lotus.storyboards;
+
+import aurora.dreamiverse.sarga.libraries.core.registry.ValueCodecContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.ImageAlpha;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.ImageColorEncoding;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.ImageGeometry;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.ImageOrientation;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.OrientationExpectation;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PixelAspect;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PixelWindow;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PngColorMetadata;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PngIntent;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PngInterlace;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PngLayout;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.PngStorage;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderChannelId;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderChannelRole;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderChannelSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderColorProvenance;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderColorSpace;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderImageSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderImageStorage;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderPassSemantic;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderPlaneId;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderPlaneSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderSampleType;
+
+import java.util.List;
+
+/**
+ * Captures the technical design board with the original 1920 × 1080 reference images.
+ */
+public final class LotusDesignStoryboard implements CreativeModelProvider {
+    /**
+     * Reads the versioned source document and verifies its declared media within this invocation.
+     */
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return LotusStoryboardAdmission.capture(context, "art-a01-lotus-ring-design",
+            "src/main/storyboards/art-a01-lotus-ring-design/1.0.0/document.json", this::png);
+    }
+
+    // The declared profile must match the PNG retained by this exact storyboard alias.
+
+    /**
+     * Declares one storyboard image at its original relative resource path with its native PNG media type.
+     */
+    private RenderImageSpec png(String source, ValueCodecContext context) {
+        var sample = RenderSampleType.UNorm8;
+        var window = new PixelWindow(0, 0, 1920, 1080);
+        int depth = 8;
+        PngColorMetadata colour = switch (source) {
+            case "art-a01-01-definitive-assembly", "art-a01-02-front-orthographic" ->
+                new PngColorMetadata.Srgb(PngIntent.Perceptual);
+            default -> new PngColorMetadata.DeclaredOnly();
+        };
+        var channels = List.of(new RenderChannelSpec(new RenderChannelId("r"), new RenderChannelRole.Red(), sample),
+            new RenderChannelSpec(new RenderChannelId("g"), new RenderChannelRole.Green(), sample),
+            new RenderChannelSpec(new RenderChannelId("b"), new RenderChannelRole.Blue(), sample));
+        var plane = new RenderPlaneSpec(new RenderPlaneId("beauty"), new RenderPassSemantic.Beauty(), channels,
+            new ImageColorEncoding.Color(new RenderColorSpace.Srgb(), new RenderColorProvenance.DeclaredSource()),
+            ImageAlpha.Absent);
+        var storage = new PngStorage(
+            PngLayout.RGB, depth, PngInterlace.None, colour, new OrientationExpectation.AbsentIdentity());
+        return new RenderImageSpec(new ImageGeometry(window, window, new PixelAspect(1, 1), ImageOrientation.Identity),
+            List.of(plane), new RenderImageStorage.Png(storage), context);
+    }
+}

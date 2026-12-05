@@ -1,0 +1,247 @@
+package artwork.lotus.effects.velvet;
+
+import artwork.lotus.measurements.LinearRgbaArray;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementId;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetEntry;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BumpSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BumpTarget;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.CoatSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledInputPatch;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SheenSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceInputPatchBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfacePatchFactories;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.Normal;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldOutput;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderValue;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.geometry.model.TransformBakeSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_angleBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_bevelBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.BoxSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.BoxSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.MeasuredRow;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.NativeTranslationSingleSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementSavedRigidSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SavedRigidPlacementSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecSourceType;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.NativeTranslationSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SavedRigidPlacementMethod;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SavedRigidPlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Size3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.FieldDomain;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseFieldSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseMethod;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseScaleInput;
+
+import java.math.RoundingMode;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import kotlin.Unit;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SourceMeasurementBindingsKt.angleVector3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.frameBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.bind;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.scalarVector3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.size3Binding;
+
+/**
+ * Maps the pedestal dimensions, velvet surface values, and named product poses to typed native recipes.
+ * The geometry and material use millimetre quantities and each saved pose keeps the original measured XYZ order.
+ */
+public final class VelvetPedestalSchema extends ConfigurationSchema {
+    static final LengthType MILLIMETRES = new LengthType(LengthUnit.MILLIMETRE,
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
+        QuantityEncoding.Scalar, null, null);
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final CoordinateSpaceId world = new CoordinateSpaceId("world");
+    private final SchemaScope parameters = scope("values.parameters");
+    private final SchemaScope blockFields = parameters.scope("block");
+    private final SchemaScope materialFields = blockFields.scope("material");
+    private final RecordType<VelvetPlacement> placementRecord = new RecordType<>(VelvetPlacement.class);
+
+    // Primitive dimensions refer to world XYZ; size3 binds width, height, and depth in a different argument order.
+    public final SchemaField<LargeSequence<Length>> center =
+        measure(blockFields, "center_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+    public final SchemaField<LargeSequence<Length>> dimensions =
+        measure(blockFields, "dimensions_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+    public final SchemaField<Length> bevelWidth = measure(blockFields, "bevel_mm", MILLIMETRES);
+    public final SchemaField<Long> bevelSegments = measure(blockFields, "bevel_segments", new IntegerType(1L, null));
+
+    // Separate fabric controls from the physical size and placement of the pedestal.
+    public final SchemaField<LinearRgba> baseColor =
+        measure(materialFields, "base_color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<FiniteScalar> roughness = measure(materialFields, "roughness", scalar);
+    public final SchemaField<FiniteScalar> sheenWeight = measure(materialFields, "sheen_weight", scalar);
+    public final SchemaField<FiniteScalar> sheenRoughness = measure(materialFields, "sheen_roughness", scalar);
+    public final SchemaField<FiniteScalar> coatWeight = measure(materialFields, "coat_weight", scalar);
+    public final SchemaField<FiniteScalar> fiberScale = measure(materialFields, "fiber_scale", scalar);
+    public final SchemaField<FiniteScalar> fiberDetail = measure(materialFields, "fiber_detail", scalar);
+    public final SchemaField<FiniteScalar> fiberRoughness = measure(materialFields, "fiber_roughness", scalar);
+    public final SchemaField<FiniteScalar> bumpStrength = measure(materialFields, "bump_strength", scalar);
+    public final SchemaField<Length> bumpDistance = measure(materialFields, "bump_distance_mm", MILLIMETRES);
+
+    public final SchemaField<String> defaultPlacementId =
+        measure(parameters, "default_placement_id", new StringType(1L, null));
+    public final SchemaField<LargeSequence<ConfigurationRecord>> placements = placementRows();
+    public final SchemaField<LargeSequence<String>> stagedEntities =
+        measure(parameters, "staged_entities", new ListType<>(new StringType(1L, null), 1L, null));
+
+    public final BoundFragment<BoxSpec.NativeCube> block = bind(BoxSpecs.INSTANCE.getNativeCube(), inputs -> {
+        var position =
+            point3Binding(from(element(center, 0L)), from(element(center, 1L)), from(element(center, 2L)), world);
+        var size =
+            size3Binding(from(element(dimensions, 0L)), from(element(dimensions, 2L)), from(element(dimensions, 1L)));
+        var frame = frameBinding(
+            position, constant(Direction3.of(new Vec3(1, 0, 0))), constant(Direction3.of(new Vec3(0, 0, 1))));
+        inputs.input("size", SpecSourceType.of(Size3.class), size);
+        inputs.input("frame", SpecSourceType.of(Frame.class), frame);
+        inputs.input("apply", SpecSourceType.of(TransformBakeSpec.class), constant(TransformBakeSpec.ScaleOnly));
+        return Unit.INSTANCE;
+    });
+
+    public final BoundFragment<BevelSpec> edge =
+        Bevel_bevelBindingsKt.bind(BevelSpec.Companion, from(bevelWidth), fromCount(bevelSegments), null,
+            Bevel_angleBindingsKt.bind(EdgeLimit.Angle.Companion, constant(Angle.degrees(30))), constant(true), null,
+            null, constant(ModifierDisposition.KeepUnapplied), constant("Soft Upholstered Corners"));
+
+    /**
+     * Requires the original pedestal identity and revision before decoding its measured construction values.
+     */
+    public VelvetPedestalSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(1L, null), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(VelvetPedestal.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Creates the measured microfiber height field and converts it to a bump definition in generated coordinates.
+     * The bump amplitude is length-valued so Blender evaluates the same physical surface as the Kotlin author.
+     */
+    public BumpSpec relief(Measurements values) {
+        var artist = ArtistValues.INSTANCE;
+        var noise = new NoiseFieldSpec(artist.literal(NoiseMethod.NativeFbm3DV1),
+            new NoiseScaleInput.Isotropic(values.get(fiberScale)), values.get(fiberDetail), values.get(fiberRoughness),
+            artist.literal(0L), FieldDomain.Generated, null, null, null, null, null, null,
+            artist.literal("Velvet Microfiber"));
+
+        var field =
+            new ShaderFieldSpec.Noise<>(ShaderFieldOutput.Scalar.INSTANCE, new CoordinateSpaceId("generated"), noise);
+        return new BumpSpec(field, values.get(bumpStrength), values.get(bumpDistance), null,
+            artist.literal("Velvet Fiber Relief"), LargeSequence.of(BumpTarget.Normal));
+    }
+
+    /**
+     * Links the microfiber normal and applies the measured roughness, coat, and sheen to the base velvet color.
+     * Omitted native shader inputs retain their registered defaults.
+     */
+    public PrincipledInputPatch velvet(Measurements values, ShaderFieldSpec<Normal> normal) {
+        var coat =
+            SurfaceInputPatchBindingsKt.patch(CoatSpec.Companion, new ShaderValue.Literal<>(values.get(coatWeight)),
+                ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE);
+        var sheen =
+            SurfaceInputPatchBindingsKt.patch(SheenSpec.Companion, new ShaderValue.Literal<>(values.get(sheenWeight)),
+                ShaderValue.Omitted.INSTANCE, new ShaderValue.Literal<>(values.get(sheenRoughness)));
+
+        return SurfaceInputPatchBindingsKt.patch(PrincipledSpec.Companion,
+            SurfacePatchFactories.INSTANCE.getFreshPrincipled(), new ShaderValue.Literal<>(values.get(baseColor)),
+            ShaderValue.Omitted.INSTANCE, new ShaderValue.Literal<>(values.get(roughness)),
+            ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE, new ShaderValue.Link<>(normal), coat, null,
+            sheen, null, null, ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE);
+    }
+
+    /**
+     * Resolves the measured pose table and checks that every ID is unique and the authored default is present.
+     * The resolved entries remain in the original order used by the still render views.
+     */
+    public PlacementSetSpec placementSet(Measurements values) {
+        var entries = values.rows(placements).getRows().mapValues(row -> placement(values, row));
+        var ids = new HashSet<PlacementId>();
+        for (var entry : entries) {
+            if (!ids.add(entry.getId()))
+                throw new IllegalArgumentException("Velvet stage placement ids must be unique");
+        }
+
+        var result = new PlacementSetSpec(entries);
+        result.select(new PlacementId(values.get(defaultPlacementId).getValue()));
+        return result;
+    }
+
+    /**
+     * Converts one measured pose into the saved rigid transform without altering its Euler order or unit scale.
+     */
+    private PlacementSetEntry placement(Measurements values, MeasuredRow<ConfigurationRecord> row) {
+        var fields = placementRecord.getSchema();
+        var position = point3Binding(row.binding(element(fields.location, 0L)),
+            row.binding(element(fields.location, 1L)), row.binding(element(fields.location, 2L)), world);
+        var rotation = angleVector3Binding(row.binding(fields.euler), AngleUnit.DEGREE);
+        var unit = constant(new FiniteScalar(1));
+        var spec = SavedRigidPlacementSpecBindingsKt.bind(SavedRigidPlacementSpec.Companion,
+            NativeTranslationSingleSpecBindingsKt.bind(NativeTranslationSpec.Single.Companion, position), rotation,
+            scalarVector3Binding(unit, unit, unit), null,
+            constant(SavedRigidPlacementMethod.NativeTranslationEulerXYZV1));
+        var rigid = PlacementSavedRigidSpecBindingsKt.bind(PlacementSpec.SavedRigid.Companion, spec);
+        return new PlacementSetEntry(new PlacementId(row.getValues().get(fields.id)), values.settings(rigid, row));
+    }
+
+    /**
+     * Declares the original pose row schema under the measured placements field.
+     */
+    @SuppressWarnings("unchecked")
+    private SchemaField<LargeSequence<ConfigurationRecord>> placementRows() {
+        return (SchemaField<LargeSequence<ConfigurationRecord>>) (SchemaField<?>) measure(
+            parameters, "placements", new ListType<>(placementRecord, 2L, null));
+    }
+
+    /**
+     * Uses the decoder's original measurement and capture defaults inside the selected parameter scope.
+     */
+    private static <T> SchemaField<T> measure(SchemaScope scope, String id, SchemaType<T> type) {
+        return scope.required(id, type, null, type.getMeasurement(), true, List.of());
+    }
+}

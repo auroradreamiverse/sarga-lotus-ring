@@ -1,0 +1,176 @@
+package artwork.lotus.lighting.studio.v100;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkLights;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.model.LightMemberRoles;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Builds the product studio rig from the authored measured lights in source order.
+ * The key light owns the shared aim target; every light retains its individual port and native data role.
+ */
+public final class StudioLightingV100 extends ArtistBlenderComponent<StudioLightingV100Schema> {
+    public static final String ID = "lotus-ring-lighting";
+    public static final String VERSION = "1.0.0";
+    public static final int SCHEMA_REVISION = 1;
+
+    // The light collection owns the published rig and its shared target object.
+    private final EntityRole root = componentRoot("AURORA_STUDIO_LIGHTING", originalIdentity(ID + ".collection"));
+    private final String targetId = "lotus_ring.lighting.target";
+    private final EntityRole target = role(targetId, "Jewelry Light Target", originalIdentity(targetId));
+    private final Map<String, LightSlot> slots = new LinkedHashMap<>();
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component;
+
+    /**
+     * Declares the native object and datablock roles for key, fill, rim, and front lights.
+     * Only the key port includes the aim target in its output closure.
+     */
+    public StudioLightingV100() {
+        super(StudioLightingV100Schema.class);
+        declare("key", "Studio Key");
+        declare("fill", "Studio Fill");
+        declare("rim", "Studio Rim");
+        declare("front", "Studio Front");
+        component = collectionOutput("component", root);
+    }
+
+    /**
+     * Realizes the measured rig while preserving the original row order and each native object's identity.
+     * Reads each observed light while its result is current, then groups and publishes the completed rig.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var measurements = artwork.getMeasurements();
+            var schema = getSchema();
+            var rows = measurements
+                           .rows((aurora.dreamiverse.sarga.libraries.components.configuration.schema.model
+                                   .SchemaField<LargeSequence<ConfigurationRecord>>) (aurora.dreamiverse.sarga.libraries
+                                   .components.configuration.schema.model.SchemaField<?>) schema.lights)
+                           .getRows();
+            var rowType = schema.lightRecord.getSchema();
+
+            // Validate the selection before realizing lights, since a duplicate would change the original role
+            // membership.
+            var ids = new LinkedHashSet<String>();
+            int count = 0;
+            for (var row : rows) {
+                count++;
+                ids.add(row.getValues().get(rowType.id));
+            }
+            if (count != slots.size() || !ids.equals(slots.keySet())) {
+                throw new IllegalArgumentException("Studio lighting roles do not match the authored rig");
+            }
+
+            // Sequential stages keep each native observation reachable while its owning action is still current.
+            var rig = new ArrayList<ObservedLight>();
+            CompletionStage<Void> built = CompletableFuture.completedFuture(null);
+            for (var row : rows) {
+                String id = row.getValues().get(rowType.id);
+                var slot = slots.get(id);
+                String displayName = "Studio " + Character.toUpperCase(id.charAt(0)) + id.substring(1);
+                built = built.thenCompose(unused -> {
+                    var recipe = artwork.getLights().light(schema.light(measurements, row, displayName));
+                    var roles = new LightMemberRoles(
+                        new RoleSelection.One(slot.data()), id.equals("key") ? new RoleSelection.One(target) : null);
+                    return scope.realizeLights(recipe, slot.body(), roles).thenAccept(light -> {
+                        var nativeBodies = new ArrayList<ArtworkModel>();
+                        for (var body : light.getObjects()) nativeBodies.add(body);
+                        rig.add(new ObservedLight(slot.output(), light, nativeBodies));
+                    });
+                });
+            }
+
+            // The final collection uses the observed, ordered members rather than rebuilding the lights.
+            return built
+                .thenCompose(unused
+                    -> scope.group(
+                        root, rig.stream().flatMap(light -> light.bodies().stream()).toArray(ArtworkModel[] ::new)))
+                .thenAccept(group -> {
+                    for (var light : rig) artwork.output(light.output(), light.value());
+                    artwork.output(component, group);
+                });
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native rig cannot recover all authored lighting measurements.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Associates the measured light ID with its frozen native name, data role, and exact output port.
+     */
+    private void declare(String label, String name) {
+        String id = "lotus_ring.light." + label;
+        var light = role(id, name, originalIdentity(id));
+        var data = role(id + ".data", name, originalIdentity(id + ".data"));
+        var dataRole = new EntityRoleMember.Data(data, DataKind.LIGHT);
+        var output = label.equals("key")
+            ? lightsOutput(label, light, dataRole,
+                  new EntityRoleMember.Native(target, NativeKind.OBJECT, EntityRoleVisibility.Closure))
+            : lightsOutput(label, light, dataRole);
+        slots.put(label, new LightSlot(light, data, output));
+    }
+
+    /**
+     * Keeps the stable authored entity metadata available even if the native rig allocates different physical names.
+     */
+    private static RoleProperties originalIdentity(String id) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("lighting")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(id)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("StudioLightingBuilder")));
+    }
+
+    /**
+     * Associates a declared light with exactly one native datablock and role-specific output.
+     */
+    private record
+        LightSlot(EntityRole body, EntityRole data, ArtworkOutputKey<BlenderObjectAsset, ArtworkLights> output) {}
+
+    /**
+     * Retains the exact bodies returned by a native light invocation until grouping and publication.
+     */
+    private record ObservedLight(
+        ArtworkOutputKey<BlenderObjectAsset, ArtworkLights> output, ArtworkLights value, List<ArtworkModel> bodies) {}
+}

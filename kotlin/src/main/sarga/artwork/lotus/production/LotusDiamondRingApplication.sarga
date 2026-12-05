@@ -1,0 +1,69 @@
+package artwork.lotus.production
+
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaApplication
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaDiscovery
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaProgram
+
+private val componentIds = setOf("band", "cup-petal", "shoulder-petal", "center-diamond", "cup")
+
+/**
+ * Routes the default ring or a named component through Sarga discovery and returns that operation’s exit code.
+ *
+ * A bare invocation or the ring selector routes to the project’s assembly pipeline. The component form
+ * validates the argument count and forwards the declared component selector to the runtime.
+ */
+@SargaApplication(id = "lotus-diamond-ring", default = true)
+class LotusDiamondRingApplication : SargaProgram {
+    /**
+     * Validates the application arguments and returns the exit code from the selected Sarga operation.
+     *
+     * This entry point validates its argument form before dispatching. It returns the downstream exit code
+     * directly so callers can distinguish success from a failed operation.
+     */
+    override fun run(
+        arguments: List<String>,
+        discovery: SargaDiscovery,
+    ): Int {
+        if (arguments.isEmpty() || arguments == listOf("ring")) {
+            return discovery.runPipeline(":lotus-m1-ring")
+        }
+        require(arguments.size == 2 && arguments.first() == "component") {
+            "Expected 'ring' or 'component <${componentIds.joinToString("|")}>'."
+        }
+        return buildComponent(arguments[1], discovery)
+    }
+}
+
+/**
+ * Accepts one component ID and runs its declared workspace build.
+ *
+ * This explicit entry accepts one measured component ID. It delegates through the same component operation
+ * routing and preserves its exit status.
+ */
+@SargaApplication(id = "lotus-component")
+class LotusComponentApplication : SargaProgram {
+    /**
+     * Validates the application arguments and returns the exit code from the selected Sarga operation.
+     *
+     * This entry point validates its argument form before dispatching. It returns the downstream exit code
+     * directly so callers can distinguish success from a failed operation.
+     */
+    override fun run(
+        arguments: List<String>,
+        discovery: SargaDiscovery,
+    ): Int {
+        require(arguments.size == 1) { "Expected one Lotus component ID." }
+        return buildComponent(arguments.single(), discovery)
+    }
+}
+
+/**
+ * Resolves a known component ID to its declared operation and returns its exit code.
+ */
+private fun buildComponent(
+    id: String,
+    discovery: SargaDiscovery,
+): Int {
+    require(id in componentIds) { "Unknown Lotus component '$id'. Choose ${componentIds.joinToString()}." }
+    return discovery.runOperation(":$id").exitCode
+}

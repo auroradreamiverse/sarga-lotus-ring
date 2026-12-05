@@ -1,0 +1,73 @@
+package artwork.lotus.worlds.studio
+
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+
+/**
+ * Publishes independent camera-background and environment lighting branches using the measured world palette.
+ *
+ * The named role owns the world data. A separate collection records the model contribution without duplicating
+ * that world or substituting a generic studio default.
+ */
+class StudioWorld : ArtistBlenderComponent<StudioWorldSchema>(StudioWorldSchema::class) {
+    private val root = componentRoot("AURORA_STUDIO_WORLD", originalIdentity("$ID.collection"))
+    private val studio =
+        role(
+            "lotus_ring.world.studio",
+            nativeName = "Lotus Ring Studio World",
+            properties = originalIdentity("lotus_ring.world.studio"),
+        )
+    private val component = worldOutput("component", studio)
+    private val collection = collectionOutput("collection", root)
+
+    /**
+     * Publishes independent camera-background and environment lighting branches using the measured world
+     * palette.
+     *
+     * The named role owns the world data. A separate collection records the model contribution without
+     * duplicating that world or substituting a generic studio default.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Allocate the world’s owning collection in the current workspace before publishing the rendered world.
+            val nativeCollection = assemblies.collection(root)
+            output(component, realizeWorld(worlds.environment(measurements.settings(schema.world)), studio))
+
+            // Finish and publish the collection after the realized world output is available.
+            output(collection, assemblies.finishCollection(nativeCollection))
+        }
+
+    /**
+     * Declines inverse capture of the authored world.
+     *
+     * A native world does not retain the separate source measurement bindings for camera background and lighting
+     * environment.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(entity: String) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("world")),
+            property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text, constant("StudioWorldBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-ring-world"
+        const val VERSION = "1.0.0"
+        const val SCHEMA_REVISION = 1
+    }
+}

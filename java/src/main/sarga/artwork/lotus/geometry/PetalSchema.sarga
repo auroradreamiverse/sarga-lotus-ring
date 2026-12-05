@@ -1,0 +1,487 @@
+package artwork.lotus.geometry;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_angleBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.authoring.Bevel_bevelBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.BevelSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.EdgeLimit;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierDisposition;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.PetalOutlineSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.PetalReliefSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.PetalSourceProfiles;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.PetalSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.ApexSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.BorderRidgeSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.CrownSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.MarginSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.NormalizedWidthStation;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.PetalCenterlineModel;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.PetalOutlineSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.PetalReliefSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.PetalSamplingSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.PetalSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.RecessSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.StripeSpec;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.ThicknessSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.AngleType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.BooleanType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.AngleStationFieldBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CurveSamplesCountBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PathBezierBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PathIntegratedTangentBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.ScalarAngleStationBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BindingCase;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecRowsBinding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.operation.PathSpecs;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Extrapolation;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Interpolation;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.ScalarStationSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.StationFieldSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.CurveSamples;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PathSpec;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SourceVariantsKt.variantKeys;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.ConditionalBindingsKt.bindingCases;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.ConditionalBindingsKt.selectBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromEnum;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rowBindings;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.valueRows;
+
+/**
+ * Owns the source measurements shared by the cup and shoulder petals.
+ * Both variants retain the same outline, relief, sampling, and bevel controls. Each chooses its own
+ * centerline and dimensions from the original measured values without resampling the station records.
+ */
+public class PetalSchema extends ConfigurationSchema {
+    // All lengths and angles retain their authored units and explicit finite binary64 conversion policy.
+    private static final PrecisionPolicy PRECISION =
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null);
+    private static final LengthType millimetres =
+        new LengthType(LengthUnit.MILLIMETRE, PRECISION, QuantityEncoding.Scalar, null, null);
+    private static final AngleType degrees =
+        new AngleType(AngleUnit.DEGREE, PRECISION, QuantityEncoding.Scalar, null, null);
+    private static final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final CoordinateSpaceId space = new CoordinateSpaceId("local");
+    private final Frame basis =
+        new Frame(Point3.meters(space, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+
+    private final RecordType<WidthStation> widthStation = new RecordType<>(WidthStation.class);
+    private final RecordType<AngleStation> angleStation = new RecordType<>(AngleStation.class);
+    private final RecordType<Stripe> stripe = new RecordType<>(Stripe.class);
+
+    // Retain the original outline reference dimensions and sampled apex geometry.
+    public final SchemaField<Length> referenceLength =
+        requiredField("values.parameters.petal_template.outline.length_mm", millimetres);
+    public final SchemaField<Length> baseSag =
+        requiredField("values.parameters.petal_template.outline.base.sagitta_mm", millimetres);
+    public final SchemaField<FiniteScalar> rootFade =
+        requiredField("values.parameters.petal_template.outline.base.sag_fade_u_ratio", scalar);
+    public final SchemaField<Length> apexRadius =
+        requiredField("values.parameters.petal_template.outline.apex.radius_mm", millimetres);
+    public final SchemaField<Angle> apexAngle =
+        requiredField("values.parameters.petal_template.outline.apex.included_angle_deg", degrees);
+    public final SchemaField<Long> capSegments =
+        requiredField("values.parameters.petal_template.outline.apex.cap_segments", new IntegerType());
+
+    // The measured relief profile selects the longitudinal shape before the transverse surface fields are applied.
+    public final SchemaField<String> profileType =
+        requiredField("values.parameters.petal_template.surface_relief.longitudinal_profile.type", new StringType());
+    public final SchemaField<FiniteScalar> profileExponent =
+        requiredField("values.parameters.petal_template.surface_relief.longitudinal_profile.exponent", scalar);
+    public final SchemaField<FiniteScalar> crownRatio =
+        requiredField("values.parameters.petal_template.surface_relief.crown.height_to_maximum_relief_ratio", scalar);
+    public final SchemaField<FiniteScalar> crownFalloff =
+        requiredField("values.parameters.petal_template.surface_relief.crown.edge_falloff_ratio", scalar);
+    public final SchemaField<FiniteScalar> transverseExponent =
+        requiredField("values.parameters.petal_template.surface_relief.crown.transverse_exponent", scalar);
+    public final SchemaField<FiniteScalar> recessRatio = requiredField(
+        "values.parameters.petal_template.surface_relief.recessed_field.depth_to_maximum_relief_ratio", scalar);
+    public final SchemaField<FiniteScalar> fieldStart = requiredField(
+        "values.parameters.petal_template.surface_relief.recessed_field.edge_transition_start_absolute_v_ratio",
+        scalar);
+    public final SchemaField<FiniteScalar> fieldEnd = requiredField(
+        "values.parameters.petal_template.surface_relief.recessed_field.edge_transition_end_absolute_v_ratio", scalar);
+    public final SchemaField<FiniteScalar> edgeBandRatio = requiredField(
+        "values.parameters.petal_template.surface_relief.rolled_margin.band_width_to_maximum_width_ratio", scalar);
+    public final SchemaField<FiniteScalar> edgeRiseRatio = requiredField(
+        "values.parameters.petal_template.surface_relief.rolled_margin.rise_to_maximum_relief_ratio", scalar);
+
+    // These values retain the original meshing thresholds and editable finish.
+    public final SchemaField<Length> minimumHalfWidth =
+        requiredField("values.parameters.petal_template.meshing.minimum_half_width_mm", millimetres);
+    public final SchemaField<Length> bevelWidth =
+        requiredField("values.parameters.petal_template.mesh_finish.edge_bevel_width_mm", millimetres);
+    public final SchemaField<Long> bevelSegments =
+        requiredField("values.parameters.petal_template.mesh_finish.edge_bevel_segments", new IntegerType());
+
+    // The rolled margin and border retain independent measured dimensions and fades.
+    public final SchemaField<String> ridgeProfile = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.profile", new StringType());
+    public final SchemaField<Boolean> ridgeBilateral = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.bilateral", new BooleanType());
+    public final SchemaField<Length> ridgeInset = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.inset_from_edge_mm", millimetres);
+    public final SchemaField<Length> ridgeWidth = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.profile_width_mm", millimetres);
+    public final SchemaField<Length> ridgeHeight = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.height_mm", millimetres);
+    public final SchemaField<FiniteScalar> ridgeStart = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.u_start_ratio", scalar);
+    public final SchemaField<FiniteScalar> ridgeEnd = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.u_end_ratio", scalar);
+    public final SchemaField<FiniteScalar> ridgeStartFade = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.start_fade_u_ratio", scalar);
+    public final SchemaField<FiniteScalar> ridgeEndFade = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.end_fade_u_ratio", scalar);
+
+    // Use the exact measured sample counts for the surface and its section grid.
+    public final SchemaField<Long> longitudinalSegments = requiredField(
+        "values.generation.mesh_resolution.petal_longitudinal_segments", new IntegerType(1L, Long.MAX_VALUE));
+    public final SchemaField<Long> transverseSegments = requiredField(
+        "values.generation.mesh_resolution.petal_transverse_segments", new IntegerType(1L, Long.MAX_VALUE));
+    public final SchemaField<String> parameterRevision = requiredField("values.parameter_revision", new StringType());
+
+    // Keep the original station order used by the outline interpolation.
+    public final SchemaField<LargeSequence<ConfigurationRecord>> widthStations = requiredRows(
+        "values.parameters.petal_template.outline.normalized_width_stations", new ListType<>(widthStation, 3L, null));
+
+    // The source order of stripes determines the layered relief contribution.
+    public final SchemaField<LargeSequence<ConfigurationRecord>> stripes = requiredRows(
+        "values.parameters.petal_template.surface_relief.surface_details.stripes", new ListType<>(stripe, 0L, null));
+
+    // These role and geometry controls belong to the independently authored cup variant.
+    public final SchemaField<String> cupName = requiredField("values.parameters.cup_petal.name", new StringType());
+    public final SchemaField<String> cupKind = requiredField("values.parameters.cup_petal.kind", new StringType());
+    public final SchemaField<String> cupEntity =
+        requiredField("values.parameters.cup_petal.entity_id", new StringType());
+    public final SchemaField<Length> cupLength = requiredField("values.parameters.cup_petal.length_mm", millimetres);
+    public final SchemaField<Length> cupWidth =
+        requiredField("values.parameters.cup_petal.maximum_width_mm", millimetres);
+    public final SchemaField<Length> cupRelief =
+        requiredField("values.parameters.cup_petal.maximum_relief_mm", millimetres);
+    public final SchemaField<Length> cupRootThickness =
+        requiredField("values.parameters.cup_petal.base_thickness_mm", millimetres);
+    public final SchemaField<Length> cupTipThickness =
+        requiredField("values.parameters.cup_petal.tip_thickness_mm", millimetres);
+    public final SchemaField<String> cupCenterlineModel =
+        requiredField("values.parameters.cup_petal.centerline.model", new StringType());
+    public final SchemaField<LargeSequence<LargeSequence<Length>>> cupControlPoints =
+        optionalRows("values.parameters.cup_petal.centerline.control_points_normal_offset_z_offset_mm",
+            new ListType<>(new ListType<>(millimetres, 2L, 2L), 4L, 4L));
+
+    // The shoulder variant preserves the original measurements and supports the integrated tangent path.
+    public final SchemaField<String> shoulderName =
+        requiredField("values.parameters.shoulder_petal.name", new StringType());
+    public final SchemaField<String> shoulderKind =
+        requiredField("values.parameters.shoulder_petal.kind", new StringType());
+    public final SchemaField<String> shoulderEntity =
+        requiredField("values.parameters.shoulder_petal.entity_id", new StringType());
+    public final SchemaField<Length> shoulderLength =
+        requiredField("values.parameters.shoulder_petal.length_mm", millimetres);
+    public final SchemaField<Length> shoulderWidth =
+        requiredField("values.parameters.shoulder_petal.maximum_width_mm", millimetres);
+    public final SchemaField<Length> shoulderRelief =
+        requiredField("values.parameters.shoulder_petal.maximum_relief_mm", millimetres);
+    public final SchemaField<Length> shoulderRootThickness =
+        requiredField("values.parameters.shoulder_petal.base_thickness_mm", millimetres);
+    public final SchemaField<Length> shoulderTipThickness =
+        requiredField("values.parameters.shoulder_petal.tip_thickness_mm", millimetres);
+    public final SchemaField<String> shoulderCenterlineModel =
+        requiredField("values.parameters.shoulder_petal.centerline.model", new StringType());
+    public final SchemaField<Long> shoulderIntegrationSamples = optionalField(
+        "values.parameters.shoulder_petal.centerline.integration_samples", new IntegerType(1L, Long.MAX_VALUE));
+    public final SchemaField<LargeSequence<ConfigurationRecord>> shoulderAngleStations = optionalRows(
+        "values.parameters.shoulder_petal.centerline.angle_stations", new ListType<>(angleStation, 2L, null));
+
+    // These optional station rows are required only when the cup selects the integrated tangent centerline.
+    public final SchemaField<LargeSequence<ConfigurationRecord>> cupAngleStations =
+        optionalRows("values.parameters.cup_petal.centerline.angle_stations", new ListType<>(angleStation, 2L, null));
+    public final SchemaField<Long> cupIntegrationSamples = optionalField(
+        "values.parameters.cup_petal.centerline.integration_samples", new IntegerType(1L, Long.MAX_VALUE));
+    public final SchemaField<LargeSequence<LargeSequence<Length>>> shoulderControlPoints =
+        optionalRows("values.parameters.shoulder_petal.centerline.control_points_normal_offset_z_offset_mm",
+            new ListType<>(new ListType<>(millimetres, 2L, 2L), 4L, 4L));
+
+    // Use the authored ridge ID rather than generating a native name from its dimensions.
+    private final SchemaField<String> ridgeId = requiredField(
+        "values.parameters.petal_template.surface_relief.surface_details.border_ridge.id", new StringType());
+
+    // Sampling and the unapplied bevel remain independent of centerline selection and measured relief.
+    private final BoundFragment<PetalSamplingSpec> sampling = PetalReliefSpecsKt.bind(
+        PetalSamplingSpec.Companion, fromCount(longitudinalSegments), fromCount(transverseSegments));
+    private final BoundFragment<BevelSpec> edge =
+        Bevel_bevelBindingsKt.bind(BevelSpec.Companion, from(bevelWidth), fromCount(bevelSegments), null,
+            Bevel_angleBindingsKt.bind(EdgeLimit.Angle.Companion, constant(Angle.degrees(30))), constant(true), null,
+            null, constant(ModifierDisposition.KeepUnapplied), constant("Construction Edge Radius"));
+
+    // Bind the ridge and ordered stripes through the installed relief descriptors without altering the base surface
+    // grid.
+    private final BoundFragment<BorderRidgeSpec> border = PetalReliefSpecsKt.bind(BorderRidgeSpec.Companion,
+        from(ridgeId), fromEnum(ridgeProfile, PetalSourceProfiles.INSTANCE.getFeature()), from(ridgeBilateral),
+        from(ridgeInset), from(ridgeWidth), from(ridgeHeight), from(ridgeStart), from(ridgeEnd), from(ridgeStartFade),
+        from(ridgeEndFade));
+    private final SpecRowsBinding<StripeSpec> stripeLayers =
+        PetalReliefSpecsKt.rows(StripeSpec.Companion, stripes, rowBindings(stripe, row -> {
+            var fields = row.getSchema();
+            return PetalReliefSpecsKt.bind(StripeSpec.Companion, row.fromRow(fields.id),
+                fromEnum(row.fromRow(fields.profile), PetalSourceProfiles.INSTANCE.getFeature()),
+                row.fromRow(fields.bilateral), row.fromRow(fields.width), row.fromRow(fields.depth),
+                row.fromRow(fields.centreStart), row.fromRow(fields.centreEnd), row.fromRow(fields.uStart),
+                row.fromRow(fields.uEnd), row.fromRow(fields.startFade), row.fromRow(fields.endFade));
+        }));
+    private final SpecRowsBinding<NormalizedWidthStation> stationWidths =
+        PetalOutlineSpecsKt.rows(NormalizedWidthStation.Companion, widthStations,
+            rowBindings(widthStation,
+                row
+                -> PetalOutlineSpecsKt.bind(NormalizedWidthStation.Companion, row.fromRow(row.getSchema().u),
+                    row.fromRow(row.getSchema().half))));
+
+    // Cup and shoulder use the same surface assembly with their separately measured dimensions and centerline controls.
+    public final BoundFragment<PetalSpec> cupPetal =
+        petal(cupLength, cupWidth, cupRelief, cupRootThickness, cupTipThickness,
+            path(cupCenterlineModel, cupControlPoints, cupLength, cupIntegrationSamples, cupAngleStations));
+    public final BoundFragment<PetalSpec> shoulderPetal =
+        petal(shoulderLength, shoulderWidth, shoulderRelief, shoulderRootThickness, shoulderTipThickness,
+            path(shoulderCenterlineModel, shoulderControlPoints, shoulderLength, shoulderIntegrationSamples,
+                shoulderAngleStations));
+
+    /**
+     * Selects the authored cubic or integrated-tangent centerline using the original mode field.
+     * Cubic controls remain in the measured local YZ plane. Tangent stations retain the authored order, linear
+     * interpolation, integration count, and clamped angle endpoints.
+     */
+    private BoundFragment<PathSpec> path(SchemaField<String> model,
+        SchemaField<LargeSequence<LargeSequence<Length>>> controls, SchemaField<Length> length,
+        SchemaField<Long> integrationSamples, SchemaField<LargeSequence<ConfigurationRecord>> angleStations) {
+        var cubic = PathBezierBindingsKt.bind(PathSpec.Bezier.Companion,
+            valueRows(point(controls, 0), point(controls, 1), point(controls, 2), point(controls, 3)), constant(false),
+            constant(basis),
+            CurveSamplesCountBindingsKt.bind(CurveSamples.Count.Companion, fromCount(longitudinalSegments)));
+
+        // The tangent options use the same admitted measurement rows as the source, without reconstructing the curve
+        // manually.
+        var stations = ScalarAngleStationBindingsKt.rows(ScalarStationSpec.Companion, angleStations,
+            rowBindings(angleStation,
+                row
+                -> ScalarAngleStationBindingsKt.bind(
+                    ScalarStationSpec.Companion, row.fromRow(row.getSchema().u), row.fromRow(row.getSchema().angle))));
+        var angles = AngleStationFieldBindingsKt.bind(
+            StationFieldSpec.Companion, stations, constant(Interpolation.LinearV1), constant(Extrapolation.Clamp));
+        var integrated = PathIntegratedTangentBindingsKt.bind(PathSpec.IntegratedTangent.Companion, from(length),
+            angles, fromCount(integrationSamples), constant(basis),
+            CurveSamplesCountBindingsKt.bind(CurveSamples.Count.Companion, fromCount(integrationSamples)), null);
+        return selectBinding(model,
+            bindingCases(PathSpecs.INSTANCE.getPath(), new BindingCase<String, PathSpec>("cubic_control_points", cubic),
+                new BindingCase<String, PathSpec>("piecewise_tangent_angles", integrated)));
+    }
+
+    /**
+     * Reads one measured cubic control point in local YZ. X stays zero because the original curve is planar.
+     */
+    private ValueBinding<Point3> point(SchemaField<LargeSequence<LargeSequence<Length>>> controls, long index) {
+        var row = element(controls, index);
+        return point3Binding(constant(Length.meters(0)), from(element(row, 0L)), from(element(row, 1L)), space);
+    }
+
+    /**
+     * Combines the original outline, centerline, thickness, layered relief, and sampling into a typed petal recipe.
+     * The complete recipe remains owned by the installed Blender library.
+     */
+    private BoundFragment<PetalSpec> petal(SchemaField<Length> length, SchemaField<Length> width,
+        SchemaField<Length> relief, SchemaField<Length> rootThickness, SchemaField<Length> tipThickness,
+        BoundFragment<PathSpec> path) {
+        var outline = PetalOutlineSpecsKt.bind(PetalOutlineSpec.Companion, from(length), from(width), stationWidths,
+            from(baseSag), from(rootFade),
+            PetalOutlineSpecsKt.bind(ApexSpec.Companion, from(apexRadius), from(apexAngle), fromCount(capSegments)),
+            from(minimumHalfWidth), constant(Interpolation.MonotoneCubicV1), from(referenceLength), null);
+        var thickness =
+            PetalOutlineSpecsKt.bind(ThicknessSpec.Companion, from(rootThickness), from(tipThickness), null);
+
+        // Crown, recessed field, rolled margin, border, and stripe contributions stay separate until the native recipe
+        // evaluates them.
+        var reliefShape = PetalReliefSpecsKt.bind(PetalReliefSpec.Companion, from(relief), from(profileExponent),
+            PetalReliefSpecsKt.bind(
+                CrownSpec.Companion, from(crownRatio), from(crownFalloff), from(transverseExponent)),
+            PetalReliefSpecsKt.bind(RecessSpec.Companion, from(recessRatio), from(fieldStart), from(fieldEnd)),
+            PetalReliefSpecsKt.bind(MarginSpec.Companion, from(edgeBandRatio), from(edgeRiseRatio)), border,
+            stripeLayers, fromEnum(profileType, PetalSourceProfiles.INSTANCE.getLongitudinal()));
+        return PetalSpecsKt.bind(PetalSpec.Companion, outline, path, thickness, reliefShape, sampling, edge);
+    }
+
+    /**
+     * Declares a required field using the original type, unit, and capture rules.
+     */
+    private <T> SchemaField<T> requiredField(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Declares an optional input that becomes required only for its selected centerline variant.
+     */
+    private <T> SchemaField<T> optionalField(String name, SchemaType<T> type) {
+        return optional(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Retains the element type of a required Kotlin-covariant row list for Java binding calls.
+     */
+    @SuppressWarnings("unchecked")
+    private <T> SchemaField<LargeSequence<T>> requiredRows(String name, SchemaType<?> type) {
+        return (SchemaField<LargeSequence<T>>) (SchemaField<?>) requiredField(name, type);
+    }
+
+    /**
+     * Retains the measured element type for an optional row list without defaulting an absent source value.
+     */
+    @SuppressWarnings("unchecked")
+    private <T> SchemaField<LargeSequence<T>> optionalRows(String name, SchemaType<?> type) {
+        return (SchemaField<LargeSequence<T>>) (SchemaField<?>) optionalField(name, type);
+    }
+
+    /**
+     * Pins the original measurement header and records source-only geometry annotations as metadata.
+     * The variant guards enforce the exact required controls for the selected cubic or integrated tangent path.
+     */
+    public PetalSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version", "values.coordinate_system", "values.generation.deterministic",
+            "values.generation.random_seed", "values.component", "values.parameters.petal_template.coordinate_system",
+            "values.parameters.petal_template.image_geometry_lock", "values.parameters.petal_template.outline.curve",
+            "values.parameters.petal_template.outline.symmetry_plane",
+            "values.parameters.petal_template.outline.maximum_width_mm",
+            "values.parameters.petal_template.outline.maximum_width_station_u_mm",
+            "values.parameters.petal_template.outline.width_stations_mm",
+            "values.parameters.petal_template.outline.interpolation",
+            "values.parameters.petal_template.outline.base.shape",
+            "values.parameters.petal_template.outline.base.chord_width_mm",
+            "values.parameters.petal_template.outline.base.arc_radius_mm",
+            "values.parameters.petal_template.outline.base.separate_stem",
+            "values.parameters.petal_template.outline.base.separate_tail",
+            "values.parameters.petal_template.outline.apex.shape",
+            "values.parameters.petal_template.outline.negative_half",
+            "values.parameters.petal_template.outline.shape_status",
+            "values.parameters.petal_template.surface_relief.surface_model",
+            "values.parameters.petal_template.surface_relief.maximum_relief_ratio",
+            "values.parameters.petal_template.surface_relief.maximum_relief_station_u_ratio",
+            "values.parameters.petal_template.surface_relief.rolled_margin.continuity",
+            "values.parameters.petal_template.surface_relief.central_keel_height_ratio",
+            "values.parameters.petal_template.surface_relief.fine_vein_depth_ratio",
+            "values.parameters.petal_template.surface_relief.fine_vein_width_ratio",
+            "values.parameters.petal_template.surface_relief.forbid_leaf_midrib",
+            "values.parameters.petal_template.surface_relief.forbid_branching_veins",
+            "values.parameters.petal_template.surface_relief.central_keel_enabled",
+            "values.parameters.petal_template.surface_relief.fine_veins_enabled",
+            "values.parameters.petal_template.surface_relief.apex_endpoint_rule",
+            "values.parameters.petal_template.surface_relief.surface_details.application",
+            "values.parameters.petal_template.thickness", "values.parameters.petal_template.anatomy",
+            "values.parameters.petal_template.capture_contract",
+            "values.parameters.shoulder_petal.centerline.curve_plane",
+            "values.parameters.shoulder_petal.centerline.angle_reference",
+            "values.parameters.shoulder_petal.centerline.positive_local_Y", "values.construction_constraints",
+            "values.validation");
+
+        // A selected centerline must have its complete measured controls, and the other variant's inputs stay absent.
+        constrainVariant(cupCenterlineModel, PetalSourceProfiles.INSTANCE.getCenterline(),
+            variantKeys(PetalCenterlineModel.CubicControlPoints, List.of(cupControlPoints), List.of()),
+            variantKeys(PetalCenterlineModel.PiecewiseTangentAngles, List.of(cupAngleStations, cupIntegrationSamples),
+                List.of()));
+        constrainVariant(shoulderCenterlineModel, PetalSourceProfiles.INSTANCE.getCenterline(),
+            variantKeys(PetalCenterlineModel.CubicControlPoints, List.of(shoulderControlPoints), List.of()),
+            variantKeys(PetalCenterlineModel.PiecewiseTangentAngles,
+                List.of(shoulderAngleStations, shoulderIntegrationSamples), List.of()));
+    }
+
+    /**
+     * Binds the normalized outline position and its measured half-width ratio.
+     * Total width is authored metadata and does not override the measured ratio.
+     */
+    public static final class WidthStation extends ConfigurationSchema {
+        final SchemaField<FiniteScalar> u = required("u", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> half =
+            required("half_width_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+
+        /**
+         * Preserves the original station metadata without treating it as a second width control.
+         */
+        public WidthStation() {
+            metadata("total_width_ratio");
+        }
+    }
+
+    /**
+     * Binds a normalized path station to its original tangent angle in degrees.
+     * The integrated path retains the source station order.
+     */
+    public static final class AngleStation extends ConfigurationSchema {
+        final SchemaField<FiniteScalar> u = required("u", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<Angle> angle =
+            required("angle_deg", degrees, null, degrees.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Declares one ordered relief stripe, including profile shape, start/end fades, and transverse placement.
+     * Physical width and depth remain millimetre measurements; normalized positions remain dimensionless.
+     */
+    public static final class Stripe extends ConfigurationSchema {
+        final SchemaField<String> id =
+            required("id", new StringType(), null, new StringType().getMeasurement(), true, List.of());
+        final SchemaField<String> profile =
+            required("profile", new StringType(), null, new StringType().getMeasurement(), true, List.of());
+        final SchemaField<Boolean> bilateral =
+            required("bilateral", new BooleanType(), null, new BooleanType().getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> uStart =
+            required("u_start_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> uEnd =
+            required("u_end_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> centreStart =
+            required("center_local_half_width_start_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> centreEnd =
+            required("center_local_half_width_end_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<Length> width =
+            required("profile_width_mm", millimetres, null, millimetres.getMeasurement(), true, List.of());
+        final SchemaField<Length> depth =
+            required("depth_mm", millimetres, null, millimetres.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> startFade =
+            required("start_fade_u_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+        final SchemaField<FiniteScalar> endFade =
+            required("end_fade_u_ratio", scalar, null, scalar.getMeasurement(), true, List.of());
+    }
+}

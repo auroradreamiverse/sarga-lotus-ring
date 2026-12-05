@@ -1,0 +1,101 @@
+package artwork.lotus.models.band;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierResult;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Builds the authored superellipse shank, retains its editable edge bevel, and publishes the body and collection.
+ * The object carries the same component, role, and mesh names used by the assembly and material authors.
+ */
+public final class RingBand extends ArtistBlenderComponent<RingBandSchema> {
+    public static final String ID = "lotus-ring-band";
+    public static final int SCHEMA_REVISION = 1;
+
+    // A named collection and a named shank object retain separate native identities.
+    private final EntityRole root = componentRoot("AURORA_RING_BAND", originalIdentity(ID + ".collection"));
+    private final EntityRole band = role("lotus_ring.band", constant("Ring Band"), constant("Ring Band_Mesh"),
+        originalIdentity("lotus_ring.band")
+            .plus(roleProperties(
+                property("aurora_role", NativeMetadataType.Text.INSTANCE, constant("plain_ring_shank")))));
+
+    // Other components can select the shank itself or its owning collection.
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> component = modelOutput("component", band);
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> collection =
+        collectionOutput("collection", root);
+
+    /**
+     * Uses the same measured band schema and original role declarations as the Kotlin author.
+     */
+    public RingBand() {
+        super(RingBandSchema.class);
+    }
+
+    /**
+     * Creates the shank using the measured contour recipe, then adds the editable construction bevel.
+     * The grouped and individual outputs reference the same native object after the ordered operations complete.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            // Borrow the contour recipe through the native creation step and close it on either outcome.
+            var recipe = artwork.getForms().contourBand(artwork.getMeasurements().settings(getSchema().band));
+            return scope
+                .<ArtworkObject>call(
+                    (artist,
+                        continuation) -> artist.create(recipe, band, RoleProperties.Companion.getEmpty(), continuation))
+                .thenCompose(body -> {
+                    // The modifier is applied to the newly created object before its collection is published.
+                    var bevel = artwork.getMeasurements().settings(getSchema().edge);
+                    return scope
+                        .<ModifierResult>call(
+                            (artist, continuation) -> artist.getDetails().bevel(body, bevel, continuation))
+                        .thenCompose(ignored -> scope.group(root, body))
+                        .thenAccept(group -> {
+                            artwork.output(component, body);
+                            artwork.output(collection, group);
+                        });
+                })
+                .whenComplete((unused, failure) -> recipe.close());
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native shank cannot recover all authored contour and section controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Records the original author and entity IDs so later assembly selects the exact produced shank.
+     */
+    private static RoleProperties originalIdentity(String entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("RingBandBuilder")));
+    }
+}

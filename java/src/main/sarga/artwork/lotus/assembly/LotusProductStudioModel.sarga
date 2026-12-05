@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored product-studio model and its measured predecessors.
+ */
+public final class LotusProductStudioModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the product-studio selector.
+     */
+    public LotusProductStudioModel() {
+        super("product-studio");
+    }
+}

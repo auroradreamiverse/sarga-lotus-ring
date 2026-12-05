@@ -1,0 +1,19 @@
+package artwork.lotus.models.shoulderpetal;
+
+import artwork.lotus.assembly.LotusPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+
+/**
+ * Exposes a source plan for the shoulder-petal workspace and its original measured dependencies.
+ * The result retains the same Blender artifact slot and part selection as the registered plan.
+ */
+@SourcePlan(id = "shoulder-petal", outputs = {"blend"},
+    inputs = {"src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json"})
+public final class LotusShoulderPetalSourcePlan extends LotusPlanEntry {
+    /**
+     * Selects the exact measured component closure for this source plan.
+     */
+    public LotusShoulderPetalSourcePlan() {
+        super("shoulder-petal");
+    }
+}

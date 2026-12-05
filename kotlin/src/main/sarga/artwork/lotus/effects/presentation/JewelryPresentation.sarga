@@ -1,0 +1,152 @@
+package artwork.lotus.effects.presentation
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ModelSpec
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.operation.model
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereSpec
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.rows
+import aurora.dreamiverse.sarga.libraries.blender.assembly.model.PartSpec
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.core.identity.model.PartId
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+
+/**
+ * Builds the cyclorama and bokeh accents while preserving the original lighting visibility and material
+ * controls.
+ *
+ * The floor and bokeh geometry use the supplied measurements and exact material recipes. Visibility remains
+ * part of the exported studio contribution so later render scenes reuse the authored look.
+ */
+class JewelryPresentation : ArtistBlenderComponent<JewelryPresentationSchema>(JewelryPresentationSchema::class) {
+    private val root = componentRoot("AURORA_JEWELRY_PRESENTATION", originalIdentity("$ID.collection"))
+    private val floorId = "lotus_ring.effects.floor"
+    private val floorSurfaceId = "lotus_ring.effects.floor_material"
+    private val bokehSurfaceId = "lotus_ring.effects.bokeh_material"
+    private val floor =
+        role(
+            floorId,
+            nativeName = constant("Seamless Jewelry Studio Sweep"),
+            dataName = constant("Seamless Jewelry Studio Sweep_Mesh"),
+            properties = originalIdentity(floorId),
+        )
+    private val floorSurface = role(floorSurfaceId, "Warm Reflective Jewelry Surface", originalIdentity(floorSurfaceId))
+    private val bokeh = role("lotus_ring.effects.bokeh", "Bokeh Highlight")
+    private val bokehSurface = role(bokehSurfaceId, "Warm Optical Bokeh", originalIdentity(bokehSurfaceId))
+
+    private val floorOutput = modelOutput("floor", floor)
+    private val bokehOutput = modelOutput("bokeh", bokeh, min = 0L)
+    private val materialSlots = materialOutput("materials", LargeSequence.of(floorSurface, bokehSurface))
+    private val component = collectionOutput("component", root)
+
+    /**
+     * Builds the cyclorama and bokeh accents while preserving the original lighting visibility and material
+     * controls.
+     *
+     * The floor and bokeh geometry use the supplied measurements and exact material recipes. Visibility
+     * remains part of the exported studio contribution so later render scenes reuse the authored look.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Build the measured floor geometry and material before creating the independent bokeh accents.
+            val floorMaterial = materialize(appearance.principled(schema.floorMaterial(measurements)), floorSurface)
+            val bokehMaterial =
+                materialize(appearance.emission(measurements.settings(schema.bokehMaterial)), bokehSurface)
+            val backdrop = forms.cyclorama(measurements.settings(schema.backdrop)).use { create(it, floor) }
+            val finishedFloor = appearance.assign(backdrop, floorMaterial)
+
+            // Read the original bokeh rows and sphere origin independently of the floor geometry.
+            val rows = measurements.rows(schema.spheres).rows
+            val origin = measurements.settings(schema.sphereOrigin).point
+
+            // Use measured radius and placement for each highlight while retaining its stable ordinal
+            // identity.
+            val parts =
+                rows.mapIndexedValues { index, row ->
+                    val number = (index + 1L).toString().padStart(2, '0')
+                    val id = "lotus_ring.effects.bokeh.$number"
+                    val sphere = schema.sphere(measurements, row)
+                    val mesh =
+                        solids.uvSphere(
+                            UVSphereSpec(sphere.radius, origin, sphere.segments, sphere.rings, sphere.method),
+                        )
+                    PartSpec(
+                        PartId(id),
+                        mesh,
+                        PlacementSpec.TranslationOnly(sphere.location),
+                        nativeName = ArtistValues.literal("Bokeh Highlight $number"),
+                        properties = originalIdentity(id),
+                    )
+                }
+
+            // Publish the assembled presentation contribution for reuse by the studio scenes.
+            val collection =
+                if (parts.isEmpty()) {
+                    assemblies.group(root, finishedFloor)
+                } else {
+                    // Apply the emissive material and transmission-only ray visibility to the already-created
+                    // highlight model.
+                    val highlights = create(forms.model(ModelSpec(parts, AssemblyPolicy.ContributeToParent)), bokeh)
+                    val assigned = appearance.assign(highlights, bokehMaterial)
+                    val currentHighlights =
+                        /**
+                         * Exposes the original native body after its measured visibility has been configured.
+                         * The wrapper preserves the observation’s membership and lifetime.
+                         */
+                        object : ArtworkModel {
+                            override val objects get() = assigned.objects
+
+                            /**
+                             * Uses the underlying assigned artwork as the lifetime owner for this borrowed wrapper.
+                             */
+                            override fun checkActive() = assigned.checkActive()
+                        }
+                    val visible = visibility.apply(currentHighlights, schema.bokehVisibility()).objects.toList()
+                    assemblies
+                        .group(
+                            root,
+                            finishedFloor,
+                            *visible.toTypedArray(),
+                        ).also { output(bokehOutput, highlights) }
+                }
+            output(floorOutput, finishedFloor)
+            output(materialSlots, materials(floorMaterial, bokehMaterial))
+            output(component, collection)
+        }
+
+    /**
+     * Declines inverse capture of the stage effects.
+     *
+     * The finished backdrop and highlight objects do not record the complete sweep profile and all authored
+     * shader controls.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(id: String) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("effect")),
+            property("aurora_entity_id", NativeMetadataType.Text, constant(id)),
+            property("aurora_builder", NativeMetadataType.Text, constant("JewelryPresentationBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-ring-presentation-effects"
+        const val SCHEMA_REVISION = 1
+    }
+}

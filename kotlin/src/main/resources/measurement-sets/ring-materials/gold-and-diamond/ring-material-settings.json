@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-materials",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "gold": {
+        "exposed_color_rgba": [
+          1.0,
+          0.7,
+          0.24,
+          1.0
+        ],
+        "recess_color_rgba": [
+          0.95,
+          0.86,
+          0.68,
+          1.0
+        ],
+        "occlusion_distance_mm": 1.25,
+        "metallic": 1.0,
+        "roughness_min": 0.075,
+        "roughness_max": 0.12,
+        "anisotropic": 0.18,
+        "coat_weight": 0.08,
+        "coat_roughness": 0.03,
+        "microtexture": {
+          "noise_scale": 240.0,
+          "noise_detail": 3.0,
+          "noise_roughness": 0.42,
+          "bump_strength": 0.0005,
+          "bump_distance": 0.0005
+        }
+      },
+      "diamond": {
+        "clear_ior": 2.417,
+        "clear_roughness": 0.001,
+        "camera_dispersion_weight": 0.35,
+        "indirect_dispersion_weight": 0.0,
+        "spectral_channels": [
+          {
+            "name": "red",
+            "ior": 2.407,
+            "tint_rgba": [
+              1.0,
+              0.7,
+              0.68,
+              1.0
+            ]
+          },
+          {
+            "name": "orange",
+            "ior": 2.411,
+            "tint_rgba": [
+              1.0,
+              0.8,
+              0.66,
+              1.0
+            ]
+          },
+          {
+            "name": "yellow",
+            "ior": 2.414,
+            "tint_rgba": [
+              1.0,
+              0.96,
+              0.68,
+              1.0
+            ]
+          },
+          {
+            "name": "green",
+            "ior": 2.417,
+            "tint_rgba": [
+              0.68,
+              1.0,
+              0.74,
+              1.0
+            ]
+          },
+          {
+            "name": "cyan",
+            "ior": 2.424,
+            "tint_rgba": [
+              0.66,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "name": "blue",
+            "ior": 2.451,
+            "tint_rgba": [
+              0.68,
+              0.76,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "name": "violet",
+            "ior": 2.464,
+            "tint_rgba": [
+              0.84,
+              0.7,
+              1.0,
+              1.0
+            ]
+          }
+        ],
+        "volume_absorption": {
+          "color_rgba": [
+            0.985,
+            0.995,
+            1.0,
+            1.0
+          ],
+          "density": 0.0005
+        }
+      },
+      "assignments": {
+        "diamond_entity": "lotus_ring.center_stone",
+        "gold_entities": [
+          "lotus_ring.band",
+          "lotus_ring.cup.lower_ring",
+          "lotus_ring.cup.upper_ring",
+          "lotus_ring.cup.diamond_seat",
+          "lotus_ring.cup_petal.030",
+          "lotus_ring.cup_petal.090",
+          "lotus_ring.cup_petal.150",
+          "lotus_ring.cup_petal.210",
+          "lotus_ring.cup_petal.270",
+          "lotus_ring.cup_petal.330",
+          "lotus_ring.shoulder_petal.left",
+          "lotus_ring.shoulder_petal.right"
+        ]
+      }
+    }
+  }
+}

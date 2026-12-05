@@ -1,0 +1,145 @@
+package artwork.lotus.cameras.photoshoot;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraSpec;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.FocusSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AimSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.SensorFit;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementAtSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.DescriptorRowAccess;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.RowBindingScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecRowsBinding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import java.math.RoundingMode;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.frameBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rowBindings;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.TextBindingsKt.joinText;
+
+/**
+ * Binds the measured still views under one camera family with the original sensor, lens, aim, and focus controls.
+ * These optical controls remain independent of the ring placement that the render view selects later.
+ */
+public final class PhotoshootCamerasSchema extends ConfigurationSchema {
+    // Share millimetre decoding with the row schema so common and per-view distances use the same conversion.
+    static final LengthType MILLIMETRES = new LengthType(LengthUnit.MILLIMETRE,
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
+        QuantityEncoding.Scalar, null, null);
+    static final ListType<Length> POSITION = new ListType<>(MILLIMETRES, 3L, 3L);
+    private final CoordinateSpaceId world = new CoordinateSpaceId("world");
+    final RecordType<PhotoshootCameraView> viewRecord = new RecordType<>(PhotoshootCameraView.class);
+    public final SchemaField<Length> sensorWidth = measured("values.parameters.sensor_width_mm", MILLIMETRES);
+    public final SchemaField<LargeSequence<ConfigurationRecord>> views = measuredViews();
+
+    /**
+     * Pins the authored document to the photoshoot camera component and its source-format version.
+     * The browser and native camera roles share the original row identities.
+     */
+    public PhotoshootCamerasSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(1L, null), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(PhotoshootCameras.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version");
+    }
+
+    // Bind each view to its own lens, location, target, and focus before declaring the native role family.
+    public final SpecRowsBinding<CameraSpec> cameraRows =
+        CameraSpecs.INSTANCE.getCamera().rows(views, rowBindings(viewRecord, row -> {
+            var fields = row.getSchema();
+            var projection =
+                CameraSpecs.INSTANCE.perspective(row.fromRow(fields.lens), from(sensorWidth), constant(SensorFit.Auto));
+            var placement = PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion,
+                frameBinding(point(row, fields.location), constant(Direction3.of(new Vec3(1, 0, 0))),
+                    constant(Direction3.of(new Vec3(0, 0, 1)))));
+            var aim = CameraSpecs.INSTANCE.aim(
+                CameraSpecs.INSTANCE.point(point(row, fields.target)), constant(AimSpec.Mode.Static), null, null);
+            var focus = CameraSpecsKt.bind(FocusSpec.Companion, constant(true),
+                CameraSpecs.INSTANCE.point(point(row, fields.focus)), row.fromRow(fields.fStop), constant(9L),
+                constant(Angle.degrees(8.0)), constant(new FiniteScalar(1.0)));
+            return CameraSpecsKt.bind(CameraSpec.Companion,
+                joinText(constant(""), constant("Photoshoot Camera — "), row.fromRow(fields.title)), projection,
+                placement, aim, focus, null);
+        }));
+
+    /**
+     * Resolves the measured camera fragments in the same authored order used by the native role family.
+     */
+    public LargeSequence<CameraSpec> cameraSettings(Measurements values) {
+        return DescriptorRowAccess.INSTANCE.specs(values, cameraRows).getRows().mapValues(row -> row.getValue());
+    }
+
+    /**
+     * Requires distinct measured view IDs before native camera creation. Duplicate IDs would target the same role.
+     */
+    public void validateViews(Measurements values) {
+        var ids = new LinkedHashSet<String>();
+        for (var row : values.rows(views).getRows()) {
+            if (!ids.add(row.getValues().get(viewRecord.getSchema().id))) {
+                throw new IllegalArgumentException("Photoshoot view ids must be unique");
+            }
+        }
+    }
+
+    /**
+     * Resolves the input XYZ row as a point in the world frame, preserving the field's measured units.
+     */
+    @SuppressWarnings("unchecked")
+    private ValueBinding<Point3> point(
+        RowBindingScope<PhotoshootCameraView> row, SchemaField<LargeSequence<? extends Length>> field) {
+        var xyz = (SchemaField<LargeSequence<Length>>) (SchemaField<?>) field;
+        return point3Binding(
+            row.fromRow(element(xyz, 0L)), row.fromRow(element(xyz, 1L)), row.fromRow(element(xyz, 2L)), world);
+    }
+
+    /**
+     * Uses one ordered list of configuration records for the camera and its support role families.
+     */
+    @SuppressWarnings("unchecked")
+    private SchemaField<LargeSequence<ConfigurationRecord>> measuredViews() {
+        return (SchemaField<LargeSequence<ConfigurationRecord>>) (SchemaField<?>) measured(
+            "values.parameters.views", new ListType<>(viewRecord, 2L, null));
+    }
+
+    /**
+     * Declares a required measure while retaining the type's original profile and capture defaults.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

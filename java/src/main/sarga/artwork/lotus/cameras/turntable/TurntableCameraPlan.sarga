@@ -1,0 +1,41 @@
+package artwork.lotus.cameras.turntable;
+
+import aurora.dreamiverse.sarga.contracts.core.plan.model.CompiledPlanEmission;
+import aurora.dreamiverse.sarga.contracts.core.plan.operation.PlanRequest;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext;
+
+import java.util.List;
+import java.util.Map;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspacePlanEntriesKt.blenderWorkspacePlan;
+
+/**
+ * Produces the standalone Blender camera plan without registering the rest of the ring.
+ * The plan retains the exact motion and camera measurements used by the studio turntable.
+ */
+@SourcePlan(id = "lotus-turntable-cameras", outputs = {"blend"}, inputs = {TurntableCameraPlan.MEASUREMENTS})
+public final class TurntableCameraPlan implements CompiledPlanEntry {
+    static final String MEASUREMENTS =
+        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json";
+
+    /**
+     * Selects the measured camera rig under the installed faceted artist profile.
+     * The compiled workspace publishes the named blend result with the camera collection as its scene root.
+     */
+    @Override
+    public PlanRequest<?, ?, CompiledPlanEmission> plan(PlanEntryContext context) {
+        return blenderWorkspacePlan(context, "turntable-cameras", "lotus-turntable-cameras",
+            List.of(new TurntableCameraLibrary()),
+            List.of(new BlenderPlanMember("cameras", TurntableCameras.ID,
+                new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), MEASUREMENTS, Map.of(),
+                ConfigurationFormat.JSON)),
+            new BlenderPlanOutput("cameras", "component"), registry -> providedFacetedArtistProfile(registry));
+    }
+}

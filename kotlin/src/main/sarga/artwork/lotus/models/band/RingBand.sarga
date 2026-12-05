@@ -1,0 +1,96 @@
+package artwork.lotus.models.band
+
+import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+
+/**
+ * Builds the authored superellipse shank, retains its editable edge bevel, and publishes the body and
+ * collection.
+ *
+ * The mesh is created from the admitted contour recipe, followed by the declared editable bevel. Geometry and
+ * collection are exported separately so consumers retain the exact original ring body.
+ */
+class RingBand : ArtistBlenderComponent<RingBandSchema>(RingBandSchema::class) {
+    private val root = componentRoot("AURORA_RING_BAND", originalIdentity("$ID.collection"))
+    private val band =
+        role(
+            "lotus_ring.band",
+            nativeName = constant("Ring Band"),
+            dataName = constant("Ring Band_Mesh"),
+            properties =
+                originalIdentity("lotus_ring.band") +
+                    roleProperties(property("aurora_role", NativeMetadataType.Text, constant("plain_ring_shank"))),
+        )
+    private val component = modelOutput("component", band)
+    private val collection = collectionOutput("collection", root)
+
+    /**
+     * Builds the authored superellipse shank, retains its editable edge bevel, and publishes the body and
+     * collection.
+     *
+     * The mesh is created from the admitted contour recipe, followed by the declared editable bevel. Geometry
+     * and collection are exported separately so consumers retain the exact original ring body.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Construct the shank from the measured inner and outer profiles and their width stations.
+            forms.contourBand(measurements.settings(schema.band)).use { recipe ->
+                val body = create(recipe, band)
+
+                // Retain the authored edge radius as an editable bevel after creating the main shank mesh.
+                details.bevel(body, measurements.settings(schema.edge))
+
+                // Place the shank under its collection and publish both typed outputs.
+                val nativeCollection = assemblies.group(root, body)
+                output(component, body)
+                output(collection, nativeCollection)
+            }
+        }
+
+    /**
+     * Declines inverse capture of the measured shank.
+     *
+     * The final mesh and bevel do not encode the original superellipse controls or width-station measurements.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(entity: String) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text, constant("RingBandBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-ring-band"
+        const val SCHEMA_REVISION = 1
+    }
+}
+
+@SourcePlan(
+    "band",
+    outputs = ["blend"],
+    inputs = [
+        "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
+    ],
+)
+/**
+ * Declares the standalone band plan against the exact shank measurements.
+ * The output retains the original mesh and construction edge modifier.
+ */
+class LotusBandSourcePlan : LotusPlanEntry("band")

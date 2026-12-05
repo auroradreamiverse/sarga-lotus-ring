@@ -1,0 +1,41 @@
+package artwork.lotus.cameras.photoshoot;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+
+import java.util.List;
+
+/**
+ * Declares the authored identity and optics of one measured camera view.
+ * The row preserves three independent positions so aiming and optical focus can differ.
+ */
+public final class PhotoshootCameraView extends ConfigurationSchema {
+    // The stable view ID selects the physical camera independently of its display title.
+    final SchemaField<String> id = measured("id", new StringType(1L, null));
+    final SchemaField<String> title = measured("title", new StringType(1L, null));
+
+    // Store location, aim target, and focus position as the original three-coordinate measurements.
+    final SchemaField<LargeSequence<? extends Length>> location =
+        measured("location_xyz_mm", PhotoshootCamerasSchema.POSITION);
+    final SchemaField<LargeSequence<? extends Length>> target =
+        measured("target_xyz_mm", PhotoshootCamerasSchema.POSITION);
+    final SchemaField<LargeSequence<? extends Length>> focus =
+        measured("focus_xyz_mm", PhotoshootCamerasSchema.POSITION);
+    final SchemaField<Length> lens = measured("lens_mm", PhotoshootCamerasSchema.MILLIMETRES);
+    final SchemaField<FiniteScalar> fStop =
+        measured("f_stop", ScalarType.Companion.binary64(PrecisionConversion.AllowRounding));
+
+    /**
+     * Declares a required typed row field at its original path and retains its capture rules.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

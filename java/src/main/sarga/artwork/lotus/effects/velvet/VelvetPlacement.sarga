@@ -1,0 +1,33 @@
+package artwork.lotus.effects.velvet;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+
+import java.util.List;
+
+/**
+ * Carries one named product pose with three world-space lengths and three ordered XYZ Euler angles.
+ * The stage selects the pose by ID and resolves the original rotation order when creating the native transform.
+ */
+public final class VelvetPlacement extends ConfigurationSchema {
+    public final SchemaField<String> id = measured("id", new StringType(1L, null));
+    public final SchemaField<LargeSequence<Length>> location =
+        measured("location_xyz_mm", new ListType<>(VelvetPedestalSchema.MILLIMETRES, 3L, 3L));
+    public final SchemaField<LargeSequence<FiniteScalar>> euler = measured("rotation_xyz_degrees",
+        new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L));
+
+    /**
+     * Registers an authored pose field with the supplied measurement decoder and capture rules.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

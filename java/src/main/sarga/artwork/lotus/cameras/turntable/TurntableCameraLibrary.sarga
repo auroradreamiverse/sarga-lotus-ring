@@ -1,0 +1,20 @@
+package artwork.lotus.cameras.turntable;
+
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+
+/**
+ * Registers the measured camera author for a standalone rig build.
+ * The studio turntable registers that same author under its own contribution owner.
+ */
+final class TurntableCameraLibrary implements CreativeExtension {
+    /**
+     * Binds the standalone rig to the original Lotus component owner and version.
+     */
+    @Override
+    public void register(RegistryBuilder registry) {
+        TurntableCameras.registerLotusTurntableCameras(
+            registry, new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"));
+    }
+}

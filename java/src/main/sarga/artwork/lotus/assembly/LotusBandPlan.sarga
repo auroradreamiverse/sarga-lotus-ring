@@ -1,0 +1,14 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the band result in the common Lotus Workspace plan.
+ * Its measured predecessors come from the same inventory as the project model.
+ */
+public final class LotusBandPlan extends LotusPlanEntry {
+    /**
+     * * Binds the declared band selector with its exact resource inputs.
+     */
+    public LotusBandPlan() {
+        super("band");
+    }
+}

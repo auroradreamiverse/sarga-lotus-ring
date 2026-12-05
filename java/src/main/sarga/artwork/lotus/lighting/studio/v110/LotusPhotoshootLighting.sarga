@@ -1,0 +1,39 @@
+package artwork.lotus.lighting.studio.v110;
+
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults;
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy;
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
+
+/**
+ * Registers the photoshoot lighting library independently from the product rig.
+ * The component owner and version distinguish the two sets of measurements while preserving their shared schema.
+ */
+public final class LotusPhotoshootLighting implements CreativeExtension {
+    /**
+     * * Selects the installed faceted profile and publishes the original configured values with the lighting
+     * output.
+     */
+    @Override
+    public void register(RegistryBuilder registry) {
+        // Keep the original metric Blender profile used by the measured rig.
+        var profile = providedFacetedArtistProfile(registry.freeze());
+
+        // Retain the authored parameters under the existing native metadata property.
+        var publication = new PublicationPolicy.Contribution(
+            new MetadataPolicy.DeclaredSnapshot(MetadataKey.Companion.text("aurora_parameters_json"),
+                FieldPath.Companion.parse("/values"), ConfigurationFormat.JSON));
+        registerComponentAuthor(registry, StudioLightingV110::new, StudioLightingV110Schema.class,
+            new ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", StudioLightingV110.VERSION),
+            StudioLightingV110.ID, StudioLightingV110.SCHEMA_REVISION,
+            new ComponentAuthorDefaults(profile.getReference(), publication));
+    }
+}

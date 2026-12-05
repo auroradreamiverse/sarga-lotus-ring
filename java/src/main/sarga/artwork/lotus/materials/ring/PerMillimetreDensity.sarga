@@ -1,0 +1,100 @@
+package artwork.lotus.materials.ring;
+
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.InverseLength;
+
+import java.util.List;
+import java.util.Map;
+import kotlin.Unit;
+
+/**
+ * Reads and writes the diamond volume absorption density in its authored inverse-millimetre representation.
+ * Rendering uses a typed inverse length so scene units cannot change the measured optical attenuation.
+ */
+final class PerMillimetreDensity implements SchemaType<InverseLength> {
+    private static final String ID = "artwork.lotus.density-per-millimetre";
+    static final PerMillimetreDensity INSTANCE = new PerMillimetreDensity();
+    private final SchemaTypeIdentity identity = new SchemaTypeIdentity(ID, 1,
+        new ContentPin(CanonicalJson.INSTANCE.hash(
+            ID, Map.of("unit", "1/mm", "representation", "binary64"), () -> Unit.INSTANCE)));
+
+    /**
+     * Shares one registered schema type across reads and writes of the measured absorption density.
+     */
+    private PerMillimetreDensity() {
+    }
+
+    /**
+     * Returns the exact schema identity, including the canonical unit and binary representation pin.
+     */
+    @Override
+    public SchemaTypeIdentity getIdentity() {
+        return identity;
+    }
+
+    /**
+     * Returns the typed inverse-length class needed by the volume absorption recipe.
+     */
+    @Override
+    public Class<InverseLength> getRuntimeClass() {
+        return InverseLength.class;
+    }
+
+    /**
+     * Preserves an absent source value and reports invalid values at their exact attribute path.
+     * Checks finiteness after converting to inverse metres so overflow also fails the measured range constraint.
+     */
+    @Override
+    public Presence<InverseLength> readAttribute(
+        StructuredInput input, SchemaField<InverseLength> field, SchemaReadContext context) {
+        if (!(context.attribute(input, field.getPath()) instanceof Presence.Present<StructuredInput> selected)) {
+            return (Presence<InverseLength>) (Presence<?>) Presence.Missing.INSTANCE;
+        }
+
+        var source = selected.getValue();
+        var located = context.forValue(context.getPath().resolve(field.getPath()), source);
+        if (source.getKind() != StructuredKind.Number) {
+            located.fail("CONFIGURATION_TYPE", "Expected a numeric absorption density.");
+        }
+
+        double density;
+        try {
+            density = Double.parseDouble(source.number());
+        } catch (NumberFormatException failure) {
+            density = Double.NaN;
+        }
+        if (density < 0 || !Double.isFinite(density * 1000)) {
+            located.fail("CONFIGURATION_RANGE", "Absorption density must be finite and nonnegative.");
+        }
+        return new Presence.Present<>(InverseLength.perMillimeter(density));
+    }
+
+    /**
+     * Returns no extra diagnostics once decoding has checked the measured range and constructed the inverse length.
+     */
+    @Override
+    public List<CreativeDiagnostic> validate(InverseLength value, SchemaValidationContext context) {
+        return List.of();
+    }
+
+    /**
+     * Writes the accepted value at the original field path in inverse millimetres.
+     */
+    @Override
+    public void writeAttribute(
+        StructuredOutput output, SchemaField<InverseLength> field, InverseLength value, SchemaWriteContext context) {
+        output.attribute(field.getPath()).number(Double.toString(value.inPerMeter() / 1000));
+    }
+}

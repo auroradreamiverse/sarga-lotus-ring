@@ -1,0 +1,700 @@
+schema_version: 1
+storyboard:
+  id: lotus-ring-production
+  name: Lotus Diamond Ring Production
+  version: 1.0.0
+  project_type: product_visualization
+  tags:
+  - production
+  - latest
+  status: ready
+format:
+  frame_rate: 24
+  resolution:
+    width: 1024
+    height: 1024
+    pixel_aspect: 1.0
+  display_aspect: '1:1'
+  color_management_profile: product_delivery
+defaults: {}
+references:
+- id: art_a01_01_definitive_assembly
+  role: visual_target
+  media:
+    path: media/art_a01_01_definitive_assembly.png
+    sha256: dd965466980f22a28ef8c322091338b94ed016c9c95d05c322f4e5969671b239
+    mime_type: image/png
+  description: Definitive dimensioned assembly
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00001-ART_A01_definitive_dimensioned_assembly.png
+- id: art_a01_02_front_orthographic
+  role: technical
+  media:
+    path: media/art_a01_02_front_orthographic.png
+    sha256: d9857c1eb13311334f0221d9d3470719c36af3347d526ad25804cff8c1eda2e8
+    mime_type: image/png
+  description: Front orthographic
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00002-ART_A01_front_orthographic.png
+- id: art_a01_03_right_side_orthographic
+  role: technical
+  media:
+    path: media/art_a01_03_right_side_orthographic.png
+    sha256: 7e441c1846c0896eb8f79f08aee82ea80bb8ef7c06d679c2285eebaf91b04756
+    mime_type: image/png
+  description: Right-side orthographic
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00003-ART_A01_right_side_orthographic.png
+- id: art_a01_04_top_orthographic
+  role: technical
+  media:
+    path: media/art_a01_04_top_orthographic.png
+    sha256: 3dc19b43d884d2448ff5b6e4d7c1d97794a3bb79672ef118f97a2253d81c9bb5
+    mime_type: image/png
+  description: Top orthographic
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00004-ART_A01_top_orthographic.png
+- id: art_a01_05_light_path_section
+  role: technical
+  media:
+    path: media/art_a01_05_light_path_section.png
+    sha256: aa880cb2f7f7eac63257d7ce2cd8e24ed8b9d67be99e0c33efe3669269a704c1
+    mime_type: image/png
+  description: Light-path section A-A
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00005-ART_A01_light_path_section.png
+- id: art_a01_06_lotus_shoulder_detail
+  role: visual_target
+  media:
+    path: media/art_a01_06_lotus_shoulder_detail.png
+    sha256: f6294f1c56a8063bce9ecb01250338e78023e35f10b384fe4c2845fe5c618ab7
+    mime_type: image/png
+  description: Lotus shoulder construction detail
+  provenance:
+    source_project: Projects/LotusDiamondRing/storyboards/product_visualization/ART_A01_lotus_ring_design
+    source_board: board-00006-ART_A01_lotus_shoulder_detail.png
+sequences:
+- id: product_hero
+  name: Product visualization hero
+  status: ready
+  defaults:
+    pipeline:
+      id: lotus-ring-product-visualization
+      version: 1.0.0
+    stage_measurements:
+      ring_band: production
+      cup_petal: production
+      shoulder_petal: production
+      center_diamond: production
+      lotus_cup: production
+      assembly: production
+      materials: production
+      world: production
+      presentation: production
+      studio_lighting: production
+      product_camera: production
+      product_rendering: production
+      product_scene: production
+  continuity: {}
+  shots:
+  - id: product_010_hero
+    name: Lotus diamond ring product hero
+    kind: hero_still
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Match the reference product visualization view and preserve the ART
+        A01 geometry.
+      composition: Centered ring with readable lotus cup and diamond hierarchy.
+      lighting: Studio reflections with gold and diamond separation.
+    references:
+    - art_a01_01_definitive_assembly
+    - art_a01_02_front_orthographic
+    - art_a01_03_right_side_orthographic
+    - art_a01_04_top_orthographic
+    - art_a01_05_light_path_section
+    - art_a01_06_lotus_shoulder_detail
+    panels:
+    - id: product_hero_key
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/product_hero_key.png
+        sha256: 98a0969b65b053f05dc8752d390d3b3f8eb51b92489c09fd67dbc16b836a2210
+        mime_type: image/png
+      caption: Lotus diamond ring product hero
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: hero_image
+        kind: image
+        required: true
+      - id: product_scene
+        kind: blender_project
+        required: true
+- id: photoshoot_coverage
+  name: Eight-view velvet photoshoot
+  status: ready
+  defaults:
+    pipeline:
+      id: lotus-ring-photoshoot
+      version: 1.0.0
+    stage_measurements:
+      ring_band: production
+      cup_petal: production
+      shoulder_petal: production
+      center_diamond: production
+      lotus_cup: production
+      assembly: production
+      materials: production
+      world: production
+      presentation: production
+      pedestal: production
+      velvet_lighting: production
+      photoshoot_cameras: production
+      photoshoot_rendering: production
+      photoshoot_scene: production
+  continuity: {}
+  shots:
+  - id: studio_010_wide_center
+    name: Wide center establishing
+    kind: photoshoot
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Wide center establishing
+    references:
+    - art_a01_01_definitive_assembly
+    - art_a01_02_front_orthographic
+    panels:
+    - id: photoshoot_01_wide_center
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_01_wide_center.png
+        sha256: b8e0005b7b25b26312707282f28e3574aa0cc17651a98a10c1c2189867194746
+        mime_type: image/png
+      caption: Wide center establishing
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: studio_020_wide_corner
+    name: Wide corner editorial
+    kind: photoshoot
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Wide corner editorial
+    references:
+    - art_a01_01_definitive_assembly
+    - art_a01_03_right_side_orthographic
+    panels:
+    - id: photoshoot_02_wide_corner
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_02_wide_corner.png
+        sha256: 2425e2f9c601d51a754f54a1bed62810655228cd045b3764e01dda2e8eb5c791
+        mime_type: image/png
+      caption: Wide corner editorial
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: studio_030_medium_hero
+    name: Medium center hero
+    kind: hero_still
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Medium center hero
+    references:
+    - art_a01_01_definitive_assembly
+    - art_a01_02_front_orthographic
+    - art_a01_03_right_side_orthographic
+    - art_a01_04_top_orthographic
+    - art_a01_05_light_path_section
+    - art_a01_06_lotus_shoulder_detail
+    panels:
+    - id: photoshoot_03_medium_hero
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_03_medium_hero.png
+        sha256: 590127b4b23aa7a89a9cf0639ac3fe95a124a82975674b2608deab6c33440c82
+        mime_type: image/png
+      caption: Medium center hero
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: studio_040_corner_profile
+    name: Medium corner profile
+    kind: profile
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Medium corner profile
+    references:
+    - art_a01_03_right_side_orthographic
+    panels:
+    - id: photoshoot_04_corner_profile
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_04_corner_profile.png
+        sha256: 1262ed343c0e92d24fb37c8d4456a901f8e96e14000d85c6b76c7935ffa192f2
+        mime_type: image/png
+      caption: Medium corner profile
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: studio_050_top_down
+    name: Top-down velvet composition
+    kind: top
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Top-down velvet composition
+    references:
+    - art_a01_04_top_orthographic
+    panels:
+    - id: photoshoot_05_top_down
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_05_top_down.png
+        sha256: 907c0926513d758e058d70de25bdb0b5887b8dce115e3657f7b42ee7280ae0bd
+        mime_type: image/png
+      caption: Top-down velvet composition
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: studio_060_low_edge
+    name: Low block-edge hero
+    kind: hero_still
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Low block-edge hero
+    references:
+    - art_a01_01_definitive_assembly
+    panels:
+    - id: photoshoot_06_low_edge
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_06_low_edge.png
+        sha256: 47cc34ace5f223b275d8ce04a2b439e2d982e311046a2525313a90d4549152f3
+        mime_type: image/png
+      caption: Low block-edge hero
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: macro_070_diamond_cup
+    name: Diamond and cup macro
+    kind: macro
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Diamond and cup macro
+    references:
+    - art_a01_05_light_path_section
+    panels:
+    - id: photoshoot_07_diamond_cup
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_07_diamond_cup.png
+        sha256: 3519ef4cdba6469ffe8036ea577122d19e073c66ef3890a24c8ae4b103910786
+        mime_type: image/png
+      caption: Diamond and cup macro
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+  - id: macro_080_lotus_shoulder
+    name: Lotus shoulder macro
+    kind: macro
+    status: ready
+    timing:
+      duration_frames: 1
+    direction:
+      intent: Lotus shoulder macro
+    references:
+    - art_a01_06_lotus_shoulder_detail
+    panels:
+    - id: photoshoot_08_lotus_shoulder
+      kind: key
+      review_state: draft
+      frame: 1
+      media:
+        path: media/photoshoot_08_lotus_shoulder.png
+        sha256: 516ff400486f63fa3093d684c941c8437977d45ae99ecde6d430fdf1238861ea
+        mime_type: image/png
+      caption: Lotus shoulder macro
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-photoshoot
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        photoshoot_cameras: production
+        photoshoot_rendering: production
+        photoshoot_scene: production
+      expected_deliverables:
+      - id: photoshoot_images
+        kind: image_sequence
+        required: true
+      - id: photoshoot_scene
+        kind: blender_project
+        required: true
+- id: slow_turntable
+  name: Slow turntable film
+  status: ready
+  defaults:
+    pipeline:
+      id: lotus-ring-slow-turntable
+      version: 1.0.0
+    stage_measurements:
+      ring_band: production
+      cup_petal: production
+      shoulder_petal: production
+      center_diamond: production
+      lotus_cup: production
+      assembly: production
+      materials: production
+      world: production
+      presentation: production
+      pedestal: production
+      velvet_lighting: production
+      turntable_animation: production
+      turntable_cameras: production
+      turntable_scene: production
+      animation_rendering: production
+  continuity: {}
+  shots:
+  - id: turntable_010_full_orbit
+    name: Full slow turntable orbit
+    kind: turntable
+    status: ready
+    timing:
+      duration_frames: 288
+    direction:
+      intent: Show the complete approved ring across the four-camera turntable timeline.
+      camera_movement: Four connected camera phases over frames 1 through 288.
+    references:
+    - art_a01_01_definitive_assembly
+    - art_a01_02_front_orthographic
+    - art_a01_03_right_side_orthographic
+    - art_a01_04_top_orthographic
+    - art_a01_05_light_path_section
+    - art_a01_06_lotus_shoulder_detail
+    panels:
+    - id: turntable_01_wide
+      kind: start
+      review_state: draft
+      frame: 1
+      media:
+        path: media/turntable_01_wide.png
+        sha256: 61e86fc7c9f97045b826da82cf29e107989bad65769a5a993ba5725341fd2762
+        mime_type: image/png
+      caption: Wide velvet establishing
+    - id: turntable_02_orbit
+      kind: camera
+      review_state: draft
+      frame: 73
+      media:
+        path: media/turntable_02_orbit.png
+        sha256: f87e9ecba7c78f977e56d258adc7f5c335b7a5d8b7f733650dfa4c4668ebef1d
+        mime_type: image/png
+      caption: Medium ring orbit
+    - id: turntable_03_macro
+      kind: key
+      review_state: draft
+      frame: 145
+      media:
+        path: media/turntable_03_macro.png
+        sha256: 7cec379cd49f893580abd9766c5aebf18251631840a412eed375fdffadb90db3
+        mime_type: image/png
+      caption: Diamond macro
+    - id: turntable_04_finale
+      kind: camera
+      review_state: draft
+      frame: 217
+      media:
+        path: media/turntable_04_finale.png
+        sha256: 007b3d8b98b0eb7b0083d8db6878794f31cb88fe47cc173c1bebf06770dccde0
+        mime_type: image/png
+      caption: Low block finale
+    - id: turntable_05_finale_end
+      kind: end
+      review_state: draft
+      frame: 288
+      media:
+        path: media/turntable_05_finale_end.png
+        sha256: 716856f7abda31fb96c7e388874e36f2b95fa341a66e0068be7d3e33fb7507ed
+        mime_type: image/png
+      caption: Low block finale end
+    continuity: {}
+    review:
+      state: ready
+    production:
+      pipeline:
+        id: lotus-ring-slow-turntable
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        pedestal: production
+        velvet_lighting: production
+        turntable_animation: production
+        turntable_cameras: production
+        turntable_scene: production
+        animation_rendering: production
+      expected_deliverables:
+      - id: turntable_video
+        kind: video
+        required: true
+      - id: turntable_scene
+        kind: blender_project
+        required: true

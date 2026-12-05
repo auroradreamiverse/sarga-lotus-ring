@@ -1,0 +1,40 @@
+package artwork.lotus.models.diamond;
+
+import aurora.dreamiverse.sarga.contracts.core.plan.model.CompiledPlanEmission;
+import aurora.dreamiverse.sarga.contracts.core.plan.operation.PlanRequest;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext;
+
+import java.util.List;
+import java.util.Map;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspacePlanEntriesKt.blenderWorkspacePlan;
+
+/**
+ * Produces a standalone center-diamond Blender plan without registering the rest of the ring.
+ * The plan retains the exact cut measurements and owner used by the project assembly.
+ */
+@SourcePlan(id = "center-diamond", outputs = {"blend"}, inputs = {LotusDiamondSourcePlan.MEASUREMENTS})
+public final class LotusDiamondSourcePlan implements CompiledPlanEntry {
+    static final String MEASUREMENTS =
+        "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json";
+
+    /**
+     * Selects one measured stone contribution under the installed faceted artist profile.
+     * The compiled workspace publishes the named blend result without changing the source cut dimensions.
+     */
+    @Override
+    public PlanRequest<?, ?, CompiledPlanEmission> plan(PlanEntryContext context) {
+        return blenderWorkspacePlan(context, "ring-workspace", "lotus-center-diamond",
+            List.of(new DiamondSourceLibrary()),
+            List.of(new BlenderPlanMember("center-diamond", CenterDiamond.ID,
+                new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"), MEASUREMENTS, Map.of(),
+                ConfigurationFormat.JSON)),
+            registry -> providedFacetedArtistProfile(registry));
+    }
+}

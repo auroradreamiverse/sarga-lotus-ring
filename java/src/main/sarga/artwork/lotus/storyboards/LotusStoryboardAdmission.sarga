@@ -1,0 +1,247 @@
+package artwork.lotus.storyboards;
+
+import aurora.dreamiverse.sarga.contracts.core.artifact.model.Sha256;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceRootId;
+import aurora.dreamiverse.sarga.execution.media.codecs.image.operation.InstalledMediaImageCodecs;
+import aurora.dreamiverse.sarga.kernel.core.bootstrap.InstallationBootstrap;
+import aurora.dreamiverse.sarga.kernel.core.bootstrap.LayoutResult;
+import aurora.dreamiverse.sarga.kernel.core.discovery.inventory.model.InventoryPolicy;
+import aurora.dreamiverse.sarga.kernel.core.discovery.inventory.model.InventoryResult;
+import aurora.dreamiverse.sarga.kernel.core.discovery.inventory.operation.ModuleInventoryService;
+import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationIoPolicy;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ComponentDefinition;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentCatalogContext;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchemas;
+import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentCatalog;
+import aurora.dreamiverse.sarga.libraries.contracts.CreativeValue;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeRegistry;
+import aurora.dreamiverse.sarga.libraries.core.registry.TypeKey;
+import aurora.dreamiverse.sarga.libraries.core.registry.ValueCodecContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.rendering.frames.source.model.ImageSourceSchema;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.OrientationExpectation;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderImageSpec;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderPlaneId;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.RenderStoredBytes;
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.operation.RenderStoredData;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.BoardAssetId;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.BoardAssetIdentity;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.BoardAssetRevision;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.ImageMediaType;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.ImageOrigin;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.model.OwnedImageRef;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.asset.operation.BoardImageAdmission;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.direction.model.AttachmentProvenance;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.direction.model.OriginalByteHash;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.authoring.BoardFileSourceCaptureKt;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.AuthoringOwner;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.BoardImageSourceBinding;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.BoardSourcePath;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.BoardSourceResourceRoot;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.BoardSourceSelection;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.model.TypedStoryboardDocumentSchema;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.document.operation.BoardFileDocumentSchema;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.panel.model.StoryboardPanelSchema;
+import aurora.dreamiverse.sarga.libraries.storyboard.boards.schema.operation.StoryboardCatalog;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiFunction;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
+
+/**
+ * Admits a Lotus storyboard from its authored document and original media.
+ * Both board providers use the same installed catalogue and keep capture inside one model invocation.
+ */
+final class LotusStoryboardAdmission {
+    /**
+     * Keeps admission stateless so every storyboard capture uses the catalogue and buffers from its current
+     * invocation.
+     */
+    private LotusStoryboardAdmission() {
+    }
+
+    /**
+     * Binds the installed capability inventory to the lifetime and capacity of this model.
+     */
+    static ComponentCatalogContext lotusStoryboardAdmission(CreativeContext context) {
+        // Create the catalogue admission context using the current invocation’s registry, cancellation, and
+        // owned buffers.
+        var bootstrap = new InstallationBootstrap(() -> {
+            try {
+                return Path.of(ProductInfoService.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            } catch (URISyntaxException failure) {
+                throw new IllegalStateException("Cannot locate the installed Sarga product.", failure);
+            }
+        });
+        var resolved = bootstrap.resolve();
+        if (resolved instanceof LayoutResult.Failure failure) {
+            throw new IllegalStateException(failure.getReason(), failure.getCause());
+        }
+        var layout = ((LayoutResult.Success) resolved).getLayout();
+        Function0<Boolean> cancelled = () -> {
+            context.getCapacityScope().check();
+            return Thread.currentThread().isInterrupted();
+        };
+        var found = new ModuleInventoryService().discover(layout, new InventoryPolicy(), cancelled);
+        if (found instanceof InventoryResult.Failure failure) {
+            throw new IllegalStateException(
+                "Cannot read the installed Sarga capability inventory: " + failure.getError().getCode() + ".",
+                failure.getCause());
+        }
+        var capabilities = new LinkedHashMap<String, String>();
+        try (var inventory = ((InventoryResult.Success) found).getInventory()) {
+            for (var module : inventory.getModules()) {
+                capabilities.put(module.getId(), module.getVersion().getValue());
+            }
+        }
+        return new ComponentCatalogContext(capabilities, Set.of(), context.getCapacity(), cancelled);
+    }
+
+    /**
+     * Captures the selected board and verifies its original PNG bytes with the installed media codec.
+     */
+    static CreativeModel capture(CreativeContext context, String board, String document,
+        BiFunction<String, ValueCodecContext, RenderImageSpec> imageProfile) {
+        var selection = new BoardSourceSelection.File(
+            new AuthoringOwner.StructuredDocument(new BoardSourcePath(document)), ConfigurationFormat.JSON);
+        try (var components =
+                 ComponentCatalog.prepare(context.getRegistry(), lotusStoryboardAdmission(context), context)) {
+            var catalog = StoryboardCatalog.prepare(components);
+            return context.model(board, model -> {
+                Path source = context.getInvocationRoot().resolve(document);
+                var codecContext = model.getCodecContext();
+                try (var input = open(source)) {
+                    var authored = BoardFileDocumentSchema.read(
+                        selection, input, catalog, codecContext, new ConfigurationIoPolicy(), size(source));
+                    String mediaRoot = "src/main/resources";
+                    var root = new BoardSourceResourceRoot(new ResourceRootId("main"),
+                        model.resource("authored-images", mediaRoot, ResourceKind.DIRECTORY));
+                    var originals = new HashMap<String, Path>();
+                    var mime = new ImageMediaType("image/png");
+                    var plane = new RenderPlaneId("beauty");
+
+                    // Inspection reopens the exact original bytes using the recorded digest and the capture's lifetime.
+                    var decoder = BoardImageAdmission.inspectedOriginal(mime, (bytes, expected, capture) -> {
+                        Path original = Objects.requireNonNull(originals.get(bytes.getSha256().getValue()));
+                        try (var codecs = new InstalledMediaImageCodecs(context.getCapacityScope(), null, capture)) {
+                            var checked =
+                                codecs.checkedFile(size(original), new Sha256(bytes.getSha256().getValue()), () -> {
+                                    capture.check();
+                                    return Unit.INSTANCE;
+                                }, () -> open(original));
+                            codecs.inspect(checked, expected);
+                        }
+                        return Unit.INSTANCE;
+                    });
+                    String prefix = board.equals("art-a01-lotus-ring-design") ? "lotus-design" : "lotus-production";
+                    BoardFileSourceCaptureKt.captureTypedBoardFileDocument(model, prefix + "-definition", prefix,
+                        prefix + "-configuration", prefix + "-source", authored, catalog,
+                        schema(context.getRegistry(), ImageSourceSchema.INSTANCE.getDefinitionType(),
+                            ImageSourceSchema.INSTANCE.getConfigurationType()),
+                        schema(context.getRegistry(), StoryboardPanelSchema.INSTANCE.getDefinitionType(),
+                            StoryboardPanelSchema.INSTANCE.getConfigurationType()),
+                        schema(context.getRegistry(), TypedStoryboardDocumentSchema.INSTANCE.getDefinitionType(),
+                            TypedStoryboardDocumentSchema.INSTANCE.getConfigurationType()),
+                        null,
+                        type
+                        -> type.equals(mime) ? decoder : null,
+                        declared
+                        -> {
+                            String id = declared.getId().getValue();
+                            String location = mediaRoot + "/" + declared.getPath().getValue();
+                            Path original = context.getInvocationRoot().resolve(location);
+                            RenderStoredBytes bytes = captureBytes(original, codecContext);
+                            String hash = bytes.getSha256().getValue();
+                            originals.put(hash, original);
+                            var resource = model.resource(id, location, ResourceKind.FILE);
+                            var image = new OwnedImageRef(new BoardAssetIdentity(model.getModelId(),
+                                                              new BoardAssetId(id), new BoardAssetRevision(0)),
+                                resource, new ContentPin(hash), mime, imageProfile.apply(id, codecContext),
+                                new ImageOrigin.Supplied(
+                                    new AttachmentProvenance(null, null, resource, new OriginalByteHash(hash), null)));
+                            return new BoardImageSourceBinding(root, image, bytes, plane);
+                        },
+                        ignored -> {
+                            throw new IllegalArgumentException(
+                                "STORYBOARD_SOURCE_PANEL: An exact captured bound-panel binding is required.");
+                        });
+                    return Unit.INSTANCE;
+                } catch (IOException failure) {
+                    throw new UncheckedIOException(failure);
+                }
+            });
+        }
+    }
+
+    /**
+     * Requires both type keys to match the selected installed schema before returning its typed view.
+     */
+    @SuppressWarnings("unchecked")
+    private static <D extends ComponentDefinition<C>, C extends CreativeValue> ComponentSchema<D, C> schema(
+        CreativeRegistry registry, TypeKey<D> definition, TypeKey<C> configuration) {
+        var registered = Objects.requireNonNull(ComponentSchemas.INSTANCE.registered(registry, definition.getId()));
+        if (!registered.getDefinitionType().equals(definition)
+            || !registered.getConfigurationType().equals(configuration)) {
+            throw new IllegalArgumentException("Storyboard component type keys differ from the installed schema.");
+        }
+        return (ComponentSchema<D, C>) registered;
+    }
+
+    // Close the borrowed stream after retaining its exact bytes and digest in the current codec context.
+
+    /**
+     * Streams an admitted storyboard image into owned storage and retains its exact bytes and length for the
+     * typed board source.
+     */
+    private static RenderStoredBytes captureBytes(Path original, ValueCodecContext codecContext) {
+        try (InputStream input = open(original)) {
+            return RenderStoredData.INSTANCE.capture(input, size(original), codecContext);
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    // Open the file only through the caller's selected path and retain the original I/O cause on failure.
+
+    /**
+     * Opens the selected storyboard media file and translates I/O failures into exceptions that preserve the
+     * cause.
+     */
+    private static InputStream open(Path original) {
+        try {
+            return Files.newInputStream(original);
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    // The capture and independent inspection both require the original file length.
+
+    /**
+     * Reads the source file length used for owned-buffer allocation before reading the media bytes.
+     */
+    private static long size(Path original) {
+        try {
+            return Files.size(original);
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+}

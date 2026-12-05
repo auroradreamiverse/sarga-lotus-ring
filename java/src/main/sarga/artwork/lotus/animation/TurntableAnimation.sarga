@@ -1,0 +1,247 @@
+package artwork.lotus.animation;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.MotionActionBinding;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementId;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetEntry;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetSpec;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagedArtwork;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingCopy;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyReuse;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.model.ActionExtrapolation;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.model.KeyInterpolation;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameEndRule;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameRangeSpec;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.InterpolationRule;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.KeyTrackSpec;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.MotionKeySpec;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.MotionTarget;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.TransformChannel;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.TextureGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.operation.NativeCoordinates;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.BlenderAssetTypes;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderActionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.FrameMapping;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeAddress;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.DescriptorRowAccess;
+import aurora.dreamiverse.sarga.libraries.components.port.model.CardinalityMax;
+import aurora.dreamiverse.sarga.libraries.components.port.model.OutputPortKey;
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortCategory;
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortContract;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.FoundationParameterContracts;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeRegistry;
+import aurora.dreamiverse.sarga.libraries.core.registry.ValueCodecContext;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.registry.Types;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Affine3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Axis;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.operation.Frames;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Animates the ring’s measured members about their authored pivot and leaves the pedestal static.
+ * The action is bound to the exact clock, native roles, and staged source that the movie scene uses.
+ */
+public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAnimationSchema> {
+    // The animation collection owns the published rotation separately from the original stage.
+    private final EntityRole root = componentRoot("AURORA_TURNTABLE_ANIMATION");
+    private final String rotorId = "lotus_ring.animation.turntable_root";
+    private final EntityRole rotor = role(rotorId, "Lotus Ring Turntable Root",
+        roleProperties(property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(rotorId))));
+    private final EntityRole action = role("lotus_ring.animation.turntable_action", "Lotus Ring Turntable Rotation");
+
+    // The action and object ports expose separate native resources to the scene and movie templates.
+    private final
+        ArtworkInputKey<BlenderCollectionAsset, ArtworkCollection, TextureGroupInterface, SurfaceGroupInterface> stage =
+            collectionInput("stage");
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> animated = modelOutput("rotation", rotor);
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+    private final OutputPortKey<BlenderActionAsset, ?> motionOutput = getPorts().output("turntable-motion",
+        new PortContract<>(PortCategory.ASSET,
+            FoundationParameterContracts.registered(BlenderAssetTypes.actions, BlenderAssetTypes.actions.getId(), 1),
+            null, null),
+        0L, new CardinalityMax.Finite(1), null);
+
+    /**
+     * Connects the motion slot to the exact action role produced by the staged ring.
+     * The action is exported alongside the animated collection for camera-cut compilation and video rendering.
+     */
+    public TurntableAnimation() {
+        super(TurntableAnimationSchema.class);
+        roleMembers(motionOutput, new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export));
+    }
+
+    /**
+     * Resolves the measured members, fits the rotation pivot in the original stage space, and binds two motion keys.
+     * Stage creation, motion application, and collection publication run in order under the same artwork owner.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+
+            // Bind the current measurement view to the saved stage occurrence before selecting rotatable
+            // members.
+            var measurements = artwork.getMeasurements();
+            var fields = getSchema();
+
+            // Use authored metadata as identity because Blender may allocate different physical display names.
+            var members = new LinkedHashMap<String, ArtworkObject>();
+            for (var view : artwork.input(stage).single().getObjects()) {
+                String id = null;
+                for (var property : view.getDescriptor().getProperties().getProperties()) {
+                    if (property.getName().equals("aurora_entity_id")) {
+                        if (property.getValue() instanceof NativeMetadataValue.Text text)
+                            id = text.getValue();
+                        break;
+                    }
+                }
+                members.put(id, view);
+            }
+
+            // Keep the configured member order and reject a missing object before the new stage is allocated.
+            var selected = new ArrayList<NativeAddress>();
+            ArtworkObject first = null;
+            for (String id : measurements.get(fields.getAnimatedEntities()).getValue()) {
+                var member = members.get(id);
+                if (member == null)
+                    throw new IllegalArgumentException("Turntable stage is missing '" + id + "'.");
+                if (first == null)
+                    first = member;
+                selected.add(member.getAddress());
+            }
+
+            // Read the observed stage root, which supplies the original pivot space and matrix.
+            var sourceSpace = Objects.requireNonNull(first).getDescriptor().getTransform().getTo();
+            var stageRoot = Objects.requireNonNull(members.get("lotus_ring.stage.product_root"));
+            var context = DescriptorRowAccess.INSTANCE.context(measurements);
+            var registry = Objects.requireNonNull(context.getRegistry());
+            var coordinates = providedFacetedArtistProfile(registry).getCoordinates();
+            var matrix = Objects.requireNonNull(stageRoot.getMatrixWorld()).getValue().getCoefficients();
+
+            /*
+             * Convert only the three translation coefficients from native length units to metres.
+             * Retain the original basis coefficients when constructing the scene-space rotation axes.
+             */
+            var coefficients = new ArrayList<Double>(matrix.size());
+            for (int i = 0; i < matrix.size(); i++) {
+                double value = matrix.get(i);
+                if (i < 12 && i % 4 == 3)
+                    value = NativeCoordinates.INSTANCE.readLength(value, coordinates).inMeters();
+                coefficients.add(value);
+            }
+            var stageToWorld = Affine3.rowMajor(stageRoot.getDescriptor().getSpace(), sourceSpace, coefficients);
+            var localPivot = new Point3(stageRoot.getDescriptor().getSpace(),
+                measurements.get(element(fields.getPivot(), 0L)).getValue(),
+                measurements.get(element(fields.getPivot(), 1L)).getValue(),
+                measurements.get(element(fields.getPivot(), 2L)).getValue());
+            var frame = Frames.INSTANCE.fromSourceAxes(stageToWorld.transform(localPivot),
+                new Vec3(matrix.get(2), matrix.get(6), matrix.get(10)),
+                new Vec3(matrix.get(0), matrix.get(4), matrix.get(8)));
+
+            // Move only the selected ring members under this pivot and preserve their saved world transforms.
+            var placement = new PlacementId("turntable-pivot");
+            var placements = new PlacementSetSpec(LargeSequence.of(new PlacementSetEntry(placement,
+                new PlacementSpec.At(ArtistValues.INSTANCE.literal(frame, Types.frame, registry, context)))));
+            var staging = new StagingSpec(new ModelInput.Port(stage), rotor,
+                new ModelSelection.Members(LargeSequence.inline(selected)), placements, placement,
+                StagingCopy.PrivateCopy, AssemblyTransforms.PreserveSavedWorld, AssemblyReuse.PrivateCopy);
+
+            /*
+             * Drive the action from the authored inclusive frame range. The last selected frame must contain
+             * the final rotation key, while the declared duration defines the complete action interval.
+             */
+            var range = new FrameRangeSpec(ArtistValues.INSTANCE.frameNumber(measurements.get(fields.getFrameStart())),
+                ArtistValues.INSTANCE.frameNumber(measurements.get(fields.getFrameEnd())), FrameEndRule.Inclusive,
+                ArtistValues.INSTANCE.frameRate(measurements.get(fields.getFps()), ArtistValues.INSTANCE.literal(1L)));
+            var domain = new TimeDomainId("lotus-ring-turntable");
+            var clock =
+                new FrameMapping(domain, range.getRate().getValue(), new TimePoint(domain, TimeSpan.seconds(0L)));
+            var begin = clock.timeAt(range.getFirst().getValue());
+            var bound = artwork.getMotion().inAction(
+                new MotionActionBinding(action, clock, new TimeRange(begin, begin.plus(range.getDuration()))));
+
+            // Use a linear Euler track with the authored axis and final angle.
+            var keys = LargeSequence.of(rotationKey(begin.getOffset(), 0.0, registry, context),
+                rotationKey(clock.timeAt(range.getLast().getValue()).getOffset(),
+                    2.0 * Math.PI * measurements.get(fields.getTurns()).getValue().getValue(), registry, context));
+            var axis = Axis.valueOf(measurements.get(fields.getAxis()).getValue());
+            var track = new KeyTrackSpec<>(new MotionTarget(rotor, new TransformChannel.EulerAngle(axis)), keys, domain,
+                new InterpolationRule.Channel(KeyInterpolation.Linear), ActionExtrapolation.Hold);
+
+            // The action must finish before the collection can publish the animated ring.
+            return scope.<StagedArtwork>call((artist, continuation) -> artist.getScenes().stage(staging, continuation))
+                .thenCompose(product
+                    -> scope.applyMotion(bound, bound.track(track), product)
+                        .thenCompose(ignored -> scope.group(root, product))
+                        .thenAccept(collection -> {
+                            artwork.output(animated, product);
+                            artwork.output(component, collection);
+                        }));
+        });
+    }
+
+    /**
+     * Binds a rotation in radians to an exact time offset in the turntable clock domain.
+     * Both values use registered types so the key stays compatible with the native track.
+     */
+    private static MotionKeySpec<Angle> rotationKey(
+        TimeSpan time, double radians, CreativeRegistry registry, ValueCodecContext context) {
+        return new MotionKeySpec<>(ArtistValues.INSTANCE.literal(time, Types.timeSpan, registry, context),
+            ArtistValues.INSTANCE.literal(Angle.radians(radians), Types.angle, registry, context));
+    }
+
+    /**
+     * Declines inverse capture because the native action cannot recover the original measured member selection and
+     * recipe controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+}

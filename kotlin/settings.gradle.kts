@@ -9,7 +9,6 @@ pluginManagement {
             content {
                 includeGroup("aurora.sarga.language")
                 includeGroup("aurora.dreamiverse.sarga")
-                includeGroup("aurora.dreamiverse.sarga.docs")
             }
         }
     }
@@ -28,7 +27,3 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "lotus-diamond-ring"
-
-include(":lotus-ring", ":art-a01-lotus-ring-design", ":lotus-ring-production")
-project(":art-a01-lotus-ring-design").projectDir = file("storyboards/art-a01-lotus-ring-design")
-project(":lotus-ring-production").projectDir = file("storyboards/lotus-ring-production")

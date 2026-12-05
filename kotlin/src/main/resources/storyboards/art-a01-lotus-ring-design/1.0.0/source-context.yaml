@@ -1,0 +1,319 @@
+schema_version: 1
+storyboard:
+  id: art-a01-lotus-ring-design
+  name: ART A01 Lotus Ring Design
+  version: 1.0.0
+  project_type: product_visualization
+  tags:
+  - production
+  - latest
+format:
+  frame_rate: 24
+  resolution:
+    width: 1920
+    height: 1080
+    pixel_aspect: 1.0
+  display_aspect: '16:9'
+  color_management_profile: design_reference
+defaults:
+  pipeline:
+    id: lotus-ring-product-visualization
+    version: 1.0.0
+  stage_measurements:
+    ring_band: production
+    cup_petal: production
+    shoulder_petal: production
+    center_diamond: production
+    lotus_cup: production
+    assembly: production
+    materials: production
+    world: production
+    presentation: production
+    studio_lighting: production
+    product_camera: production
+    product_rendering: production
+    product_scene: production
+references: []
+sequences:
+- id: design_reference
+  name: ART A01 design reference
+  defaults: {}
+  continuity: {}
+  shots:
+  - id: definitive_assembly
+    name: Definitive dimensioned assembly
+    kind: detail_still
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Definitive dimensioned assembly
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00001-ART_A01_definitive_dimensioned_assembly.png
+    references: []
+    panels:
+    - id: art_a01_01_definitive_assembly
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_01_definitive_assembly.png
+        sha256: dd965466980f22a28ef8c322091338b94ed016c9c95d05c322f4e5969671b239
+        mime_type: image/png
+      caption: Definitive dimensioned assembly
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: 'Master geometry: six-petal 360-degree lotus cup, one shoulder petal
+      per side, softened oval comfort-fit shank, resolved dimensional baseline.'
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  - id: front_orthographic
+    name: Front orthographic
+    kind: orthographic
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Front orthographic
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00002-ART_A01_front_orthographic.png
+    references: []
+    panels:
+    - id: art_a01_02_front_orthographic
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_02_front_orthographic.png
+        sha256: d9857c1eb13311334f0221d9d3470719c36af3347d526ad25804cff8c1eda2e8
+        mime_type: image/png
+      caption: Front orthographic
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: Front orthographic camera reprojection of the definitive assembly
+      geometry.
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  - id: right_side_orthographic
+    name: Right-side orthographic
+    kind: orthographic
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Right-side orthographic
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00003-ART_A01_right_side_orthographic.png
+    references: []
+    panels:
+    - id: art_a01_03_right_side_orthographic
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_03_right_side_orthographic.png
+        sha256: 7e441c1846c0896eb8f79f08aee82ea80bb8ef7c06d679c2285eebaf91b04756
+        mime_type: image/png
+      caption: Right-side orthographic
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: Strict 90-degree right-side orthographic elevation. All six cup petals
+      and the single visible downward shoulder petal originate independently from
+      the common cup-bottom circumference; the shoulder uses the same sculpted lotus-petal
+      construction as the cup petals.
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  - id: top_orthographic
+    name: Top orthographic
+    kind: orthographic
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Top orthographic
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00004-ART_A01_top_orthographic.png
+    references: []
+    panels:
+    - id: art_a01_04_top_orthographic
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_04_top_orthographic.png
+        sha256: 3dc19b43d884d2448ff5b6e4d7c1d97794a3bb79672ef118f97a2253d81c9bb5
+        mime_type: image/png
+      caption: Top orthographic
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: Strict overhead orthographic projection. Six equal cup petals originate
+      independently at 60-degree positions on the common cup-bottom circumference;
+      two mirrored shoulder petals use the same sculpted lotus construction.
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  - id: light_path_section
+    name: Light-path section A-A
+    kind: detail_still
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Light-path section A-A
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00005-ART_A01_light_path_section.png
+    references: []
+    panels:
+    - id: art_a01_05_light_path_section
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_05_light_path_section.png
+        sha256: aa880cb2f7f7eac63257d7ce2cd8e24ed8b9d67be99e0c33efe3669269a704c1
+        mime_type: image/png
+      caption: Light-path section A-A
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: Longitudinal Section A-A through the stone, seat, lotus cup, open
+      gallery, shoulders, and comfort-fit shank, including section hatching, culet
+      and metal clearances, and optical light paths.
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  - id: lotus_shoulder_detail
+    name: Lotus shoulder construction detail
+    kind: detail_still
+    timing:
+      duration_frames: 72
+    direction:
+      intent: Lotus shoulder construction detail
+      source_storyboard: ART_A01_lotus_ring_design
+      source_board: board-00006-ART_A01_lotus_shoulder_detail.png
+    references: []
+    panels:
+    - id: art_a01_06_lotus_shoulder_detail
+      kind: key
+      frame: 1
+      media:
+        path: media/art_a01_06_lotus_shoulder_detail.png
+        sha256: f6294f1c56a8063bce9ecb01250338e78023e35f10b384fe4c2845fe5c618ab7
+        mime_type: image/png
+      caption: Lotus shoulder construction detail
+      direction: Preserve the source sketch exactly.
+    continuity: {}
+    description: Enlarged bilateral construction detail showing the shared cup-bottom
+      root circumference, six independent cup-petal roots, matching sculpted shoulder
+      petals, shoulder sections, spread, and R1.5 shoulder-to-shank blends.
+    production:
+      pipeline:
+        id: lotus-ring-product-visualization
+        version: 1.0.0
+      stage_measurements:
+        ring_band: production
+        cup_petal: production
+        shoulder_petal: production
+        center_diamond: production
+        lotus_cup: production
+        assembly: production
+        materials: production
+        world: production
+        presentation: production
+        studio_lighting: production
+        product_camera: production
+        product_rendering: production
+        product_scene: production
+      expected_deliverables:
+      - id: ring_geometry
+        kind: blender_project
+        required: true
+  description: Exact six-board Wonder Unit Storyboarder design package used as the
+    geometry and proportion authority.

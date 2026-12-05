@@ -1,0 +1,45 @@
+package artwork.lotus.production;
+
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaApplication;
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaDiscovery;
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaProgram;
+
+import java.util.List;
+
+/**
+ * Dispatches the authored ring, studio, and production actions through the managed Sarga launcher. It
+ * translates application selectors into declared operation IDs.
+ */
+@SargaApplication(id = "lotus-diamond-ring")
+public final class LotusDiamondRingApplication implements SargaProgram {
+    private static final List<String> COMPONENT_IDS =
+        List.of("band", "cup-petal", "shoulder-petal", "center-diamond", "cup");
+
+    /**
+     * Chooses a requested production action and forwards its remaining arguments to the managed operation,
+     * preserving the application’s default selection.
+     */
+    @Override
+    public int run(List<String> arguments, SargaDiscovery discovery) {
+        if (arguments.isEmpty() || arguments.equals(List.of("ring"))) {
+            return discovery.runPipeline(":lotus-m1-ring");
+        }
+        if (arguments.size() != 2 || !arguments.getFirst().equals("component")) {
+            throw new IllegalArgumentException(
+                "Expected 'ring' or 'component <" + String.join("|", COMPONENT_IDS) + ">'.");
+        }
+        return buildComponent(arguments.get(1), discovery);
+    }
+
+    /**
+     * Resolves the requested authored class to its exact component operation and forwards execution through
+     * the project runtime.
+     */
+    static int buildComponent(String id, SargaDiscovery discovery) {
+        if (!COMPONENT_IDS.contains(id)) {
+            throw new IllegalArgumentException(
+                "Unknown Lotus component '" + id + "'. Choose " + String.join(", ", COMPONENT_IDS) + ".");
+        }
+        return discovery.runOperation(":" + id).getExitCode();
+    }
+}

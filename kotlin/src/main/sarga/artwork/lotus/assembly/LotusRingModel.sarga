@@ -1,0 +1,549 @@
+package artwork.lotus.assembly
+
+import artwork.lotus.LotusLibrary
+import artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.contracts.core.artifact.model.Sha256
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceRootId
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceConfiguration
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDefinition
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocument
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
+import aurora.dreamiverse.sarga.kernel.contracts.identity.model.ProductInfoResult
+import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService
+import aurora.dreamiverse.sarga.libraries.components.component.model.BoundComponentRef
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentContractRef
+import aurora.dreamiverse.sarga.libraries.components.component.operation.PreparedComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.configure
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.configureComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.authoring.defineComponent
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationReadSnapshot
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationSnapshotOrigin
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.SchemaConfiguredRef
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ComponentReference
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.libraries.components.port.authoring.SchemaInputs
+import aurora.dreamiverse.sarga.libraries.components.port.model.OutputSelection
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentCatalogContext
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchemas
+import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentCatalog
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
+import java.io.InputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.HexFormat
+
+/**
+ * Binds a selected workspace step to its component owner, measurement record, and predecessor ports.
+ */
+private data class Part(
+    val name: String,
+    val id: String,
+    val measurement: String,
+    val inputs: Map<String, String> = emptyMap(),
+    val owner: ComponentOwner.ProjectLocal = ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+)
+
+// This order is the authored dependency order used by all ring and studio workspace variants.
+private val ringParts =
+    listOf(
+        Part("band", "lotus-ring-band", "ring-band/shank-geometry/ring-band-measurements"),
+        Part("cup-petal", "lotus-cup-petal", "cup-petal/petal-geometry/cup-petal-measurements"),
+        Part("shoulder-petal", "lotus-shoulder-petal", "shoulder-petal/petal-geometry/shoulder-petal-measurements"),
+        Part("center-diamond", "lotus-center-diamond", "center-diamond/faceted-stone/diamond-cut-measurements"),
+        Part(
+            "cup",
+            "lotus-ring-cup",
+            "lotus-cup/cup-construction/lotus-cup-measurements",
+            mapOf("cup_petal" to "cup-petal"),
+        ),
+        Part(
+            "assembly",
+            "lotus-ring-assembly",
+            "ring-assembly/component-placement/ring-assembly-placement",
+            mapOf(
+                "band" to "band",
+                "cup" to "cup",
+                "shoulder_petal" to "shoulder-petal",
+                "diamond" to "center-diamond",
+            ),
+        ),
+        Part(
+            "materials",
+            "lotus-ring-materials",
+            "ring-materials/gold-and-diamond/ring-material-settings",
+            mapOf("assembly" to "assembly"),
+        ),
+        Part(
+            "velvet-pedestal",
+            "lotus-ring-velvet-pedestal",
+            "velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings",
+            mapOf("product" to "materials"),
+        ),
+        Part(
+            "presentation",
+            "lotus-ring-presentation-effects",
+            "jewelry-presentation/floor-and-accent/presentation-settings",
+        ),
+        Part("product-lighting", "lotus-ring-lighting", "studio-lighting/product-studio/product-studio-lights"),
+        Part("studio-world", "lotus-ring-world", "studio-world/background-and-reflections/studio-world-settings"),
+        Part("product-camera", "lotus-ring-camera", "product-camera/hero-framing/hero-camera-settings"),
+        Part(
+            "photoshoot-lighting",
+            "lotus-ring-lighting",
+            "studio-lighting/photoshoot-studio/photoshoot-studio-lights",
+            owner = ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0"),
+        ),
+        Part(
+            "photoshoot-cameras",
+            "lotus-ring-photoshoot-cameras",
+            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings",
+        ),
+        Part(
+            "turntable-motion",
+            "lotus-ring-turntable-animation",
+            "turntable-animation/rotation-and-timing/turntable-motion-settings",
+            mapOf("stage" to "velvet-pedestal"),
+            ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
+        ),
+        Part(
+            "turntable-cameras",
+            "lotus-ring-turntable-cameras",
+            "turntable-cameras/animated-framing/turntable-camera-settings",
+            owner = ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
+        ),
+    )
+
+/**
+ * Returns the exact measured components required by this workspace selection in dependency order.
+ *
+ * The selected roots determine a dependency closure. The original part inventory is filtered in place, keeping
+ * registration and native execution order stable regardless of the order in which the closure is visited.
+ */
+private fun selectedRingParts(selection: String): List<Part> {
+    val byName = ringParts.associateBy(Part::name)
+    val required = mutableSetOf<String>()
+
+    /**
+     * Collects the selected part and its prerequisites. Final execution order comes from the authored part
+     * inventory.
+     */
+    fun include(name: String) {
+        if (required.add(name)) {
+            byName
+                .getValue(name)
+                .inputs.values
+                .forEach(::include)
+        }
+    }
+    when (selection) {
+        "ring" -> {
+            include("assembly")
+        }
+
+        "product-studio" -> {
+            listOf(
+                "materials",
+                "presentation",
+                "product-lighting",
+                "studio-world",
+                "product-camera",
+            ).forEach(::include)
+        }
+
+        "photoshoot" -> {
+            listOf(
+                "velvet-pedestal",
+                "presentation",
+                "photoshoot-lighting",
+                "studio-world",
+                "photoshoot-cameras",
+            ).forEach(::include)
+        }
+
+        "slow-turntable" -> {
+            listOf(
+                "turntable-motion",
+                "presentation",
+                "photoshoot-lighting",
+                "studio-world",
+                "turntable-cameras",
+            ).forEach(::include)
+        }
+
+        else -> {
+            include(selection)
+        }
+    }
+    return ringParts.filter { it.name in required }
+}
+
+/**
+ * Selects the declared publication root for the requested workspace variant.
+ */
+private fun publishedOutputRoot(selection: String): BlenderPlanOutput? =
+    when (selection) {
+        "ring", "assembly" -> BlenderPlanOutput("assembly", "component")
+        "cup" -> BlenderPlanOutput("cup", "component")
+        else -> null
+    }
+
+/**
+ * Builds the configured Lotus Diamond Ring workspace from the project's measurement sets.
+ *
+ * Files are pinned under the declared resource root before components consume them. Each later member binds
+ * the exact configured predecessor and publication is controlled by the selected workspace variant.
+ */
+open class LotusRingModel(
+    private val selection: String = "ring",
+    private val additionalAuthors: Set<Class<out aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension>> =
+        emptySet(),
+) : CreativeModelProvider {
+    /**
+     * Captures this model under the supplied invocation and keeps its resources bound to that owner.
+     *
+     * The builder receives a live invocation, so selected files and native references are captured before
+     * their owner closes. A failure propagates from source admission rather than leaving a partially
+     * configured model.
+     */
+    override fun buildModel(context: CreativeContext): CreativeModel {
+        val modelId = if (selection == "ring") "lotus-complete-ring" else "lotus-$selection"
+        val version = (ProductInfoService().read() as ProductInfoResult.Success).product.version.value
+
+        // Include exact owners provided by the installed inventory alongside the named product capabilities.
+        val registeredOwners =
+            context.registry.registrations
+                .asSequence()
+                .filter { it.extensionClass == null }
+                .mapNotNull { it.identity }
+                .filter { it.ownerVersion == version }
+                .associate { it.ownerId to it.ownerVersion }
+
+        // Resolve the installed capability and authored owner versions before preparing the component
+        // catalogue.
+        val modelLibraries =
+            listOf(
+                "core",
+                "creative-core",
+                "language",
+                "sarga.build",
+                "sarga.components",
+                "sarga.execution",
+                "sarga.acting",
+                "sarga.audio",
+                "sarga.blender",
+                "sarga.cinematics",
+                "sarga.rendering",
+                "sarga.storyboard",
+                "sarga.video",
+                "sarga.runtime.acting",
+                "sarga.runtime.audio",
+                "sarga.runtime.blender",
+                "sarga.runtime.cinematics",
+                "sarga.runtime.media",
+                "sarga.runtime.storyboard",
+                "sarga.runtime.video",
+                "sarga.pipelines",
+                "sarga.pipelines.acting",
+                "sarga.pipelines.audio",
+                "sarga.pipelines.blender",
+                "sarga.pipelines.cinematics",
+                "sarga.pipelines.rendering",
+                "sarga.pipelines.storyboard",
+                "sarga.pipelines.video",
+            ).associateWith { version }
+
+        // Capture the current registry and bindings so the catalogue can select each measured configuration by
+        // its exact owner.
+        val authority =
+            ComponentCatalogContext(
+                modelLibraries + registeredOwners,
+                setOf(LotusLibrary::class.java, LotusPhotoshootLighting::class.java) + additionalAuthors,
+                context.capacity,
+            )
+        return ComponentCatalog.prepare(context.registry, authority, context).use { catalog ->
+            context.model(modelId) {
+                val directory = context.invocationRoot.resolve("src/main/resources").toRealPath()
+                resource("original-measurements", "src/main/resources", ResourceKind.DIRECTORY)
+
+                // Keep the typed schema and configured occurrence together for each predecessor port.
+                val completed = linkedMapOf<String, Pair<PreparedComponent<*, *, *, *>, SchemaConfiguredRef>>()
+                val members =
+                    selectedRingParts(selection).map { part ->
+                        val owner =
+                            catalog.authoredSchemas.single {
+                                it.id == part.id && it.owner == part.owner
+                            }
+                        val schema = catalog.authoredSchema(owner)
+                        val definition = defineComponent("${part.name}-definition", schema)
+                        val instance = instantiate("${part.name}-instance", definition.definition)
+                        val inputLocation = "measurement-sets/${part.measurement}.json"
+                        val file = directory.resolve(inputLocation).toRealPath()
+                        require(file.startsWith(directory))
+                        resource("${part.name}-measurement", "src/main/resources/$inputLocation", ResourceKind.FILE)
+
+                        // Read only the checked relative measurement and pin its bytes before configuring the
+                        // occurrence.
+                        val bytes = Files.readAllBytes(file)
+
+                        // Pin the JSON source before loading any values so later reads can be tied to the same bytes.
+                        val checksum = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+                        val source =
+                            /**
+                             * Adapts the captured measurement bytes to the model configuration reader.
+                             * The source pin and resource root remain attached when the schema borrows a stream.
+                             */
+                            object : ConfigurationReadSnapshot {
+                                override val origin =
+                                    ConfigurationSnapshotOrigin(
+                                        file,
+                                        ConfigurationFormat.JSON,
+                                        ContentPin(checksum),
+                                        bytes.size.toLong(),
+                                        ResourceRootId("main"),
+                                        directory,
+                                    )
+
+                                /**
+                                 * Requires the source measurement snapshot’s storage scope to be live before any borrowed read.
+                                 */
+                                override fun checkActive() = buffers.checkActive()
+
+                                /**
+                                 * Provides a fresh stream over the same captured bytes for one schema read.
+                                 * The callback owns no other project files and its stream closes when it returns.
+                                 */
+                                override fun <T> read(block: (InputStream) -> T): T = bytes.inputStream().use(block)
+                            }
+
+                        // Bind configured inputs to admitted predecessor occurrences, using the exact port keys for both ends.
+                        val target =
+                            schema.loadConfiguration(source, buffers).use { loaded ->
+                                configureComponent("${part.name}-settings", instance, schema, loaded) {
+                                    require(schema.inputs.map { it.key.id }.toSet() == part.inputs.keys)
+                                    for ((port, from) in part.inputs) {
+                                        val (producer, output) = completed.getValue(from)
+                                        val destination = schema.inputs.single { it.key.id == port }.key
+                                        val component = producer.outputs.single { it.key.id == "component" }.key
+                                        val reference =
+                                            BoundComponentRef(
+                                                ComponentReference.from(output.instance),
+                                                ComponentContractRef.SchemaBacked(output.schemaRef),
+                                            )
+                                        val binding =
+                                            SchemaInputs.output(
+                                                reference,
+                                                component,
+                                                OutputSelection.Whole,
+                                                codecContext,
+                                            )
+                                        input(destination, LargeSequence.of(binding))
+                                    }
+                                }
+                            }
+                        completed[part.name] = schema to target
+                        BlenderWorkspaceDocumentMember(
+                            part.name,
+                            target,
+                            BlenderWorkspaceSources.capture(source, buffers),
+                            LargeSequence.inline(part.inputs.values.distinct()),
+                        )
+                    }
+
+                // The installed workspace marker is the root that owns the selected component contributions.
+                val markerSchema =
+                    catalog.authoredSchema(
+                        catalog.authoredSchemas.single {
+                            it.id == BlenderWorkspaceMarker.ID &&
+                                it.owner == ComponentOwner.Installed("sarga.blender", version)
+                        },
+                    )
+                val profile = context.registry.providedFacetedArtistProfile()
+                val selected =
+                    requireNotNull(
+                        ComponentSchemas.registered(context.registry, BlenderWorkspaceDocumentTypes.definition.id),
+                    )
+
+                @Suppress("UNCHECKED_CAST")
+                val workspaceSchema = selected as aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentSchema<BlenderWorkspaceDefinition, BlenderWorkspaceConfiguration>
+
+                val id = "ring-workspace"
+                val markerDefinition = defineComponent("$id-owner-definition", markerSchema)
+                val markerInstance = instantiate("$id-owner", markerDefinition.definition)
+                val marker =
+                    configureComponent(
+                        "$id-owner-settings",
+                        markerInstance,
+                        markerSchema,
+                        dependsOn =
+                            LargeSequence.inline(
+                                members.sortedBy { it.target.instance.id.value }.map {
+                                    BoundComponentRef(
+                                        ComponentReference.from(it.target.instance),
+                                        ComponentContractRef.SchemaBacked(it.target.schemaRef),
+                                    )
+                                },
+                            ),
+                    )
+
+                // Only studio variants attach render settings. The base ring and component variants publish geometry.
+                val scene =
+                    when (selection) {
+                        "product-studio" -> {
+                            resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE)
+                            lotusProductStudioScene(
+                                context.registry,
+                                context.invocationRoot.resolve(LOTUS_PRODUCT_RENDER_SETTINGS),
+                            )
+                        }
+
+                        "photoshoot" -> {
+                            resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE)
+                            lotusPhotoshootScene(
+                                context.registry,
+                                context.invocationRoot.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
+                                context.invocationRoot.resolve(LOTUS_PEDESTAL_SETTINGS),
+                            )
+                        }
+
+                        "slow-turntable" -> {
+                            resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE)
+                            lotusTurntableScene(context.registry, context.invocationRoot)
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+
+                // Combine the configured marker, members, and optional studio scene into one workspace declaration.
+                val workspace =
+                    BlenderWorkspaceDocument(
+                        id,
+                        marker,
+                        profile.target,
+                        Sha256(profile.profilePin.value),
+                        profile.coordinates,
+                        LargeSequence.inline(members),
+                        LargeSequence.empty(),
+                        sceneRoot = publishedOutputRoot(selection),
+                        scene = scene,
+                    )
+                val plan =
+                    define(
+                        "$id-definition",
+                        BlenderWorkspaceDocumentTypes.definition,
+                    ) { BlenderWorkspaceDefinition(workspace) }
+                val instance = instantiate(id, plan)
+                configure("$id-settings", instance, workspaceSchema) {}
+            }
+        }
+    }
+}
+
+/**
+ * Selects the ring band and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusBandModel : LotusRingModel("band")
+
+/**
+ * Selects the cup petal and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusCupPetalModel : LotusRingModel("cup-petal")
+
+/**
+ * Selects the shoulder petal and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusShoulderPetalModel : LotusRingModel("shoulder-petal")
+
+/**
+ * Selects the center diamond and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusDiamondModel : LotusRingModel("center-diamond")
+
+/**
+ * Selects the lotus cup and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusCupModel : LotusRingModel("cup")
+
+/**
+ * Selects the product studio and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusProductStudioModel : LotusRingModel("product-studio")
+
+/**
+ * Selects the photoshoot and its declared predecessors in the shared Lotus workspace model.
+ */
+class LotusPhotoshootModel : LotusRingModel("photoshoot")
+
+/**
+ * The same measured parts and artist callbacks are available directly to the compile planner.
+ *
+ * The plan uses the same ordered component inventory and publication root as the configured workspace.
+ * Resource paths name original measurements so the compiled plan can bind their exact revisions.
+ */
+open class LotusPlanEntry(
+    private val selection: String = "assembly",
+) : CompiledPlanEntry {
+    /**
+     * Creates the ordered native plan from the declared measurements and selected component owners.
+     *
+     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
+     * to the project so the emitted plan can retain the original sources.
+     */
+    override fun plan(context: PlanEntryContext) =
+        context.blenderWorkspacePlan(
+            "ring-workspace",
+            if (selection == "ring") "lotus-complete-ring" else "lotus-$selection",
+            listOf(LotusLibrary(), LotusPhotoshootLighting()),
+            selectedRingParts(selection).map { part ->
+                BlenderPlanMember(
+                    part.name,
+                    part.id,
+                    part.owner,
+                    "src/main/resources/measurement-sets/${part.measurement}.json",
+                    part.inputs.mapValues { (_, producer) -> BlenderPlanOutput(producer, "component") },
+                )
+            },
+            sceneRoot = publishedOutputRoot(selection),
+        ) { it.providedFacetedArtistProfile() }
+}
+
+/**
+ * Selects the ring band in the shared workspace plan without changing its measured inputs.
+ */
+class LotusBandPlan : LotusPlanEntry("band")
+
+/**
+ * Selects the cup petal in the shared workspace plan without changing its measured inputs.
+ */
+class LotusCupPetalPlan : LotusPlanEntry("cup-petal")
+
+/**
+ * Selects the shoulder petal in the shared workspace plan without changing its measured inputs.
+ */
+class LotusShoulderPetalPlan : LotusPlanEntry("shoulder-petal")
+
+/**
+ * Selects the center diamond in the shared workspace plan without changing its measured inputs.
+ */
+class LotusDiamondPlan : LotusPlanEntry("center-diamond")
+
+/**
+ * Selects the lotus cup in the shared workspace plan without changing its measured inputs.
+ */
+class LotusCupPlan : LotusPlanEntry("cup")

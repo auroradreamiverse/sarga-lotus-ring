@@ -1,0 +1,27 @@
+package artwork.lotus.effects.presentation;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+
+import java.util.List;
+
+/**
+ * Declares the measured radius and exactly three location coordinates of one bokeh accent.
+ * Both measurements use the same millimetre decoder as the surrounding studio scene.
+ */
+public final class BokehSphere extends ConfigurationSchema {
+    public final SchemaField<LargeSequence<Length>> location =
+        measured("location_xyz_mm", new ListType<>(JewelryPresentationSchema.MILLIMETRES, 3L, 3L));
+    public final SchemaField<Length> radius = measured("radius_mm", JewelryPresentationSchema.MILLIMETRES);
+
+    /**
+     * Declares a field inside the current sphere row with the original measurement and capture defaults.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

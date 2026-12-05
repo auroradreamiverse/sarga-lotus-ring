@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored cup model and its measured predecessors.
+ */
+public final class LotusCupModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the cup selector.
+     */
+    public LotusCupModel() {
+        super("cup");
+    }
+}

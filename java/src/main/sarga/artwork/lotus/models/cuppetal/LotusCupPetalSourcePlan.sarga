@@ -1,0 +1,19 @@
+package artwork.lotus.models.cuppetal;
+
+import artwork.lotus.assembly.LotusPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+
+/**
+ * Exposes a source plan for the cup-petal workspace and its original measured dependencies.
+ * The result retains the same Blender artifact slot and part selection as the registered plan.
+ */
+@SourcePlan(id = "cup-petal", outputs = {"blend"},
+    inputs = {"src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"})
+public final class LotusCupPetalSourcePlan extends LotusPlanEntry {
+    /**
+     * Selects the exact measured component closure for this source plan.
+     */
+    public LotusCupPetalSourcePlan() {
+        super("cup-petal");
+    }
+}

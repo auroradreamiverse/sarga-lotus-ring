@@ -1,0 +1,23 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+
+/**
+ * Exposes a source plan for the assembly workspace and its original measured dependencies.
+ * The result retains the same Blender artifact slot and part selection as the registered plan.
+ */
+@SourcePlan(id = "lotus-ring-assembly-direct", outputs = {"blend"},
+    inputs = {"src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
+        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
+        "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json",
+        "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json",
+        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json",
+        "src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json"})
+public final class LotusRingSourcePlan extends LotusPlanEntry {
+    /**
+     * Selects the exact measured component closure for this source plan.
+     */
+    public LotusRingSourcePlan() {
+        super("assembly");
+    }
+}

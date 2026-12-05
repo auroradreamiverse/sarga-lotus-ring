@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored photoshoot model and its measured predecessors.
+ */
+public final class LotusPhotoshootModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the photoshoot selector.
+     */
+    public LotusPhotoshootModel() {
+        super("photoshoot");
+    }
+}

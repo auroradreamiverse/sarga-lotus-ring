@@ -1,0 +1,21 @@
+package artwork.lotus.models.shoulderpetal;
+
+import artwork.lotus.geometry.PetalSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Selects the shoulder petal branch of the shared measured surface schema.
+ * The component ID and variant are fixed so an unrelated measurement file cannot select a different prototype.
+ */
+public final class ShoulderPetalSchema extends PetalSchema {
+    /**
+     * Adds the fixed producer and variant discriminators before any petal recipe settings are resolved.
+     */
+    public ShoulderPetalSchema() {
+        required("component.id", new EnumType(Set.of(ShoulderPetal.ID)), null, false, false, List.of());
+        required("values.selected_variant", new EnumType(Set.of("shoulder_petal")), null, false, false, List.of());
+    }
+}

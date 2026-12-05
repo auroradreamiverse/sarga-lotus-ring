@@ -1,0 +1,14 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the center-diamond result in the common Lotus Workspace plan.
+ * Its measured predecessors come from the same inventory as the project model.
+ */
+public final class LotusDiamondPlan extends LotusPlanEntry {
+    /**
+     * * Binds the declared center-diamond selector with its exact resource inputs.
+     */
+    public LotusDiamondPlan() {
+        super("center-diamond");
+    }
+}

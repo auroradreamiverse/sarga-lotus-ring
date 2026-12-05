@@ -1,0 +1,310 @@
+package artwork.lotus.cameras.turntable
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCamera
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkOutputKey
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameEndRule
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameRangeSpec
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.HandleSpec
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.NativeKeyInterpolation
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.OrientationRule
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.PathMotionSpec
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.BlenderAssetTypes
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole
+import aurora.dreamiverse.sarga.libraries.components.blender.model.FrameMapping
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.port.model.CardinalityMax
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortCategory
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortContract
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.FoundationParameterContracts
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Extrapolation
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Interpolation
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.ScalarStationSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SpecList
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.StationFieldSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.CurveSamples
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PathSpec
+
+/**
+ * Four authored shots, each with its own camera, live tracking constraint and location action.
+ *
+ * Each shot publishes a camera port and a corresponding motion port. The movie scene uses those exact ports to
+ * bind its sorted camera cuts and actions.
+ */
+class TurntableCameras : ArtistBlenderComponent<TurntableCamerasSchema>(TurntableCamerasSchema::class) {
+    private val root = componentRoot("AURORA_TURNTABLE_CAMERAS")
+    private val component = collectionOutput("component", root)
+    private val shots =
+        listOf(
+            shot("wide_velvet_establishing", "Wide Velvet Establishing"),
+            shot("medium_ring_orbit", "Medium Ring Orbit"),
+            shot("diamond_macro", "Diamond Macro Rotation"),
+            shot("low_block_finale", "Low Block-Edge Finale"),
+        ).associateBy(Shot::id)
+
+    /**
+     * Builds the ordered camera shots and their motion actions for the authored frame ranges.
+     *
+     * Each shot publishes a camera port and a corresponding motion port. The movie scene uses those exact
+     * ports to bind its sorted camera cuts and actions.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Use the movie’s clock and the exact source row order for the camera actions.
+            val clock = FrameMapping(DOMAIN, RATE, TimePoint(DOMAIN, TimeSpan.seconds(0)))
+            val specifications = schema.cameraSettings(measurements)
+            val configured = schema.orderedShots(measurements)
+            val objects =
+                configured.flatMapIndexed { index, row ->
+                    val shot = shots.getValue(row.id)
+                    val spec = specifications[index.toLong()]
+
+                    // Realize the optical body with the separately declared native data, tracking target, and
+                    // focus object.
+                    val camera =
+                        realizeCamera(
+                            cameras.camera(spec),
+                            shot.body,
+                            CameraMemberRoles(
+                                RoleSelection.One(shot.data),
+                                RoleSelection.One(shot.target),
+                                RoleSelection.One(shot.focus),
+                            ),
+                        )
+
+                    // Each measured interval includes its last frame. Preserve the start and end locations
+                    // even if another shot overlaps.
+                    val frames =
+                        FrameRangeSpec(
+                            ArtistValues.frameNumber(row.start),
+                            ArtistValues.frameNumber(row.end),
+                            FrameEndRule.Inclusive,
+                            ArtistValues.frameRate(ArtistValues.literal(24L), ArtistValues.literal(1L)),
+                        )
+                    val first = row.startLocation
+                    val last = row.endLocation
+                    val x =
+                        ArtistValues.direction(
+                            ArtistValues.scalar(1.0),
+                            ArtistValues.scalar(0.0),
+                            ArtistValues.scalar(0.0),
+                        )
+                    val y =
+                        ArtistValues.direction(
+                            ArtistValues.scalar(0.0),
+                            ArtistValues.scalar(1.0),
+                            ArtistValues.scalar(0.0),
+                        )
+                    val z =
+                        ArtistValues.direction(
+                            ArtistValues.scalar(0.0),
+                            ArtistValues.scalar(0.0),
+                            ArtistValues.scalar(1.0),
+                        )
+
+                    // The camera translates along the measured line in the original basis while its live
+                    // constraint continues to aim.
+                    val path =
+                        PathSpec.Line(
+                            first,
+                            last,
+                            ArtistValues.frame(first, x, z),
+                            CurveSamples.Count(ArtistValues.literal(2L)),
+                        )
+
+                    // Map normalized time along the full path with linear interpolation and clamp at both
+                    // ends.
+                    val stations =
+                        StationFieldSpec(
+                            SpecList.of(
+                                ScalarStationSpec(ArtistValues.scalar(0.0), ArtistValues.scalar(0.0)),
+                                ScalarStationSpec(ArtistValues.scalar(1.0), ArtistValues.scalar(1.0)),
+                            ),
+                            ArtistValues.literal(Interpolation.LinearV1),
+                            ArtistValues.literal(Extrapolation.Clamp),
+                        )
+
+                    // Bind the motion to this camera role and its named action before publishing the camera
+                    // port.
+                    val route =
+                        PathMotionSpec(
+                            shot.body,
+                            path,
+                            frames,
+                            stations,
+                            OrientationRule.Aim(requireNotNull(spec.aim)),
+                            y,
+                            ArtistValues.literal(NativeKeyInterpolation.Bezier),
+                            HandleSpec.Automatic,
+                        )
+                    val begin = clock.timeAt(frames.first.value)
+                    motion.applyPath(route, camera, shot.action, clock, TimeRange(begin, begin + frames.duration))
+                    output(shot.output, camera)
+                    listOf(camera) + camera.supportObjects.toList()
+                }
+
+            // Group the realized camera bodies and their support objects into the rig consumed by the movie
+            // scene.
+            output(component, assemblies.group(root, *objects.toTypedArray()))
+        }
+
+    /**
+     * Declines inverse capture of the turntable camera rig.
+     *
+     * The native action and camera state cannot reconstruct the complete measured shot rows, including the
+     * authored path and frame intervals.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Declares one named turntable camera and the native output roles used by its motion.
+     */
+    private fun shot(
+        id: String,
+        title: String,
+    ): Shot {
+        val name = "Turntable Camera — $title"
+        val body =
+            role(
+                "lotus_ring.turntable.camera.$id",
+                name,
+                roleProperties(
+                    property("aurora_view_id", NativeMetadataType.Text, constant(id)),
+                    property("aurora_view_title", NativeMetadataType.Text, constant(title)),
+                ),
+            )
+        val data = role("lotus_ring.turntable.camera.$id.data", name)
+        val target = role("lotus_ring.turntable.target.$id", "Turntable Target — $title")
+        val focus = role("lotus_ring.turntable.focus.$id", "Turntable Focus — $title")
+        val output =
+            cameraOutput(
+                id.replace('_', '-'),
+                body,
+                EntityRoleMember.Data(data, DataKind.CAMERA),
+                EntityRoleMember.Native(target, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+                EntityRoleMember.Native(focus, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+            )
+
+        // Expose the editable camera motion separately from the native camera and its support objects.
+        val action = role("lotus_ring.turntable.action.$id", "$name Motion")
+        val actionOutput =
+            ports.output(
+                "${id.replace('_', '-')}-motion",
+                PortContract(PortCategory.ASSET, FoundationParameterContracts.registered(BlenderAssetTypes.actions)),
+                0,
+                CardinalityMax.Finite(1),
+            )
+        roleMembers(actionOutput, EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export))
+        return Shot(id, body, data, target, focus, action, output)
+    }
+
+    /**
+     * Keeps the camera role, output port, and motion output associated with one turntable shot.
+     */
+    private data class Shot(
+        val id: String,
+        val body: EntityRole,
+        val data: EntityRole,
+        val target: EntityRole,
+        val focus: EntityRole,
+        val action: EntityRole,
+        val output: ArtworkOutputKey<BlenderObjectAsset, ArtworkCamera>,
+    )
+
+    companion object {
+        const val ID = "lotus-ring-turntable-cameras"
+        val RATE = FrameRate.of(24)
+        val DOMAIN = TimeDomainId("lotus-ring-turntable")
+    }
+}
+
+private const val cameraMeasurements =
+    "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json"
+
+/**
+ * Registers the measured turntable cameras under the selected component owner and profile.
+ */
+internal fun RegistryBuilder.registerLotusTurntableCameras(
+    owner: ComponentOwner.ProjectLocal = ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+) {
+    val profile = freeze().providedFacetedArtistProfile()
+    registerComponentAuthor(
+        ::TurntableCameras,
+        TurntableCamerasSchema::class,
+        owner,
+        TurntableCameras.ID,
+        1,
+        ComponentAuthorDefaults(profile.reference, PublicationPolicy.Contribution(MetadataPolicy.None)),
+    )
+}
+
+/**
+ * Registers the turntable cameras for the standalone camera plan.
+ */
+private class TurntableCameraLibrary : CreativeExtension {
+    /**
+     * Registers this contributor using the exact types and versions supplied to the project registry.
+     */
+    override fun register(registry: RegistryBuilder) = registry.registerLotusTurntableCameras()
+}
+
+/**
+ * Builds the measured camera rig as a standalone workspace plan.
+ */
+@SourcePlan("lotus-turntable-cameras", outputs = ["blend"], inputs = [cameraMeasurements])
+class TurntableCameraPlan : CompiledPlanEntry {
+    /**
+     * Creates the ordered native plan from the declared measurements and selected component owners.
+     *
+     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
+     * to the project so the emitted plan can retain the original sources.
+     */
+    override fun plan(context: PlanEntryContext) =
+        context.blenderWorkspacePlan(
+            "turntable-cameras",
+            "lotus-turntable-cameras",
+            listOf(TurntableCameraLibrary()),
+            listOf(
+                BlenderPlanMember(
+                    "cameras",
+                    TurntableCameras.ID,
+                    ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+                    cameraMeasurements,
+                ),
+            ),
+            sceneRoot = BlenderPlanOutput("cameras", "component"),
+        ) { it.providedFacetedArtistProfile() }
+}

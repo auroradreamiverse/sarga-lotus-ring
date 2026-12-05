@@ -1,0 +1,195 @@
+package artwork.lotus.materials.ring;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.MaterialSet;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.AssemblySpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyExistingMembers;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPublication;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyReuse;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.InstanceSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.OccurrenceId;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.OutputPortRef;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.ArtworkMaterial;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BlenderMaterialAsset;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.TextureGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeNameChoice;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementAtSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import java.util.LinkedHashMap;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Builds the measured gold and dispersive diamond materials and applies them to a private copy of the complete ring.
+ * The source ring remains independently reusable and the copy retains its saved world transforms and identifiable
+ * members.
+ */
+public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSchema> {
+    public static final String ID = "lotus-ring-materials";
+    public static final int SCHEMA_REVISION = 1;
+
+    private final EntityRole root = componentRoot("AURORA_RING_MATERIALS", originalIdentity(ID + ".collection"));
+    private final EntityRole goldRole =
+        role("lotus_ring.material.gold", "Polished 18K Gold", originalIdentity("lotus_ring.material.gold"));
+    private final EntityRole diamondRole =
+        role("lotus_ring.material.diamond", "Optical Diamond", originalIdentity("lotus_ring.material.diamond"));
+    private final EntityRole copiedRole =
+        role("assembly-copy", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Companion.getEmpty());
+
+    private final ArtworkInputKey<BlenderCollectionAsset, ArtworkCollection, TextureGroupInterface,
+        SurfaceGroupInterface> assembly = collectionInput("assembly");
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> copies = modelOutput("assembly-copy", copiedRole);
+    private final ArtworkOutputKey<BlenderMaterialAsset, MaterialSet> materials =
+        materialOutput("materials", LargeSequence.of(goldRole, diamondRole));
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+
+    /**
+     * Selects the measured material schema used to create the shader recipes and resolve their destinations.
+     */
+    public RingMaterials() {
+        super(RingMaterialsSchema.class);
+    }
+
+    /**
+     * Creates the two original materials, copies the earlier assembly, and assigns the materials by entity ID.
+     * Each native operation completes before the next, preserving the source occurrence and final publication order.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var measurements = artwork.getMeasurements();
+            var goldRecipe = artwork.getAppearance().polishedMetal(schema.gold(measurements));
+
+            return scope.createMaterial(goldRecipe, goldRole)
+                .whenComplete((unused, failure) -> goldRecipe.close())
+                .thenCompose(gold -> {
+                    var diamondRecipe = artwork.getAppearance().dispersiveGlass(schema.diamond(measurements));
+                    return scope
+                        .<ArtworkMaterial>call(
+                            (artist, continuation)
+                                -> artist.materialize(diamondRecipe, diamondRole, schema.diamondDisplay(measurements),
+                                    RoleProperties.Companion.getEmpty(), continuation))
+                        .whenComplete((unused, failure) -> diamondRecipe.close())
+                        .thenCompose(diamond -> {
+                            // Bind the exact admitted assembly occurrence and keep its existing world transforms.
+                            var source = new ModelInput.Occurrence(artwork.getAssemblies().source(
+                                assembly.getKey(), artwork.input(assembly).getSources().single().getOccurrenceIndex()));
+                            var origin = Point3.meters(new CoordinateSpaceId("world"), 0, 0, 0);
+                            var frame = new Frame(origin, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+                            var part = new InstanceSpec(
+                                new OccurrenceId(ArtistValues.INSTANCE.literal("ring-assembly")), source,
+                                measurements.settings(
+                                    PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, constant(frame))),
+                                copiedRole, ModelSelection.Declared.INSTANCE, null, new OutputPortRef(copies.getKey()),
+                                RoleProperties.Companion.getEmpty());
+                            var policy =
+                                new AssemblyPolicy(AssemblyReuse.PrivateCopy, AssemblyTransforms.PreserveSavedWorld,
+                                    AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.OwnedRoot);
+                            var work = artwork.getAssemblies().assemble(
+                                new AssemblySpec(LargeSequence.of(part), policy, LargeSequence.empty(), root));
+
+                            return scope
+                                .<ArtworkModel>call((artist, continuation) -> artist.realize(work, continuation))
+                                .thenCompose(model -> {
+                                    var collection = (ArtworkCollection) model;
+                                    var entities = new LinkedHashMap<String, ArtworkObject>();
+                                    for (var object : collection.getObjects()) {
+                                        for (var property : object.getDescriptor().getProperties().getProperties()) {
+                                            if (property.getName().equals("aurora_entity_id")
+                                                && property.getValue() instanceof NativeMetadataValue.Text text) {
+                                                entities.putIfAbsent(text.getValue(), object);
+                                                break;
+                                            }
+                                        }
+                                    }
+
+                                    // Look up each measured material destination on the private copy.
+                                    var selected = new java.util.ArrayList<ArtworkObject>();
+                                    for (var id : measurements.get(schema.goldEntities).getValue()) {
+                                        selected.add(Objects.requireNonNull(
+                                            entities.get(id), "Material target is missing: " + id));
+                                    }
+                                    var stone = measurements.get(schema.diamondEntity).getValue();
+                                    var diamondTarget = Objects.requireNonNull(
+                                        entities.get(stone), "Material target is missing: " + stone);
+                                    var assignments = CompletableFuture.<Void>completedFuture(null);
+                                    for (var object : selected) {
+                                        assignments = assignments.thenCompose(unused
+                                            -> scope
+                                                .<ArtworkObject>call(
+                                                    (artist, continuation)
+                                                        -> artist.getAppearance().assign(object, gold, continuation))
+                                                .thenAccept(assigned -> {}));
+                                    }
+
+                                    return assignments
+                                        .thenCompose(unused
+                                            -> scope.<ArtworkObject>call((artist, continuation)
+                                                                             -> artist.getAppearance().assign(
+                                                                                 diamondTarget, diamond, continuation)))
+                                        .thenAccept(unused -> {
+                                            artwork.output(materials, artwork.materials(gold, diamond));
+                                            artwork.output(component, collection);
+                                        });
+                                });
+                        });
+                });
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native shaders do not retain all measured assignment and optical controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Keeps the material producer and authored entity IDs stable independently of Blender's physical names.
+     */
+    private static RoleProperties originalIdentity(String entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("material")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("RingMaterialBuilder")));
+    }
+}

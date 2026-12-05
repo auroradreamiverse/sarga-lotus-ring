@@ -1,0 +1,91 @@
+package artwork.lotus.worlds.studio;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkWorld;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.OwnedCollectionRef;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderWorldAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Publishes the measured camera background and studio illumination as a typed world. Its collection is
+ * separate from the light rigs and geometry grouped by the studio scene.
+ */
+public final class StudioWorld extends ArtistBlenderComponent<StudioWorldSchema> {
+    public static final String ID = "lotus-ring-world";
+    public static final String VERSION = "1.0.0";
+    public static final int SCHEMA_REVISION = 1;
+
+    private final EntityRole root = componentRoot("AURORA_STUDIO_WORLD", originalIdentity(ID + ".collection"));
+    private final EntityRole studio =
+        role("lotus_ring.world.studio", "Lotus Ring Studio World", originalIdentity("lotus_ring.world.studio"));
+    private final ArtworkOutputKey<BlenderWorldAsset, ArtworkWorld> component = worldOutput("component", studio);
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> collection =
+        collectionOutput("collection", root);
+
+    /**
+     * Selects the measured world schema so camera and environment settings are bound from the same declared
+     * source.
+     */
+    public StudioWorld() {
+        super(StudioWorldSchema.class);
+    }
+
+    /**
+     * Realizes the measured world inside its current workspace and publishes the world and owning collection
+     * after native creation.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            return scope
+                .<OwnedCollectionRef>call(
+                    (artist, continuation) -> artist.getAssemblies().collection(root, null, null, continuation))
+                .thenCompose(nativeCollection -> {
+                    var recipe = artwork.getWorlds().environment(artwork.getMeasurements().settings(getSchema().world));
+                    return scope.realizeWorld(recipe, studio).thenCompose(world -> {
+                        artwork.output(component, world);
+                        return scope.<ArtworkCollection>call(
+                            (artist, continuation)
+                                -> artist.getAssemblies().finishCollection(nativeCollection, continuation));
+                    });
+                })
+                .thenAccept(result -> artwork.output(collection, result));
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native world does not retain every authored construction control.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Adds the original world producer and entity IDs to the native role before the workspace binds that role.
+     */
+    private static RoleProperties originalIdentity(String entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("world")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(entity)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("StudioWorldBuilder")));
+    }
+}

@@ -1,0 +1,22 @@
+package artwork.lotus;
+
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+import kotlin.Unit;
+
+/**
+ * Publishes the registered Lotus component library through a small library model.
+ * The library’s registered schemas define its capabilities, so this carrier adds no scene objects or resources.
+ */
+public final class LotusLibraryModel implements CreativeModelProvider {
+    /**
+     * Captures an empty library model under the active invocation.
+     * The owner retains the component registrations alongside this model.
+     */
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("lotus-library", ignored -> Unit.INSTANCE);
+    }
+}

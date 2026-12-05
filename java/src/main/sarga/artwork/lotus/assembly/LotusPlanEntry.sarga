@@ -1,0 +1,61 @@
+package artwork.lotus.assembly;
+
+import artwork.lotus.LotusLibrary;
+import artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting;
+import aurora.dreamiverse.sarga.contracts.core.plan.model.CompiledPlanEmission;
+import aurora.dreamiverse.sarga.contracts.core.plan.operation.PlanRequest;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember;
+import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspacePlanEntriesKt.blenderWorkspacePlan;
+
+/**
+ * Builds a typed Workspace plan for the selected Lotus component or complete ring.
+ * It resolves the same measured part inventory, owner revisions, and publication root as the project model.
+ */
+public class LotusPlanEntry implements CompiledPlanEntry {
+    private final String selection;
+
+    /**
+     * Selects the ring assembly when the compiled entry has no explicit part selector.
+     */
+    public LotusPlanEntry() {
+        this("assembly");
+    }
+
+    /**
+     * Restricts the compiled entry to one measured workspace selection and its predecessors.
+     */
+    protected LotusPlanEntry(String selection) {
+        this.selection = selection;
+    }
+
+    /**
+     * Pins each member to its original JSON measurements and the exact output named by its predecessor.
+     * Lowering uses the registered faceted artist profile instead of recreating Blender operations in the project.
+     */
+    @Override
+    public PlanRequest<?, ?, CompiledPlanEmission> plan(PlanEntryContext context) {
+        // Predecessors are already in the authoring order used by all Lotus workspace variants.
+        var members = new ArrayList<BlenderPlanMember>();
+        for (var part : LotusRingModel.selectedRingParts(selection)) {
+            var inputs = new LinkedHashMap<String, BlenderPlanOutput>();
+            part.inputs().forEach((port, producer) -> inputs.put(port, new BlenderPlanOutput(producer, "component")));
+            members.add(new BlenderPlanMember(part.name(), part.id(), part.owner(),
+                "src/main/resources/measurement-sets/" + part.measurement() + ".json", inputs,
+                ConfigurationFormat.JSON));
+        }
+        String namespace = selection.equals("ring") ? "lotus-complete-ring" : "lotus-" + selection;
+        return blenderWorkspacePlan(context, "ring-workspace", namespace,
+            List.of(new LotusLibrary(), new LotusPhotoshootLighting()), members,
+            LotusRingModel.publishedOutputRoot(selection), registry -> providedFacetedArtistProfile(registry));
+    }
+}

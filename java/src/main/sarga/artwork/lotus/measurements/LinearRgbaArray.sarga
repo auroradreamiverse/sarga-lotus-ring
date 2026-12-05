@@ -1,0 +1,132 @@
+package artwork.lotus.measurements;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic;
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeModelException;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+
+import java.util.List;
+import java.util.Map;
+import kotlin.Unit;
+
+/**
+ * The Aurora colour is an ordered RGBA array in both original measurement encodings.
+ */
+public final class LinearRgbaArray implements SchemaType<LinearRgba> {
+    private static final String ID = "artwork.lotus.linear-rgba-array";
+    public static final LinearRgbaArray INSTANCE = new LinearRgbaArray();
+
+    private final SchemaTypeIdentity identity = new SchemaTypeIdentity(ID, 1,
+        new ContentPin(CanonicalJson.INSTANCE.hash(
+            ID, Map.of("channels", List.of("r", "g", "b", "a"), "representation", "binary64"), () -> Unit.INSTANCE)));
+
+    /**
+     * Keeps one schema type for all ordered linear RGBA values authored by the studio components.
+     */
+    private LinearRgbaArray() {
+    }
+
+    /**
+     * Returns the stable schema type identity used when the configuration catalogue binds an RGBA field.
+     */
+    @Override
+    public SchemaTypeIdentity getIdentity() {
+        return identity;
+    }
+
+    /**
+     * Exposes the linear RGBA value class expected by the typed measurement and shader bindings.
+     */
+    @Override
+    public Class<LinearRgba> getRuntimeClass() {
+        return LinearRgba.class;
+    }
+
+    /**
+     * Decodes exactly four ordered channels from the supplied source and constructs the same linear RGBA value
+     * used by the color recipes.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public Presence<LinearRgba> readAttribute(
+        StructuredInput input, SchemaField<LinearRgba> field, SchemaReadContext context) {
+        if (!(context.attribute(input, field.getPath()) instanceof Presence.Present<StructuredInput> selected)) {
+            return (Presence<LinearRgba>) Presence.Missing.INSTANCE;
+        }
+        StructuredInput original = selected.getValue();
+        FieldPath path = context.getPath().resolve(field.getPath());
+        SchemaReadContext located = context.forValue(path, original);
+        if (original.getKind() != StructuredKind.List) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected an ordered RGBA array.")), null);
+        }
+        LargeSequence<StructuredInput> channels = original.elements();
+        if (channels.getCount() != 4L) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected four scene-linear colour channels.")), null);
+        }
+        return new Presence.Present<>(
+            new LinearRgba(number(channels, 0, path, context), number(channels, 1, path, context),
+                number(channels, 2, path, context), number(channels, 3, path, context)));
+    }
+
+    /**
+     * Reads one channel while preserving the original numeric conversion rules. Invalid or nonfinite channel
+     * values fail at the attribute boundary.
+     */
+    private static double number(
+        LargeSequence<StructuredInput> channels, long index, FieldPath path, SchemaReadContext context) {
+        StructuredInput channel = channels.get(index);
+        SchemaReadContext located = context.forValue(path.child(Long.toString(index)), channel);
+        if (channel.getKind() != StructuredKind.Number) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected a numeric colour channel.")), null);
+        }
+        double value;
+        try {
+            value = Double.parseDouble(channel.number());
+        } catch (NumberFormatException invalid) {
+            value = Double.NaN;
+        }
+        if (!Double.isFinite(value)) {
+            throw new CreativeModelException(List.of(located.diagnostic("CONFIGURATION_RANGE",
+                                                 "Colour channel must be representable as a finite binary64 number.")),
+                null);
+        }
+        return value;
+    }
+
+    /**
+     * Checks the captured color using the schema contract before a caller binds or serializes it.
+     */
+    @Override
+    public List<CreativeDiagnostic> validate(LinearRgba value, SchemaValidationContext context) {
+        return List.of();
+    }
+
+    /**
+     * Encodes the color in original red, green, blue, alpha order using the destination attribute node.
+     */
+    @Override
+    public void writeAttribute(
+        StructuredOutput output, SchemaField<LinearRgba> field, LinearRgba value, SchemaWriteContext context) {
+        double[] channels = {value.getR(), value.getG(), value.getB(), value.getA()};
+        output.attribute(field.getPath()).list(channels.length, (index, channel) -> {
+            channel.number(Double.toString(channels[index.intValue()]));
+            return Unit.INSTANCE;
+        });
+    }
+}

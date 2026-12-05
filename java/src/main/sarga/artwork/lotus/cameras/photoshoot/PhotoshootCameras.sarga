@@ -1,0 +1,139 @@
+package artwork.lotus.cameras.photoshoot;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCameras;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraSetSpec;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.CameraSelection;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeAddress;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleFamily;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+
+import java.util.LinkedHashMap;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rowBindings;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.TextBindingsKt.joinText;
+
+/**
+ * Builds the authored photoshoot camera family with separate optical data, aim, and focus roles.
+ * A scene can select one camera by its original view ID while the collection retains the full measured rig.
+ */
+public final class PhotoshootCameras extends ArtistBlenderComponent<PhotoshootCamerasSchema> {
+    public static final String ID = "lotus-ring-photoshoot-cameras";
+    public static final int SCHEMA_REVISION = 1;
+
+    // Every native role family binds to the same measured view rows, preserving their one-to-one relationship.
+    private final EntityRole root =
+        componentRoot("AURORA_PHOTOSHOOT_CAMERAS", originalIdentity(constant(ID + ".collection")));
+    private final RoleFamily bodies = family("camera", "Photoshoot Camera — ", "camera", "");
+    private final RoleFamily nativeData = family("data", "Photoshoot Camera — ", "camera", ".data");
+    private final RoleFamily targets = family("target", "Photoshoot Target — ", "target", "");
+    private final RoleFamily focus = family("focus", "Photoshoot Focus — ", "focus", "");
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkCameras> component =
+        cameraOutput("component", bodies, getSchema().cameraRows,
+            new EntityRoleMember.Data(new RoleSelection.Rows(nativeData), DataKind.CAMERA, getSchema().cameraRows),
+            new EntityRoleMember.Native(new RoleSelection.Rows(targets), NativeKind.OBJECT,
+                EntityRoleVisibility.Closure, getSchema().cameraRows),
+            new EntityRoleMember.Native(new RoleSelection.Rows(focus), NativeKind.OBJECT, EntityRoleVisibility.Closure,
+                getSchema().cameraRows));
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> collection =
+        collectionOutput("collection", root);
+
+    /**
+     * Binds the measured view declarations before any native view or camera resource is allocated.
+     */
+    public PhotoshootCameras() {
+        super(PhotoshootCamerasSchema.class);
+    }
+
+    /**
+     * Builds the camera set in authored row order and groups its unique observed support objects.
+     * The first declared camera remains the default while later still views select exact family members.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            schema.validateViews(artwork.getMeasurements());
+            var settings = new CameraSetSpec(
+                schema.cameraSettings(artwork.getMeasurements()), CameraSelection.FirstDeclared.INSTANCE);
+
+            // Realize camera bodies and their three supporting role families in one native camera operation.
+            var roles = new CameraMemberRoles(
+                new RoleSelection.Rows(nativeData), new RoleSelection.Rows(targets), new RoleSelection.Rows(focus));
+            return scope.realizeCamera(artwork.getCameras().set(settings), bodies, roles).thenCompose(owned -> {
+                var members = new LinkedHashMap<NativeAddress, ArtworkObject>();
+                for (var model : owned.getObjects()) members.putIfAbsent(model.getAddress(), model);
+                for (var support : owned.getSupportObjects()) members.putIfAbsent(support.getAddress(), support);
+                return scope.group(root, members.values().toArray(ArtworkModel[] ::new)).thenAccept(group -> {
+                    artwork.output(component, owned);
+                    artwork.output(collection, group);
+                });
+            });
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native camera set cannot reconstruct every authored view control.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Builds stable native role IDs and display names from the original measured row.
+     * The body additionally publishes the original view ID and title as native metadata.
+     */
+    private RoleFamily family(String family, String title, String idPrefix, String suffix) {
+        var schema = getSchema();
+        return roleFamily(family, schema.views, rowBindings(schema.viewRecord, row -> {
+            var source = row.getSchema();
+            var id = joinText(constant(""), constant("lotus_ring.photoshoot." + idPrefix + "."), row.fromRow(source.id),
+                constant(suffix));
+            var identity = originalIdentity(id);
+            var metadata = family.equals("camera")
+                ? identity.plus(roleProperties(
+                      property("aurora_view_id", NativeMetadataType.Text.INSTANCE, row.fromRow(source.id)),
+                      property("aurora_view_title", NativeMetadataType.Text.INSTANCE, row.fromRow(source.title))))
+                : identity;
+            return roleRow(id, joinText(constant(""), constant(title), row.fromRow(source.title)), metadata);
+        }));
+    }
+
+    /**
+     * Records the original component and row entity identities so the still renderer can select the exact camera.
+     */
+    private static RoleProperties originalIdentity(ValueBinding<String> id) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("camera")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, id),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("PhotoshootCameraBuilder")));
+    }
+}

@@ -1,0 +1,692 @@
+{
+  "schemaVersion": 2,
+  "id": "lotus-ring-production",
+  "revision": "0",
+  "kind": "storyboard",
+  "context": {
+    "type": {
+      "id": "sarga.storyboard.narrative-sequence",
+      "version": 1
+    },
+    "subject": {
+      "namespace": "artwork.lotus.product",
+      "id": "lotus-diamond-ring",
+      "version": "1.0.0"
+    },
+    "aspect": "production",
+    "spec": {
+      "type": "sarga.storyboard.narrative-sequence-spec@1",
+      "value": {
+        "views": [
+          {
+            "id": "view-16542",
+            "entryId": "entry-16542",
+            "role": "profile",
+            "partId": null,
+            "variantId": null
+          },
+          {
+            "id": "view-96abf",
+            "entryId": "entry-96abf",
+            "role": "detail",
+            "partId": null,
+            "variantId": null
+          },
+          {
+            "id": "view-81b1b",
+            "entryId": "entry-81b1b",
+            "role": "detail",
+            "partId": null,
+            "variantId": null
+          }
+        ],
+        "requiredViews": [],
+        "shotLinks": [],
+        "continuityLinks": [],
+        "directionRefs": []
+      }
+    },
+    "relations": []
+  },
+  "metadata": {
+    "title": "Lotus Diamond Ring Production",
+    "description": "",
+    "revision": "1.0.0"
+  },
+  "images": [
+    {
+      "id": "product-hero-key",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/product_hero_key.png"
+      }
+    },
+    {
+      "id": "photoshoot-01-wide-center",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_01_wide_center.png"
+      }
+    },
+    {
+      "id": "photoshoot-02-wide-corner",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_02_wide_corner.png"
+      }
+    },
+    {
+      "id": "photoshoot-03-medium-hero",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_03_medium_hero.png"
+      }
+    },
+    {
+      "id": "photoshoot-04-corner-profile",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_04_corner_profile.png"
+      }
+    },
+    {
+      "id": "photoshoot-05-top-down",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_05_top_down.png"
+      }
+    },
+    {
+      "id": "photoshoot-06-low-edge",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_06_low_edge.png"
+      }
+    },
+    {
+      "id": "photoshoot-07-diamond-cup",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_07_diamond_cup.png"
+      }
+    },
+    {
+      "id": "photoshoot-08-lotus-shoulder",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/photoshoot_08_lotus_shoulder.png"
+      }
+    },
+    {
+      "id": "turntable-01-wide",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/turntable_01_wide.png"
+      }
+    },
+    {
+      "id": "turntable-02-orbit",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/turntable_02_orbit.png"
+      }
+    },
+    {
+      "id": "turntable-03-macro",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/turntable_03_macro.png"
+      }
+    },
+    {
+      "id": "turntable-04-finale",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/turntable_04_finale.png"
+      }
+    },
+    {
+      "id": "turntable-05-finale-end",
+      "resource": {
+        "rootId": "main",
+        "path": "storyboards/lotus-ring-production/1.0.0/media/turntable_05_finale_end.png"
+      }
+    }
+  ],
+  "panels": [
+    {
+      "tag": "image",
+      "id": "panel-c9a05",
+      "image": "product-hero-key",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Lotus diamond ring product hero",
+        "framing": "Centered ring with readable lotus cup and diamond hierarchy.",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-af371",
+      "image": "photoshoot-01-wide-center",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Wide center establishing",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-a3ba5",
+      "image": "photoshoot-02-wide-corner",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Wide corner editorial",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-5a7e2",
+      "image": "photoshoot-03-medium-hero",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Medium center hero",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-16542",
+      "image": "photoshoot-04-corner-profile",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Medium corner profile",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-7247c",
+      "image": "photoshoot-05-top-down",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Top-down velvet composition",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-dceb2",
+      "image": "photoshoot-06-low-edge",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Low block-edge hero",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-96abf",
+      "image": "photoshoot-07-diamond-cup",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Diamond and cup macro",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-81b1b",
+      "image": "photoshoot-08-lotus-shoulder",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "21",
+          "denominator": "500"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Lotus shoulder macro",
+        "framing": "",
+        "camera": ""
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-f2305",
+      "image": "turntable-01-wide",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "12",
+          "denominator": "5"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Wide velvet establishing",
+        "framing": "",
+        "camera": "Four connected camera phases over frames 1 through 288."
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-08d0b",
+      "image": "turntable-02-orbit",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "12",
+          "denominator": "5"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Medium ring orbit",
+        "framing": "",
+        "camera": "Four connected camera phases over frames 1 through 288."
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-24057",
+      "image": "turntable-03-macro",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "12",
+          "denominator": "5"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Diamond macro",
+        "framing": "",
+        "camera": "Four connected camera phases over frames 1 through 288."
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-1ae95",
+      "image": "turntable-04-finale",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "12",
+          "denominator": "5"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Low block finale",
+        "framing": "",
+        "camera": "Four connected camera phases over frames 1 through 288."
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    },
+    {
+      "tag": "image",
+      "id": "panel-fdd30",
+      "image": "turntable-05-finale-end",
+      "hold": {
+        "tag": "duration",
+        "value": {
+          "numerator": "12",
+          "denominator": "5"
+        }
+      },
+      "notes": {
+        "action": "",
+        "caption": "Low block finale end",
+        "framing": "",
+        "camera": "Four connected camera phases over frames 1 through 288."
+      },
+      "annotations": [],
+      "directions": [],
+      "dialogueLinks": [],
+      "audioCues": []
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry-c9a05",
+      "panel": "panel-c9a05",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-af371",
+      "panel": "panel-af371",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-a3ba5",
+      "panel": "panel-a3ba5",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-5a7e2",
+      "panel": "panel-5a7e2",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-16542",
+      "panel": "panel-16542",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-7247c",
+      "panel": "panel-7247c",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-dceb2",
+      "panel": "panel-dceb2",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-96abf",
+      "panel": "panel-96abf",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-81b1b",
+      "panel": "panel-81b1b",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-f2305",
+      "panel": "panel-f2305",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-08d0b",
+      "panel": "panel-08d0b",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-24057",
+      "panel": "panel-24057",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-1ae95",
+      "panel": "panel-1ae95",
+      "placement": null,
+      "directions": []
+    },
+    {
+      "id": "entry-fdd30",
+      "panel": "panel-fdd30",
+      "placement": null,
+      "directions": []
+    }
+  ],
+  "order": [
+    "entry-c9a05",
+    "entry-af371",
+    "entry-a3ba5",
+    "entry-5a7e2",
+    "entry-16542",
+    "entry-7247c",
+    "entry-dceb2",
+    "entry-96abf",
+    "entry-81b1b",
+    "entry-f2305",
+    "entry-08d0b",
+    "entry-24057",
+    "entry-1ae95",
+    "entry-fdd30"
+  ],
+  "groups": [
+    {
+      "id": "product-hero",
+      "title": "Product visualization hero",
+      "parent": null,
+      "members": [],
+      "description": ""
+    },
+    {
+      "id": "product-010-hero",
+      "title": "Lotus diamond ring product hero",
+      "parent": "product-hero",
+      "members": [
+        "entry-c9a05"
+      ],
+      "description": ""
+    },
+    {
+      "id": "photoshoot-coverage",
+      "title": "Eight-view velvet photoshoot",
+      "parent": null,
+      "members": [],
+      "description": ""
+    },
+    {
+      "id": "studio-010-wide-center",
+      "title": "Wide center establishing",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-af371"
+      ],
+      "description": ""
+    },
+    {
+      "id": "studio-020-wide-corner",
+      "title": "Wide corner editorial",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-a3ba5"
+      ],
+      "description": ""
+    },
+    {
+      "id": "studio-030-medium-hero",
+      "title": "Medium center hero",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-5a7e2"
+      ],
+      "description": ""
+    },
+    {
+      "id": "studio-040-corner-profile",
+      "title": "Medium corner profile",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-16542"
+      ],
+      "description": ""
+    },
+    {
+      "id": "studio-050-top-down",
+      "title": "Top-down velvet composition",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-7247c"
+      ],
+      "description": ""
+    },
+    {
+      "id": "studio-060-low-edge",
+      "title": "Low block-edge hero",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-dceb2"
+      ],
+      "description": ""
+    },
+    {
+      "id": "macro-070-diamond-cup",
+      "title": "Diamond and cup macro",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-96abf"
+      ],
+      "description": ""
+    },
+    {
+      "id": "macro-080-lotus-shoulder",
+      "title": "Lotus shoulder macro",
+      "parent": "photoshoot-coverage",
+      "members": [
+        "entry-81b1b"
+      ],
+      "description": ""
+    },
+    {
+      "id": "slow-turntable",
+      "title": "Slow turntable film",
+      "parent": null,
+      "members": [],
+      "description": ""
+    },
+    {
+      "id": "turntable-010-full-orbit",
+      "title": "Full slow turntable orbit",
+      "parent": "slow-turntable",
+      "members": [
+        "entry-f2305",
+        "entry-08d0b",
+        "entry-24057",
+        "entry-1ae95",
+        "entry-fdd30"
+      ],
+      "description": ""
+    }
+  ],
+  "directions": [],
+  "playback": {
+    "tag": "static",
+    "holdOverrides": [],
+    "cueOverrides": []
+  },
+  "timeline": null
+}

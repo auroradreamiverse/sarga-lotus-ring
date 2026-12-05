@@ -1,0 +1,129 @@
+package artwork.lotus.models.shoulderpetal;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.PetalRecipes;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.NativeMetadataPropertiesKt.resultProperty;
+import static aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.RoleFamiliesKt.roleRow;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.foundation.artist.operation.RecipeValueKeysKt.valueKey;
+
+/**
+ * Builds the measured shoulder petal from the shared surface schema and its shoulder path and relief controls.
+ * The model and collection outputs retain a single native prototype so the ring assembly can select it for mirrored
+ * shoulder contact.
+ */
+public final class ShoulderPetal extends ArtistBlenderComponent<ShoulderPetalSchema> {
+    public static final String ID = "lotus-shoulder-petal";
+    public static final int SCHEMA_REVISION = 1;
+
+    // Downstream length checks decode these native properties explicitly in millimetres.
+    private final NativeMetadataType<Length> millimetres =
+        NativeMetadataType.Companion.physicalLength(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding);
+
+    // Keep the collection identity separate from the independently selectable mesh identity.
+    private final EntityRole root =
+        componentRoot("AURORA_SHOULDER_PETAL", originalIdentity(constant(ID + ".collection")));
+    private final EntityRole petal = role("petal",
+        roleRow(from(getSchema().shoulderEntity), from(getSchema().shoulderName),
+            originalIdentity(from(getSchema().shoulderEntity))
+                .plus(roleProperties(
+                    property("aurora_petal_kind", NativeMetadataType.Text.INSTANCE, from(getSchema().shoulderKind)),
+                    property("aurora_petal_length_mm", millimetres, from(getSchema().shoulderLength)),
+                    property("aurora_petal_arc_length_mm", millimetres, from(getSchema().shoulderLength)),
+                    property("aurora_petal_maximum_width_mm", millimetres, from(getSchema().shoulderWidth)),
+                    property("aurora_petal_maximum_relief_mm", millimetres, from(getSchema().shoulderRelief)),
+                    property("aurora_petal_parameter_revision", NativeMetadataType.Text.INSTANCE,
+                        from(getSchema().parameterRevision)))),
+            constant("Shoulder Petal Prototype_Mesh")));
+
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> component = modelOutput("component", petal);
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> nativeCollection =
+        collectionOutput("collection", root);
+
+    /**
+     * Binds the shoulder schema so the original IDs, path selection, and dimensions cannot come from the other variant.
+     */
+    public ShoulderPetal() {
+        super(ShoulderPetalSchema.class);
+    }
+
+    /**
+     * Realizes the measured surface and records its native construction metadata.
+     * The asynchronous steps retain the recipe until creation and grouping finish, then release it on either outcome.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var measurements = artwork.getMeasurements();
+            var recipe = artwork.getForms().petal(measurements.settings(schema.shoulderPetal));
+
+            // Only the tangent-angle path contributes authored stations; a cubic path records the empty list.
+            var angles = measurements.get(schema.shoulderCenterlineModel).getValue().equals("piecewise_tangent_angles")
+                ? property("aurora_petal_curve_angles_json",
+                      NativeMetadataType.Companion.encodedField(schema.shoulderAngleStations, ConfigurationFormat.JSON),
+                      from(schema.shoulderAngleStations))
+                : property("aurora_petal_curve_angles_json", NativeMetadataType.Text.INSTANCE, constant("[]"));
+
+            // The chord comes from the actual recipe result; the metadata above preserves the measured arc length.
+            var properties = roleProperties(angles,
+                resultProperty("aurora_petal_chord_length_mm", valueKey(recipe, PetalRecipes.INSTANCE.getChordLength()),
+                    millimetres));
+
+            return scope
+                .<ArtworkObject>call((artist, continuation) -> artist.create(recipe, petal, properties, continuation))
+                .thenCompose(body -> scope.group(root, body).thenAccept(collection -> {
+                    // Both output ports reference the same native object and therefore preserve the original geometry.
+                    artwork.output(component, body);
+                    artwork.output(nativeCollection, collection);
+                }))
+                .whenComplete((unused, failure) -> recipe.close());
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native mesh cannot supply the original path and relief controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Writes stable authoring identity independently of the physical name assigned by Blender.
+     * Placement and diagnostics can identify this producer by the metadata after a native name collision.
+     */
+    private static RoleProperties originalIdentity(ValueBinding<String> entity) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, entity),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("ShoulderPetalBuilder")));
+    }
+}

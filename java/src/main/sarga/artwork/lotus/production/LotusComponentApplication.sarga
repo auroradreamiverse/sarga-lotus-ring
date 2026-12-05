@@ -1,0 +1,25 @@
+package artwork.lotus.production;
+
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaApplication;
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaDiscovery;
+import aurora.dreamiverse.sarga.contracts.core.application.model.SargaProgram;
+
+import java.util.List;
+
+/**
+ * Provides an explicit main entry for one declared component operation. It shares the same project dispatch
+ * path as the main Lotus application.
+ */
+@SargaApplication(id = "lotus-component")
+public final class LotusComponentApplication implements SargaProgram {
+    /**
+     * Forwards the supplied arguments and application context to the shared component selector.
+     */
+    @Override
+    public int run(List<String> arguments, SargaDiscovery discovery) {
+        if (arguments.size() != 1) {
+            throw new IllegalArgumentException("Expected one Lotus component ID.");
+        }
+        return LotusDiamondRingApplication.buildComponent(arguments.getFirst(), discovery);
+    }
+}

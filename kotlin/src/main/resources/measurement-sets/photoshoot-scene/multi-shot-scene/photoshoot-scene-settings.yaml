@@ -1,0 +1,42 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-photoshoot
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameters:
+    components:
+    - builder: LotusRingAssemblyBuilder
+      component_id: lotus-ring-assembly
+      parameters: _aurora_platform/measurements/lotus-ring-assembly/1.0.0/production.json
+      output: assets/products/lotus_diamond_ring/lotus_diamond_ring_assembly.blend
+    - builder: RingMaterialBuilder
+      component_id: lotus-ring-materials
+      parameters: _aurora_platform/measurements/lotus-ring-materials/1.0.0/production.json
+      output: assets/materials/lotus_ring_materials.blend
+    - builder: StudioWorldBuilder
+      component_id: lotus-ring-world
+      parameters: _aurora_platform/measurements/lotus-ring-world/1.0.0/production.json
+      output: assets/environments/lotus_ring_studio_world.blend
+    - builder: JewelryPresentationBuilder
+      component_id: lotus-ring-presentation-effects
+      parameters: _aurora_platform/measurements/lotus-ring-presentation-effects/1.0.0/production.json
+      output: scenes/components/lotus_ring_presentation_effects.blend
+    - builder: VelvetPedestalBuilder
+      component_id: lotus-ring-velvet-pedestal
+      parameters: _aurora_platform/measurements/lotus-ring-velvet-pedestal/1.0.0/production.json
+      output: scenes/components/lotus_ring_velvet_pedestal.blend
+    - builder: StudioLightingBuilder
+      component_id: lotus-ring-lighting
+      parameters: _aurora_platform/measurements/lotus-ring-lighting/1.1.0/production.json
+      output: scenes/components/lotus_ring_studio_lighting.blend
+    - builder: PhotoshootCameraBuilder
+      component_id: lotus-ring-photoshoot-cameras
+      parameters: _aurora_platform/measurements/lotus-ring-photoshoot-cameras/1.0.0/production.json
+      output: scenes/components/lotus_ring_photoshoot_cameras.blend
+    - builder: PhotoshootRenderingBuilder
+      component_id: lotus-ring-photoshoot-rendering
+      parameters: _aurora_platform/measurements/lotus-ring-photoshoot-rendering/1.0.0/production.json
+      output: scenes/components/lotus_ring_photoshoot_rendering.blend

@@ -1,0 +1,21 @@
+package artwork.lotus.models.cuppetal;
+
+import artwork.lotus.geometry.PetalSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Selects the cup petal branch of the shared measured surface schema.
+ * The component ID and variant are fixed so an unrelated measurement file cannot select a different prototype.
+ */
+public final class CupPetalSchema extends PetalSchema {
+    /**
+     * Adds the fixed producer and variant discriminators before any petal recipe settings are resolved.
+     */
+    public CupPetalSchema() {
+        required("component.id", new EnumType(Set.of(CupPetal.ID)), null, false, false, List.of());
+        required("values.selected_variant", new EnumType(Set.of("cup_petal")), null, false, false, List.of());
+    }
+}

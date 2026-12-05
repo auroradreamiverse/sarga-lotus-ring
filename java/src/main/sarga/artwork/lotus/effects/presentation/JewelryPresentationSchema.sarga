@@ -1,0 +1,181 @@
+package artwork.lotus.effects.presentation;
+
+import artwork.lotus.measurements.LinearRgbaArray;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.EmissionSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledInputPatch;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderValue;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.StudioSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereMethod;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereSpec;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.RayVisibilitySpec;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.VisibilitySpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.MeasuredRow;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecSourceType;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.NativeTranslationSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.EmissionSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceInputPatchBindingsKt;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfacePatchFactories;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.CycloramaSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.NativeTranslationSingleSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+import kotlin.Unit;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.bind;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+
+/**
+ * Maps the measured studio sweep, floor material, and bokeh accents to typed construction recipes.
+ * Both geometry types share the original world basis and explicit millimetre quantities.
+ */
+public final class JewelryPresentationSchema extends ConfigurationSchema {
+    static final LengthType MILLIMETRES = new LengthType(LengthUnit.MILLIMETRE,
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
+        QuantityEncoding.Scalar, null, null);
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final SchemaScope floor = scope("values.parameters.floor");
+    private final SchemaScope bokeh = scope("values.parameters.bokeh");
+    private final RecordType<BokehSphere> sphereRecord = new RecordType<>(BokehSphere.class);
+    private final CoordinateSpaceId world = new CoordinateSpaceId("world");
+    private final Point3 origin = Point3.meters(world, 0, 0, 0);
+    private final Frame basis = new Frame(origin, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+    private final SpecSourceType lengths = SpecSourceType.of(Length.class);
+
+    // Floor and sweep share one continuous geometry recipe.
+    public final SchemaField<Length> floorZ = measure(floor, "z_mm", MILLIMETRES);
+    public final SchemaField<Length> floorWidth = measure(floor, "width_mm", MILLIMETRES);
+    public final SchemaField<Length> floorFrontY = measure(floor, "front_y_mm", MILLIMETRES);
+    public final SchemaField<Length> curveStart = measure(floor, "curve_start_y_mm", MILLIMETRES);
+    public final SchemaField<Length> curveRadius = measure(floor, "curve_radius_mm", MILLIMETRES);
+    public final SchemaField<Long> curveSegments = measure(floor, "curve_segments", new IntegerType(1L, null));
+    public final SchemaField<Length> wallTop = measure(floor, "back_wall_top_z_mm", MILLIMETRES);
+
+    // The sweep is reflective; the separate, optionally empty sphere list emits light along transmission rays.
+    public final SchemaField<LinearRgba> floorColour = measure(floor, "base_color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<FiniteScalar> floorMetallic = measure(floor, "metallic", scalar);
+    public final SchemaField<FiniteScalar> floorRoughness = measure(floor, "roughness", scalar);
+    public final SchemaField<LinearRgba> bokehColour = measure(bokeh, "color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<FiniteScalar> bokehStrength = measure(bokeh, "emission_strength", scalar);
+    public final SchemaField<LargeSequence<ConfigurationRecord>> spheres = sphereRows();
+
+    public final BoundFragment<CycloramaSpec> backdrop = bind(StudioSpecs.INSTANCE.getCyclorama(), field -> {
+        field.input("width", lengths, from(floorWidth));
+        field.input("front", lengths, from(floorFrontY));
+        field.input("floorHeight", lengths, from(floorZ));
+        field.input("curveStart", lengths, from(curveStart));
+        field.input("curveRadius", lengths, from(curveRadius));
+        field.input("wallTop", lengths, from(wallTop));
+        field.input("curveSamples", SpecSourceType.of(Long.class), fromCount(curveSegments));
+        field.input("frame", SpecSourceType.of(Frame.class), constant(basis));
+        return Unit.INSTANCE;
+    });
+
+    public final BoundFragment<NativeTranslationSpec.Single> sphereOrigin =
+        NativeTranslationSingleSpecBindingsKt.bind(NativeTranslationSpec.Single.Companion, constant(origin));
+    public final BoundFragment<EmissionSpec> bokehMaterial =
+        EmissionSpecBindingsKt.bind(EmissionSpec.Companion, from(bokehColour), from(bokehStrength));
+
+    /**
+     * Registers the measured construction block and locks the source identity to this component and schema version.
+     */
+    public JewelryPresentationSchema() {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(1L, null), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(JewelryPresentation.ID)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of("1.0.0")), null, false, false, List.of());
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Applies the three authored surface values to a fresh native Principled shader.
+     * Other inputs retain the defaults selected by the registered surface descriptor.
+     */
+    public PrincipledInputPatch floorMaterial(Measurements values) {
+        return SurfaceInputPatchBindingsKt.patch(PrincipledSpec.Companion,
+            SurfacePatchFactories.INSTANCE.getFreshPrincipled(), new ShaderValue.Literal<>(values.get(floorColour)),
+            new ShaderValue.Literal<>(values.get(floorMetallic)), new ShaderValue.Literal<>(values.get(floorRoughness)),
+            ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE, null, null, null,
+            null, null, ShaderValue.Omitted.INSTANCE, ShaderValue.Omitted.INSTANCE);
+    }
+
+    /**
+     * Resolves the measured sphere radius and world location with the authored native UV sampling.
+     * The model author uses this location to place the sphere geometry after building it at the common origin.
+     */
+    public UVSphereSpec sphere(Measurements values, MeasuredRow<ConfigurationRecord> row) {
+        var fields = sphereRecord.getSchema();
+        var position = point3Binding(row.binding(element(fields.location, 0L)),
+            row.binding(element(fields.location, 1L)), row.binding(element(fields.location, 2L)), world);
+
+        var recipe = bind(StudioSpecs.INSTANCE.getUvSphere(), inputs -> {
+            inputs.input("radius", lengths, row.binding(fields.radius));
+            inputs.input("location", SpecSourceType.of(Point3.class), position);
+            inputs.input("segments", SpecSourceType.of(Long.class), constant(32L));
+            inputs.input("rings", SpecSourceType.of(Long.class), constant(16L));
+            inputs.input("method", SpecSourceType.of(UVSphereMethod.class), constant(UVSphereMethod.NativeUVSphereV1));
+            return Unit.INSTANCE;
+        });
+        return values.settings(recipe, row);
+    }
+
+    /**
+     * Enables bokeh spheres for transmission rays while keeping them out of camera, diffuse, glossy and shadow rays.
+     */
+    public VisibilitySpec bokehVisibility() {
+        var values = ArtistValues.INSTANCE;
+        var off = values.literal(false);
+        return new VisibilitySpec(null, null, new RayVisibilitySpec(off, off, off, values.literal(true), off, null));
+    }
+
+    /**
+     * Declares the optional-size record sequence used to build the measured sphere accents in source order.
+     */
+    @SuppressWarnings("unchecked")
+    private SchemaField<LargeSequence<ConfigurationRecord>> sphereRows() {
+        return (SchemaField<LargeSequence<ConfigurationRecord>>) (SchemaField<?>) measure(
+            bokeh, "spheres", new ListType<>(sphereRecord, 0L, null));
+    }
+
+    /**
+     * Retains the schema type's default measurement behavior inside the selected floor or bokeh record.
+     */
+    private static <T> SchemaField<T> measure(SchemaScope scope, String name, SchemaType<T> type) {
+        return scope.required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

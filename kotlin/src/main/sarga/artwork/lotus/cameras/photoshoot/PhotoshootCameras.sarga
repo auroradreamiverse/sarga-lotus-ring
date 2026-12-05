@@ -1,0 +1,148 @@
+package artwork.lotus.cameras.photoshoot
+
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleFamily
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleRow
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraSetSpec
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.CameraSelection
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.joinText
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.rowBindings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+
+/**
+ * Builds the measured eight-view camera family with stable camera, data, aim, and focus identities.
+ *
+ * The role family binds original IDs and names to the authored views. The scene later selects a precise family
+ * member for each PNG and applies a separate measured pose.
+ */
+class PhotoshootCameras : ArtistBlenderComponent<PhotoshootCamerasSchema>(PhotoshootCamerasSchema::class) {
+    private val root = componentRoot("AURORA_PHOTOSHOOT_CAMERAS", originalIdentity(constant("$ID.collection")))
+    private val bodies = family("camera", "Photoshoot Camera — ")
+    private val nativeData = family("data", "Photoshoot Camera — ", idPrefix = "camera", suffix = ".data")
+    private val targets = family("target", "Photoshoot Target — ")
+    private val focus = family("focus", "Photoshoot Focus — ")
+    private val component =
+        cameraOutput(
+            "component",
+            bodies,
+            schema.cameraRows,
+            EntityRoleMember.Data(RoleSelection.Rows(nativeData), DataKind.CAMERA, schema.cameraRows),
+            EntityRoleMember.Native(
+                RoleSelection.Rows(targets),
+                NativeKind.OBJECT,
+                EntityRoleVisibility.Closure,
+                schema.cameraRows,
+            ),
+            EntityRoleMember.Native(
+                RoleSelection.Rows(focus),
+                NativeKind.OBJECT,
+                EntityRoleVisibility.Closure,
+                schema.cameraRows,
+            ),
+        )
+    private val collection = collectionOutput("collection", root)
+
+    /**
+     * Builds the measured eight-view camera family with stable camera, data, aim, and focus identities.
+     *
+     * The role family binds original IDs and names to the authored views. The scene later selects a precise
+     * family member for each PNG and applies a separate measured pose.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Check that the measured views agree with the declared camera family.
+            schema.validateViews(measurements)
+            val settings = CameraSetSpec(schema.cameraSettings(measurements), CameraSelection.FirstDeclared)
+            val owned =
+                realizeCamera(
+                    cameras.set(settings),
+                    bodies,
+                    CameraMemberRoles(
+                        RoleSelection.Rows(nativeData),
+                        RoleSelection.Rows(targets),
+                        RoleSelection.Rows(focus),
+                    ),
+                )
+            val members = (owned.objects.toList() + owned.supportObjects.toList()).distinctBy { it.address }
+            val originalCollection = assemblies.group(root, *members.toTypedArray())
+            output(component, owned)
+            output(collection, originalCollection)
+        }
+
+    /**
+     * Declines inverse capture of the photoshoot camera family.
+     *
+     * The finished rig cannot reconstruct the ordered authored view rows and all of their measurement bindings.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Declares stable camera-family role IDs and native names from the authored row selection.
+     *
+     * The row selection is bound both to the concrete role ID and the Blender display name. Consumers can
+     * select the original camera by identity without relying on Blender’s name allocation.
+     */
+    private fun family(
+        family: String,
+        title: String,
+        idPrefix: String = family,
+        suffix: String = "",
+    ) = roleFamily(
+        family,
+        schema.views,
+        rowBindings(schema.viewRecord) {
+            val id =
+                joinText(
+                    constant(""),
+                    constant("lotus_ring.photoshoot.$idPrefix."),
+                    fromRow(schema.id),
+                    constant(suffix),
+                )
+            val identity = originalIdentity(id)
+            val metadata =
+                if (family == "camera") {
+                    identity +
+                        roleProperties(
+                            property("aurora_view_id", NativeMetadataType.Text, fromRow(schema.id)),
+                            property("aurora_view_title", NativeMetadataType.Text, fromRow(schema.title)),
+                        )
+                } else {
+                    identity
+                }
+            roleRow(id, joinText(constant(""), constant(title), fromRow(schema.title)), metadata)
+        },
+    )
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(id: ValueBinding<String>) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("camera")),
+            property("aurora_entity_id", NativeMetadataType.Text, id),
+            property("aurora_builder", NativeMetadataType.Text, constant("PhotoshootCameraBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-ring-photoshoot-cameras"
+        const val SCHEMA_REVISION = 1
+    }
+}

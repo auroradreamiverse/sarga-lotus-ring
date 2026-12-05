@@ -1,0 +1,297 @@
+package artwork.lotus.materials.ring
+
+import artwork.lotus.measurements.LinearRgbaArray
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.OpticalSpecDeclarations
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.SurfaceMaterialSpecs
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.AbsorptionSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.BumpSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.CoatSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.DispersiveGlassSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.MaterialDisplaySpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.NoiseRoughnessSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.OcclusionSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PolishedMetalSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldOutput
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderFieldSpec
+import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.model.ScalarRangeInput
+import aurora.dreamiverse.sarga.libraries.blender.procedural.graphs.model.GlassDistribution
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecSourceType
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba
+import aurora.dreamiverse.sarga.libraries.contracts.blender.RayMixPolicy
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.InverseLength
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.FieldDomain
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseFieldSpec
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseMethod
+import aurora.dreamiverse.sarga.libraries.rendering.images.image.model.NoiseScaleInput
+
+/**
+ * Binds gold and diamond appearance, including measured dispersion, absorption, and viewport color.
+ *
+ * Measured optical controls are bound separately from the native objects that receive them. The original
+ * gemstone absorption value is read and written in inverse millimetres.
+ */
+class RingMaterialsSchema : ConfigurationSchema() {
+    /**
+     * Declares a measured spectral sample as wavelength and registered optical values.
+     * The material recipe consumes the sequence in the order supplied by the measurement record.
+     */
+    class SpectralChannel : ConfigurationSchema() {
+        val name = required("name", StringType())
+        val ior = required("ior", ScalarType.binary64(PrecisionConversion.AllowRounding))
+        val tint = required("tint_rgba", LinearRgbaArray)
+    }
+
+    private val parameters = scope("values.parameters")
+    private val goldSource = parameters.scope("gold")
+    private val micro = goldSource.scope("microtexture")
+    private val optics = parameters.scope("diamond")
+    private val volume = optics.scope("volume_absorption")
+    private val assignments = parameters.scope("assignments")
+    private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+    private val length =
+        LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding))
+    private val colours = SpecSourceType.of(LinearRgba::class.java)
+    private val scalars = SpecSourceType.of(FiniteScalar::class.java)
+    private val names = SpecSourceType.of(String::class.java)
+
+    val exposed = goldSource.required("exposed_color_rgba", LinearRgbaArray)
+    val recessed = goldSource.required("recess_color_rgba", LinearRgbaArray)
+    val occlusionDistance = goldSource.required("occlusion_distance_mm", length)
+    val metallic = goldSource.required("metallic", scalar)
+    val roughnessMin = goldSource.required("roughness_min", scalar)
+    val roughnessMax = goldSource.required("roughness_max", scalar)
+    val anisotropic = goldSource.required("anisotropic", scalar)
+    val coatWeight = goldSource.required("coat_weight", scalar)
+    val coatRoughness = goldSource.required("coat_roughness", scalar)
+
+    // Use the measured microfiber controls to build both the gold roughness and normal variation.
+    val noiseScale = micro.required("noise_scale", scalar)
+    val noiseDetail = micro.required("noise_detail", scalar)
+    val noiseRoughness = micro.required("noise_roughness", scalar)
+    val bumpStrength = micro.required("bump_strength", scalar)
+    val bumpDistance = micro.required("bump_distance", length)
+
+    // The diamond optics record separates neutral refraction, spectral dispersion, and volume absorption.
+    val clearIor = optics.required("clear_ior", scalar)
+    val clearRoughness = optics.required("clear_roughness", scalar)
+    val cameraDispersion = optics.required("camera_dispersion_weight", scalar)
+    val indirectDispersion = optics.required("indirect_dispersion_weight", scalar)
+    private val spectral = RecordType(SpectralChannel::class)
+    val channels = optics.required("spectral_channels", ListType(spectral, minimum = 2L))
+    val absorptionColor = volume.required("color_rgba", LinearRgbaArray)
+    val absorptionDensity = volume.required("density", PerMillimetreDensity)
+
+    // Material assignments refer to the authored ring entity IDs rather than physical Blender names.
+    val diamondEntity = assignments.required("diamond_entity", StringType())
+    val goldEntities = assignments.required("gold_entities", ListType(StringType(), minimum = 1L))
+
+    private val clear =
+        OpticalSpecDeclarations.channel.bind {
+            input("name", names, constant("Diamond Neutral Refraction"))
+            input("tint", colours, constant(LinearRgba(1.0, 1.0, 1.0, 1.0)))
+            input("ior", scalars, from(clearIor))
+            input("roughness", scalars, from(clearRoughness))
+            input(
+                "distribution",
+                SpecSourceType.of(GlassDistribution::class.java),
+                constant(GlassDistribution.BECKMANN),
+            )
+        }
+    private val anisotropy =
+        SurfaceMaterialSpecs.anisotropy.bind {
+            input("amount", scalars, from(anisotropic))
+            input("rotation", SpecSourceType.of(Angle::class.java), constant(Angle.degrees(0.0)))
+        }
+    private val display =
+        SurfaceMaterialSpecs.diffuse.bind {
+            input("colour", colours, constant(LinearRgba(0.82, 0.93, 1.0, 0.3)))
+            input("roughness", scalars, from(clearRoughness))
+        }
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(), captureWritable = false)
+        required("component.id", EnumType(setOf(RingMaterials.ID)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+
+    /**
+     * Resolves the original gold measurements into the polished-metal shader specification.
+     */
+    fun gold(values: Measurements): PolishedMetalSpec {
+        val noise =
+            NoiseFieldSpec(
+                ArtistValues.literal(NoiseMethod.NativeFbm3DV1),
+                NoiseScaleInput.Isotropic(values[noiseScale]),
+                values[noiseDetail],
+                values[noiseRoughness],
+                domain = FieldDomain.Generated,
+            )
+
+        // Combine the measured surface colors, occlusion range, roughness, bump, coat, and anisotropy in one
+        // gold recipe.
+        return PolishedMetalSpec(
+            ArtistValues.literal("Polished 18K Gold"),
+            values[exposed],
+            values[recessed],
+            values[metallic],
+            NoiseRoughnessSpec(
+                noise,
+                ScalarRangeInput(ArtistValues.scalar(0.18), ArtistValues.scalar(0.82)),
+                ScalarRangeInput(values[roughnessMin], values[roughnessMax]),
+                ArtistValues.literal(true),
+            ),
+            OcclusionSpec(values[occlusionDistance], ArtistValues.literal(16L)),
+            BumpSpec(
+                ShaderFieldSpec.Noise(ShaderFieldOutput.Scalar, CoordinateSpaceId("generated"), noise),
+                values[bumpStrength],
+                values[bumpDistance],
+            ),
+            CoatSpec(values[coatWeight], values[coatRoughness]),
+            values.settings(anisotropy),
+        )
+    }
+
+    /**
+     * Resolves the measured diamond optics into the material recipe used by the native glass shader.
+     */
+    fun diamond(values: Measurements): DispersiveGlassSpec {
+        val spectralChannels =
+            values.rows(channels).rows.mapValues { row ->
+                val name = row.values[spectral.schema.name].replaceFirstChar { it.uppercaseChar() }
+                val channel =
+                    OpticalSpecDeclarations.channel.bind {
+                        input("name", names, constant("Diamond $name Refraction"))
+                        input("tint", colours, row.binding(spectral.schema.tint))
+                        input("ior", scalars, row.binding(spectral.schema.ior))
+                        input("roughness", scalars, from(clearRoughness))
+                        input(
+                            "distribution",
+                            SpecSourceType.of(GlassDistribution::class.java),
+                            constant(GlassDistribution.BECKMANN),
+                        )
+                    }
+                values.settings(channel, row)
+            }
+
+        // Bind the neutral and spectral channels to the selected ray policy and volume absorption.
+        return DispersiveGlassSpec(
+            ArtistValues.literal("Optical Diamond"),
+            values.settings(clear),
+            spectralChannels,
+            cameraWeight = values[cameraDispersion],
+            indirectWeight = values[indirectDispersion],
+            rayPolicy = ArtistValues.literal(RayMixPolicy.CameraVsNonCamera),
+            absorption = AbsorptionSpec(values[absorptionColor], values[absorptionDensity]),
+        )
+    }
+
+    /**
+     * Uses the authored viewport color for the diamond without changing its render shader.
+     */
+    fun diamondDisplay(values: Measurements) = MaterialDisplaySpec(values.settings(display).colour)
+}
+
+/**
+ * Converts an authored inverse-millimetre absorption value to a typed inverse length and reverses the
+ * conversion on capture.
+ */
+private object PerMillimetreDensity : SchemaType<InverseLength> {
+    private const val ID = "artwork.lotus.density-per-millimetre"
+    override val identity =
+        SchemaTypeIdentity(
+            ID,
+            1,
+            ContentPin(CanonicalJson.hash(ID, mapOf("unit" to "1/mm", "representation" to "binary64"))),
+        )
+    override val runtimeClass = InverseLength::class.java
+
+    /**
+     * Reads the source field at its declared path and reports malformed input at the original location.
+     *
+     * A missing value remains distinct from an explicitly supplied value. Type and range failures use the
+     * selected field’s location and preserve its original spelling where the schema requires it.
+     */
+    override fun readAttribute(
+        input: StructuredInput,
+        field: SchemaField<InverseLength>,
+        context: SchemaReadContext,
+    ): Presence<InverseLength> {
+        val selected = context.attribute(input, field.path)
+        if (selected !is Presence.Present) return Presence.Missing
+        val source = selected.value
+        val sourceContext = context.forValue(context.path.resolve(field.path), source)
+        if (source.kind !=
+            StructuredKind.Number
+        ) {
+            sourceContext.fail("CONFIGURATION_TYPE", "Expected a numeric absorption density.")
+        }
+        val density =
+            source
+                .number()
+                .toDoubleOrNull()
+                ?.takeIf { it >= 0.0 && (it * 1000.0).isFinite() }
+                ?: sourceContext.fail("CONFIGURATION_RANGE", "Absorption density must be finite and nonnegative.")
+        return Presence.Present(InverseLength.perMillimeter(density))
+    }
+
+    /**
+     * Returns extra schema diagnostics after the typed value has passed construction checks.
+     *
+     * The decoded value has already been checked by the value constructor. This method supplies only any
+     * additional field-specific diagnostics.
+     */
+    override fun validate(
+        value: InverseLength,
+        context: SchemaValidationContext,
+    ): List<CreativeDiagnostic> = emptyList()
+
+    /**
+     * Writes the accepted value in the authored representation at the original field path.
+     *
+     * The writer uses the same bound field path as the reader and emits the same unit or channel order. It
+     * does not open or choose the destination document.
+     */
+    override fun writeAttribute(
+        output: StructuredOutput,
+        field: SchemaField<InverseLength>,
+        value: InverseLength,
+        context: SchemaWriteContext,
+    ) {
+        output.attribute(field.path).number((value.inPerMeter() / 1000.0).toString())
+    }
+}

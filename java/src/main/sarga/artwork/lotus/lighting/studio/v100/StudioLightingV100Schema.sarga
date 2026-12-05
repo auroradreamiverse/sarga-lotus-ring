@@ -1,0 +1,16 @@
+package artwork.lotus.lighting.studio.v100;
+
+import artwork.lotus.lighting.studio.StudioLightMeasurements;
+
+/**
+ * Selects the measured product-studio lighting layout. It uses the common light row format while requiring the
+ * original product lighting component identity.
+ */
+public final class StudioLightingV100Schema extends StudioLightMeasurements {
+    /**
+     * Binds the product studio schema to the component ID used by the original three-light rig.
+     */
+    public StudioLightingV100Schema() {
+        super(StudioLightingV100.ID, StudioLightingV100.VERSION);
+    }
+}

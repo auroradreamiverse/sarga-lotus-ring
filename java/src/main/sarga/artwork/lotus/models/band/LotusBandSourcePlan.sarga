@@ -1,0 +1,19 @@
+package artwork.lotus.models.band;
+
+import artwork.lotus.assembly.LotusPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+
+/**
+ * Exposes a source plan for the band workspace and its original measured dependencies.
+ * The result retains the same Blender artifact slot and part selection as the registered plan.
+ */
+@SourcePlan(id = "band", outputs = {"blend"},
+    inputs = {"src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json"})
+public final class LotusBandSourcePlan extends LotusPlanEntry {
+    /**
+     * Selects the exact measured component closure for this source plan.
+     */
+    public LotusBandSourcePlan() {
+        super("band");
+    }
+}

@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored cup-petal model and its measured predecessors.
+ */
+public final class LotusCupPetalModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the cup-petal selector.
+     */
+    public LotusCupPetalModel() {
+        super("cup-petal");
+    }
+}

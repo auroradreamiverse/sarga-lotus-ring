@@ -1,0 +1,24 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+
+import java.util.Map;
+
+/**
+ * Carries an authored component, source measurements, and the exact named predecessor bindings.
+ */
+record Part(String name, String id, String measurement, Map<String, String> inputs, ComponentOwner.ProjectLocal owner) {
+    /**
+     * Declares an independent component under the shared Lotus owner.
+     */
+    Part(String name, String id, String measurement) {
+        this(name, id, measurement, Map.of(), LotusRingModel.COMPONENTS);
+    }
+
+    /**
+     * Declares exact predecessor ports under the shared Lotus owner.
+     */
+    Part(String name, String id, String measurement, Map<String, String> inputs) {
+        this(name, id, measurement, inputs, LotusRingModel.COMPONENTS);
+    }
+}

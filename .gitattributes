@@ -1,2 +1,3 @@
-lotus-ring/src/main/resources/measurement-sets/** -text
+kotlin/src/main/resources/measurement-sets/** -text
+java/src/main/resources/measurement-sets/** -text
 gradlew.bat -text whitespace=cr-at-eol

@@ -1,0 +1,318 @@
+package artwork.lotus.lighting.studio;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic;
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeModelException;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.authoring.CameraSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.authoring.LightSpecs;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.model.LightSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AimSpec;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.ObjectTrackingAxis;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.ObjectUpAxis;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.PowerW;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.MeasuredRow;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementAtSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import kotlin.Unit;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.frameBinding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.size2Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.point3Binding;
+
+/**
+ * Declares the measurements shared by the product and photoshoot lighting rigs.
+ * The common target and world-space basis stay distinct from each light's per-row shape, output, and location.
+ */
+public abstract class StudioLightMeasurements extends ConfigurationSchema {
+    // Scene dimensions use the original millimetre representation and finite binary64 conversion policy.
+    static final LengthType MILLIMETRES = new LengthType(LengthUnit.MILLIMETRE,
+        new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
+        QuantityEncoding.Scalar, null, null);
+    private final CoordinateSpaceId world = new CoordinateSpaceId("world");
+    private final ValueBinding<Direction3> xAxis = constant(Direction3.of(new Vec3(1, 0, 0)));
+    private final ValueBinding<Direction3> zAxis = constant(Direction3.of(new Vec3(0, 0, 1)));
+
+    public final RecordType<StudioLightRow> lightRecord = new RecordType<>(StudioLightRow.class);
+    public final SchemaField<LargeSequence<? extends Length>> targetXyzMm =
+        declared("values.parameters.target_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+    public final SchemaField<LargeSequence<? extends ConfigurationRecord>> lights =
+        declared("values.parameters.lights", new ListType<>(lightRecord, 1L, null));
+
+    // All lights use this authored target; the native rig declares which light owns its aim object.
+    private final ValueBinding<aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3> targetPoint =
+        point3Binding(
+            from(element(targetXyzMm, 0L)), from(element(targetXyzMm, 1L)), from(element(targetXyzMm, 2L)), world);
+
+    /**
+     * Pins the schema to one component version and makes the JSON header capture-read-only.
+     * The same declarations then resolve the measured rows for either studio variant.
+     */
+    protected StudioLightMeasurements(String componentId, String componentVersion) {
+        constructionValues("values");
+        required("schema_version", new IntegerType(1L, 1L), null, false, false, List.of());
+        required("measurement_id", new StringType(1L, null), null, false, false, List.of());
+        required("component.id", new EnumType(Set.of(componentId)), null, false, false, List.of());
+        required("component.version", new EnumType(Set.of(componentVersion)), null, false, false, List.of());
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Resolves this row to a measured area light without substituting a generic emission or placement.
+     * A rectangle uses both authored dimensions, while a disk uses the single measured width.
+     */
+    public LightSpec light(Measurements values, MeasuredRow<ConfigurationRecord> row, String nativeName) {
+        var fields = lightRecord.getSchema();
+        var position = point3Binding(row.binding(element(fields.location, 0L)),
+            row.binding(element(fields.location, 1L)), row.binding(element(fields.location, 2L)), world);
+        var width = row.binding(fields.size);
+        var shape = switch (row.getValues().get(fields.shape)) {
+            case "RECTANGLE" -> LightSpecs.INSTANCE.rectangle(size2Binding(width, row.binding(fields.sizeY)));
+            case "DISK" -> LightSpecs.INSTANCE.disc(width);
+            default -> throw new IllegalStateException("Unsupported studio area shape");
+        };
+
+        // Static tracking uses the original negative Z tracking axis and Y up axis.
+        var specification = LightSpecs.INSTANCE.bindLight(constant(nativeName), shape,
+            LightSpecs.INSTANCE.watts(row.binding(fields.watts)), row.binding(fields.colour),
+            PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, frameBinding(position, xAxis, zAxis)),
+            CameraSpecs.INSTANCE.aim(CameraSpecs.INSTANCE.point(targetPoint), constant(AimSpec.Mode.Static),
+                constant(ObjectTrackingAxis.NegativeZ), constant(ObjectUpAxis.Y)),
+            null);
+        return values.settings(specification, row);
+    }
+
+    /**
+     * Declares a required measurement while preserving the field type's profile and capture rules.
+     */
+    private <T> SchemaField<T> declared(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}
+
+/**
+ * Binds a raw numeric power value to the original watts descriptor. The inverse writes watts directly,
+ * without converting to an intensity or luminous-flux measure.
+ */
+final class WattNumber implements SchemaType<PowerW> {
+    private static final String ID = "artwork.lotus.light-watts";
+    static final WattNumber INSTANCE = new WattNumber();
+    private final SchemaTypeIdentity identity = new SchemaTypeIdentity(ID, 1,
+        new ContentPin(
+            CanonicalJson.INSTANCE.hash(ID, Map.of("representation", "binary64", "unit", "W"), () -> Unit.INSTANCE)));
+
+    /**
+     * Prevents a caller from substituting a differently identified watts descriptor.
+     */
+    private WattNumber() {
+    }
+
+    /**
+     * Returns the content-pinned schema identity of the authored watts representation.
+     */
+    @Override
+    public SchemaTypeIdentity getIdentity() {
+        return identity;
+    }
+
+    /**
+     * Returns the exact value type consumed by the light recipe.
+     */
+    @Override
+    public Class<PowerW> getRuntimeClass() {
+        return PowerW.class;
+    }
+
+    /**
+     * Keeps a missing field absent and reads only finite, nonnegative watt values.
+     * Diagnostics point to the source location of the selected number.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public Presence<PowerW> readAttribute(StructuredInput input, SchemaField<PowerW> field, SchemaReadContext context) {
+        if (!(context.attribute(input, field.getPath()) instanceof Presence.Present<StructuredInput> value)) {
+            return (Presence<PowerW>) Presence.Missing.INSTANCE;
+        }
+        var source = value.getValue();
+        var located = context.forValue(context.getPath().resolve(field.getPath()), source);
+        if (source.getKind() != StructuredKind.Number) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected a numeric watt value.")), null);
+        }
+        double watts;
+        try {
+            watts = Double.parseDouble(source.number());
+        } catch (NumberFormatException failure) {
+            watts = Double.NaN;
+        }
+        if (!Double.isFinite(watts) || watts < 0) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_RANGE", "Light power must be finite and nonnegative.")),
+                null);
+        }
+        return new Presence.Present<>(new PowerW(watts));
+    }
+
+    /**
+     * Power has already passed the authoring range checks and needs no additional validation.
+     */
+    @Override
+    public List<CreativeDiagnostic> validate(PowerW value, SchemaValidationContext context) {
+        return List.of();
+    }
+
+    /**
+     * Writes the selected typed value in watts at the same path used to read it.
+     */
+    @Override
+    public void writeAttribute(
+        StructuredOutput output, SchemaField<PowerW> field, PowerW value, SchemaWriteContext context) {
+        output.attribute(field.getPath()).number(Double.toString(value.getWatts()));
+    }
+}
+
+/**
+ * Reads and writes three ordered light color channels. The runtime color is opaque, but the original
+ * measured attribute contains RGB only, so the inverse never inserts an alpha value.
+ */
+final class LinearRgbArray implements SchemaType<LinearRgba> {
+    private static final String ID = "artwork.lotus.linear-rgb-array";
+    static final LinearRgbArray INSTANCE = new LinearRgbArray();
+    private final SchemaTypeIdentity identity = new SchemaTypeIdentity(ID, 1,
+        new ContentPin(CanonicalJson.INSTANCE.hash(
+            ID, Map.of("channels", List.of("r", "g", "b"), "representation", "binary64"), () -> Unit.INSTANCE)));
+
+    /**
+     * Keeps one descriptor for this exact channel order and representation.
+     */
+    private LinearRgbArray() {
+    }
+
+    /**
+     * Returns the identity of the three-channel measurement descriptor.
+     */
+    @Override
+    public SchemaTypeIdentity getIdentity() {
+        return identity;
+    }
+
+    /**
+     * Returns the typed color used by the same light recipe in both dialects.
+     */
+    @Override
+    public Class<LinearRgba> getRuntimeClass() {
+        return LinearRgba.class;
+    }
+
+    /**
+     * Checks the array shape before resolving each channel under its own field location.
+     * The returned typed value uses fixed alpha one, without changing the source record.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public Presence<LinearRgba> readAttribute(
+        StructuredInput input, SchemaField<LinearRgba> field, SchemaReadContext context) {
+        if (!(context.attribute(input, field.getPath()) instanceof Presence.Present<StructuredInput> selected)) {
+            return (Presence<LinearRgba>) Presence.Missing.INSTANCE;
+        }
+        var original = selected.getValue();
+        var path = context.getPath().resolve(field.getPath());
+        var located = context.forValue(path, original);
+        if (original.getKind() != StructuredKind.List) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected an ordered RGB array.")), null);
+        }
+        var channels = original.elements();
+        if (channels.getCount() != 3) {
+            throw new CreativeModelException(
+                List.of(located.diagnostic("CONFIGURATION_TYPE", "Expected exactly three scene-linear channels.")),
+                null);
+        }
+        var read = (java.util.function.LongToDoubleFunction) index
+            -> channel(channels.get(index), context.forValue(path.child(Long.toString(index)), channels.get(index)));
+        return new Presence.Present<>(
+            new LinearRgba(read.applyAsDouble(0), read.applyAsDouble(1), read.applyAsDouble(2), 1));
+    }
+
+    /**
+     * Reads one finite nonnegative channel and preserves its field position when reporting invalid input.
+     */
+    private static double channel(StructuredInput value, SchemaReadContext location) {
+        if (value.getKind() != StructuredKind.Number) {
+            throw new CreativeModelException(
+                List.of(location.diagnostic("CONFIGURATION_TYPE", "Expected a numeric colour channel.")), null);
+        }
+        double number;
+        try {
+            number = Double.parseDouble(value.number());
+        } catch (NumberFormatException failure) {
+            number = Double.NaN;
+        }
+        if (!Double.isFinite(number) || number < 0) {
+            throw new CreativeModelException(List.of(location.diagnostic("CONFIGURATION_RANGE",
+                                                 "Light colour channels must be finite and nonnegative.")),
+                null);
+        }
+        return number;
+    }
+
+    /**
+     * The component values already passed validation when the typed color was created.
+     */
+    @Override
+    public List<CreativeDiagnostic> validate(LinearRgba value, SchemaValidationContext context) {
+        return List.of();
+    }
+
+    /**
+     * Writes the three authored channels in order and leaves the runtime-only alpha out of the source.
+     */
+    @Override
+    public void writeAttribute(
+        StructuredOutput output, SchemaField<LinearRgba> field, LinearRgba value, SchemaWriteContext context) {
+        double[] rgb = {value.getR(), value.getG(), value.getB()};
+        output.attribute(field.getPath()).list(rgb.length, (index, entry) -> {
+            entry.number(Double.toString(rgb[index.intValue()]));
+            return Unit.INSTANCE;
+        });
+    }
+}

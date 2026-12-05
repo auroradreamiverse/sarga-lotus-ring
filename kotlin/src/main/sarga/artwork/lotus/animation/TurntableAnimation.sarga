@@ -1,0 +1,248 @@
+package artwork.lotus.animation
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.MotionActionBinding
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementId
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetEntry
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.PlacementSetSpec
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.StagingSpec
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.model.ActionExtrapolation
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.model.KeyInterpolation
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameEndRule
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameRangeSpec
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.InterpolationRule
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.KeyTrackSpec
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.MotionKeySpec
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.MotionTarget
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.TransformChannel
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection
+import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.operation.NativeCoordinates
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.BlenderAssetTypes
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.FrameMapping
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue
+import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.element
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.DescriptorRowAccess
+import aurora.dreamiverse.sarga.libraries.components.port.model.CardinalityMax
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortCategory
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortContract
+import aurora.dreamiverse.sarga.libraries.components.schema.model.FoundationParameterContracts
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SpecList
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
+import aurora.dreamiverse.sarga.libraries.foundation.registry.Types
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Affine3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Axis
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.operation.Frames
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan
+import kotlin.math.PI
+
+/**
+ * Animate only the measured ring members around the authored pivot, leaving the pedestal static.
+ *
+ * The stage provides the original assembly members and the observed root transform. The motion keys use the
+ * declared frame clock and a full-turn angle derived from the measurements.
+ */
+class TurntableAnimation : ArtistBlenderComponent<TurntableAnimationSchema>(TurntableAnimationSchema::class) {
+    // The animation collection owns the published ring rotation independently of the source stage.
+    private val root = componentRoot("AURORA_TURNTABLE_ANIMATION")
+
+    // Keep the pivot object's entity ID stable when Blender allocates the physical name.
+    private val rotorId = "lotus_ring.animation.turntable_root"
+    private val rotor =
+        role(
+            rotorId,
+            "Lotus Ring Turntable Root",
+            roleProperties(property("aurora_entity_id", NativeMetadataType.Text, constant(rotorId))),
+        )
+    private val action = role("lotus_ring.animation.turntable_action", "Lotus Ring Turntable Rotation")
+
+    // The stage supplies existing geometry. The three outputs expose the animated body, collection, and action.
+    private val stage = collectionInput("stage")
+    private val animated = modelOutput("rotation", rotor)
+    private val component = collectionOutput("component", root)
+    private val motionOutput =
+        ports.output(
+            "turntable-motion",
+            PortContract(PortCategory.ASSET, FoundationParameterContracts.registered(BlenderAssetTypes.actions)),
+            0,
+            CardinalityMax.Finite(1),
+        )
+
+    init {
+        roleMembers(motionOutput, EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export))
+    }
+
+    /**
+     * Animates the selected ring members around the authored pivot while the pedestal stays static.
+     *
+     * The stage provides the original assembly members and the observed root transform. The motion keys use
+     * the declared frame clock and a full-turn angle derived from the measurements.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Index the observed stage by authored entity ID. Blender display names may change during staging.
+            val members =
+                input(stage).single().objects.associateBy { view ->
+                    val identity =
+                        view.descriptor.properties.properties
+                            .firstOrNull { it.name == "aurora_entity_id" }
+                    (identity?.value as? NativeMetadataValue.Text)?.value
+                }
+
+            // Select only the configured ring members for rotation and require each one to be present.
+            val selected =
+                measurements[schema.animatedEntities].value.mapValues { id ->
+                    requireNotNull(members[id]) { "Turntable stage is missing '$id'." }
+                }
+
+            // The observed product root supplies the local-to-world transform for the measured pivot.
+            val sourceSpace =
+                selected
+                    .first()
+                    .descriptor.transform.to
+            val stageRoot = members.getValue("lotus_ring.stage.product_root")
+            val context = DescriptorRowAccess.context(measurements)
+            val registry = requireNotNull(context.registry)
+            val coordinates = registry.providedFacetedArtistProfile().coordinates
+            val matrix = requireNotNull(stageRoot.matrixWorld).value.coefficients
+
+            /*
+             * The matrix stores translations in native length units, while its basis vectors describe orientation.
+             * Convert the three translation coefficients to metres and pass the other coefficients through exactly.
+             */
+            val stageToWorld =
+                Affine3.rowMajor(
+                    stageRoot.descriptor.space,
+                    sourceSpace,
+                    matrix.mapIndexed { index, value ->
+                        if (index < 12 &&
+                            index % 4 == 3
+                        ) {
+                            NativeCoordinates.readLength(value, coordinates).inMeters()
+                        } else {
+                            value
+                        }
+                    },
+                )
+
+            // Transform the measured local pivot into the ring's world space and keep the original axis directions.
+            val localPivot =
+                Point3(
+                    stageRoot.descriptor.space,
+                    measurements[element(schema.pivot, 0L)].value,
+                    measurements[element(schema.pivot, 1L)].value,
+                    measurements[element(schema.pivot, 2L)].value,
+                )
+            val frame =
+                Frames.fromSourceAxes(
+                    stageToWorld.transform(localPivot),
+                    Vec3(matrix[2], matrix[6], matrix[10]),
+                    Vec3(matrix[0], matrix[4], matrix[8]),
+                )
+
+            // Stage the selected members under the new pivot while preserving their saved world transforms.
+            val placement = PlacementId("turntable-pivot")
+            val placements =
+                PlacementSetSpec(
+                    SpecList.of(
+                        PlacementSetEntry(
+                            placement,
+                            PlacementSpec.At(ArtistValues.literal(frame, Types.frame, registry, context)),
+                        ),
+                    ),
+                )
+            val product =
+                scenes.stage(
+                    StagingSpec(
+                        ModelInput.Port(stage),
+                        rotor,
+                        ModelSelection.Members(selected.mapValues { it.address }),
+                        placements,
+                        placement,
+                        worldTransforms = AssemblyTransforms.PreserveSavedWorld,
+                    ),
+                )
+
+            /*
+             * Bind the action to the authored inclusive frame range. The first and last frame supply the two
+             * key times, while the range duration defines the complete interval owned by the action.
+             */
+            val range =
+                FrameRangeSpec(
+                    ArtistValues.frameNumber(measurements[schema.frameStart]),
+                    ArtistValues.frameNumber(measurements[schema.frameEnd]),
+                    FrameEndRule.Inclusive,
+                    ArtistValues.frameRate(measurements[schema.fps], ArtistValues.literal(1L)),
+                )
+            val domain = TimeDomainId("lotus-ring-turntable")
+            val clock = FrameMapping(domain, range.rate.value, TimePoint(domain, TimeSpan.seconds(0)))
+            val begin = clock.timeAt(range.first.value)
+            val bound = motion.inAction(MotionActionBinding(action, clock, TimeRange(begin, begin + range.duration)))
+
+            /**
+             * Binds an angle in radians to an exact offset in the turntable clock.
+             * Both values use registered types so the key stays compatible with the native motion track.
+             */
+            fun rotationKey(
+                time: TimeSpan,
+                radians: Double,
+            ) = MotionKeySpec(
+                ArtistValues.literal(time, Types.timeSpan, registry, context),
+                ArtistValues.literal(Angle.radians(radians), Types.angle, registry, context),
+            )
+
+            // Rotate linearly from zero to the authored number of turns about the selected axis.
+            val keys =
+                SpecList.of(
+                    rotationKey(begin.offset, 0.0),
+                    rotationKey(
+                        clock.timeAt(range.last.value).offset,
+                        2.0 * PI * measurements[schema.turns].value.value,
+                    ),
+                )
+            val axis = Axis.valueOf(measurements[schema.axis].value)
+            val track =
+                bound.track(
+                    KeyTrackSpec(
+                        MotionTarget(rotor, TransformChannel.EulerAngle(axis)),
+                        keys,
+                        domain,
+                        InterpolationRule.Channel(KeyInterpolation.Linear),
+                        ActionExtrapolation.Hold,
+                    ),
+                )
+            bound.apply(track, product)
+
+            // Publish the animated ring and its owning collection for the scene and movie templates.
+            val collection = assemblies.group(root, product)
+            output(animated, product)
+            output(component, collection)
+        }
+
+    /**
+     * Declines inverse capture of turntable motion.
+     *
+     * The action records native keys, while the measured pivot, selected ring identities and original frame
+     * contract belong to the author.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+}

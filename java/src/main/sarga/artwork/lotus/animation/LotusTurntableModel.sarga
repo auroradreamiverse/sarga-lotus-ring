@@ -1,0 +1,18 @@
+package artwork.lotus.animation;
+
+import artwork.lotus.assembly.LotusRingModel;
+
+import java.util.Set;
+
+/**
+ * Selects the slow turntable scene and the separately owned turntable motion and cameras.
+ * The shared ring model retains all original still-scene components required to stage that motion.
+ */
+public final class LotusTurntableModel extends LotusRingModel {
+    /**
+     * * Adds the exact turntable component owner to the common workspace selection.
+     */
+    public LotusTurntableModel() {
+        super("slow-turntable", Set.of(LotusTurntableLibrary.class));
+    }
+}

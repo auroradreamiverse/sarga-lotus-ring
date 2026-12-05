@@ -1,0 +1,139 @@
+package artwork.lotus.models.cuppetal
+
+import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.PetalRecipes
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.resultProperty
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleRow
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
+import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.valueKey
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+
+/**
+ * Builds the measured cup petal and publishes one owned body with its native collection.
+ *
+ * The recipe comes from the cup variant of the measured surface. The original native mesh is published once
+ * and is available for the cup to copy through its owned component input.
+ */
+class CupPetal : ArtistBlenderComponent<CupPetalSchema>(CupPetalSchema::class) {
+    private val millimetres =
+        NativeMetadataType.physicalLength(
+            LengthUnit.MILLIMETRE,
+            PrecisionConversion.AllowRounding,
+        )
+    private val root = componentRoot("AURORA_CUP_PETAL", originalIdentity(constant("$ID.collection")))
+    private val petal =
+        role(
+            "petal",
+            roleRow(
+                entityId = from(schema.cupEntity),
+                nativeName = from(schema.cupName),
+                dataName = constant("Cup Petal Prototype_Mesh"),
+                properties =
+                    originalIdentity(from(schema.cupEntity)) +
+                        roleProperties(
+                            property("aurora_petal_kind", NativeMetadataType.Text, from(schema.cupKind)),
+                            property("aurora_petal_length_mm", millimetres, from(schema.cupLength)),
+                            property("aurora_petal_arc_length_mm", millimetres, from(schema.cupLength)),
+                            property("aurora_petal_maximum_width_mm", millimetres, from(schema.cupWidth)),
+                            property("aurora_petal_maximum_relief_mm", millimetres, from(schema.cupRelief)),
+                            property(
+                                "aurora_petal_parameter_revision",
+                                NativeMetadataType.Text,
+                                from(schema.parameterRevision),
+                            ),
+                        ),
+            ),
+        )
+    private val component = modelOutput("component", petal)
+    private val nativeCollection = collectionOutput("collection", root)
+
+    /**
+     * Builds the measured cup petal and publishes one owned body with its native collection.
+     *
+     * The recipe comes from the cup variant of the measured surface. The original native mesh is published
+     * once and is available for the cup to copy through its owned component input.
+     */
+    override fun buildChoice() =
+        artistBuild {
+            // Build the selected surface variant from the same path, profile, and relief controls captured in the source measurements.
+            forms.petal(measurements.settings(schema.cupPetal)).use { recipe ->
+                val angles =
+                    if (measurements.get(schema.cupCenterlineModel).value == "piecewise_tangent_angles") {
+                        property(
+                            "aurora_petal_curve_angles_json",
+                            NativeMetadataType.encodedField(schema.cupAngleStations, ConfigurationFormat.JSON),
+                            from(schema.cupAngleStations),
+                        )
+                    } else {
+                        property("aurora_petal_curve_angles_json", NativeMetadataType.Text, constant("[]"))
+                    }
+                val properties =
+                    roleProperties(
+                        angles,
+                        resultProperty(
+                            "aurora_petal_chord_length_mm",
+                            recipe.valueKey(PetalRecipes.chordLength),
+                            millimetres,
+                        ),
+                    )
+                val body = create(recipe, petal, properties)
+
+                // Publish the original petal through both its model and collection roles for later private copying.
+                val collection = assemblies.group(root, body)
+                output(component, body)
+                output(nativeCollection, collection)
+            }
+        }
+
+    /**
+     * Declines inverse capture of the cup petal prototype.
+     *
+     * Sampling the native mesh cannot reconstruct the selected path, relief layers, and edge recipe from the
+     * original measurements.
+     */
+    override fun captureChoice() = unsupportedCapture(CaptureReason.UnobservableConstructionControls)
+
+    /**
+     * Attaches the source component and entity IDs to this native role for later selection and reuse.
+     *
+     * Downstream material, placement, and scene authoring can use these stable property values even if Blender
+     * allocates a different physical name.
+     */
+    private fun originalIdentity(entity: ValueBinding<String>) =
+        roleProperties(
+            property("aurora_component_id", NativeMetadataType.Text, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text, constant("model")),
+            property("aurora_entity_id", NativeMetadataType.Text, entity),
+            property("aurora_builder", NativeMetadataType.Text, constant("CupPetalBuilder")),
+        )
+
+    companion object {
+        const val ID = "lotus-cup-petal"
+        const val SCHEMA_REVISION = 1
+    }
+}
+
+@SourcePlan(
+    "cup-petal",
+    outputs = ["blend"],
+    inputs = [
+        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
+    ],
+)
+/**
+ * Declares the standalone cup petal plan against the original petal measurements.
+ * The selected output is the original model used by the cup placement recipe.
+ */
+class LotusCupPetalSourcePlan : LotusPlanEntry("cup-petal")

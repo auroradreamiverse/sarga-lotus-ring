@@ -1,0 +1,105 @@
+package artwork.lotus.measurements
+
+import aurora.dreamiverse.sarga.contracts.core.diagnostics.CreativeDiagnostic
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.Presence
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaReadContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaTypeIdentity
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaValidationContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaWriteContext
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredInput
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredKind
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.StructuredOutput
+import aurora.dreamiverse.sarga.libraries.components.definition.model.ContentPin
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba
+
+/**
+ * The Aurora colour is an ordered RGBA array in both original measurement encodings.
+ *
+ * The descriptor pins the red, green, blue, and alpha channel order. Invalid array length, nonnumeric
+ * channels, and values beyond finite binary64 retain their exact source field in the diagnostic.
+ */
+internal object LinearRgbaArray : SchemaType<LinearRgba> {
+    private const val ID = "artwork.lotus.linear-rgba-array"
+    override val identity =
+        SchemaTypeIdentity(
+            ID,
+            1,
+            ContentPin(
+                CanonicalJson.hash(ID, mapOf("channels" to listOf("r", "g", "b", "a"), "representation" to "binary64")),
+            ),
+        )
+    override val runtimeClass = LinearRgba::class.java
+
+    /**
+     * Reads the source field at its declared path and reports malformed input at the original location.
+     *
+     * A missing value remains distinct from an explicitly supplied value. Type and range failures use the
+     * selected field’s location and preserve its original spelling where the schema requires it.
+     */
+    override fun readAttribute(
+        input: StructuredInput,
+        field: SchemaField<LinearRgba>,
+        context: SchemaReadContext,
+    ): Presence<LinearRgba> {
+        val selected = context.attribute(input, field.path)
+        if (selected !is Presence.Present) return Presence.Missing
+        val original = selected.value
+        val path = context.path.resolve(field.path)
+        val located = context.forValue(path, original)
+        if (original.kind != StructuredKind.List) located.fail("CONFIGURATION_TYPE", "Expected an ordered RGBA array.")
+
+        // Check the number of ordered channels before accessing any individual color value.
+        val channels = original.elements()
+        if (channels.count != 4L) located.fail("CONFIGURATION_TYPE", "Expected four scene-linear colour channels.")
+
+        /**
+         * Checks the selected channel and converts its original numeric spelling to finite binary64.
+         */
+        fun number(index: Long): Double {
+            val channel = channels[index]
+            val channelContext = context.forValue(path.child(index.toString()), channel)
+            if (channel.kind !=
+                StructuredKind.Number
+            ) {
+                channelContext.fail("CONFIGURATION_TYPE", "Expected a numeric colour channel.")
+            }
+            return channel.number().toDoubleOrNull()?.takeIf { it.isFinite() }
+                ?: channelContext.fail(
+                    "CONFIGURATION_RANGE",
+                    "Colour channel must be representable as a finite binary64 number.",
+                )
+        }
+        return Presence.Present(LinearRgba(number(0L), number(1L), number(2L), number(3L)))
+    }
+
+    /**
+     * Returns extra schema diagnostics after the typed value has passed construction checks.
+     *
+     * The decoded value has already been checked by the value constructor. This method supplies only any
+     * additional field-specific diagnostics.
+     */
+    override fun validate(
+        value: LinearRgba,
+        context: SchemaValidationContext,
+    ): List<CreativeDiagnostic> = emptyList()
+
+    /**
+     * Writes the accepted value in the authored representation at the original field path.
+     *
+     * The writer uses the same bound field path as the reader and emits the same unit or channel order. It
+     * does not open or choose the destination document.
+     */
+    override fun writeAttribute(
+        output: StructuredOutput,
+        field: SchemaField<LinearRgba>,
+        value: LinearRgba,
+        context: SchemaWriteContext,
+    ) {
+        // Write the original red, green, blue, and alpha channel order.
+        val channels = doubleArrayOf(value.r, value.g, value.b, value.a)
+        output.attribute(field.path).list(4L) { index, channel -> channel.number(channels[index.toInt()].toString()) }
+    }
+}

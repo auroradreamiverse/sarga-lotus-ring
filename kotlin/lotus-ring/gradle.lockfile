@@ -1,5 +1,0 @@
-# This is a Gradle generated file for dependency locking.
-# Manual edits can break the build and are not advised.
-# This file is expected to be part of source control.
-# To regenerate this file, run: ./gradlew :lotus-ring:dependencies --write-locks
-empty=sargaCompileClasspath__component-band,sargaCompileClasspath__component-center-diamond,sargaCompileClasspath__component-cup,sargaCompileClasspath__component-cup-petal,sargaCompileClasspath__component-shoulder-petal,sargaCompileClasspath__main,sargaRuntimeClasspath__component-band,sargaRuntimeClasspath__component-center-diamond,sargaRuntimeClasspath__component-cup,sargaRuntimeClasspath__component-cup-petal,sargaRuntimeClasspath__component-shoulder-petal,sargaRuntimeClasspath__main

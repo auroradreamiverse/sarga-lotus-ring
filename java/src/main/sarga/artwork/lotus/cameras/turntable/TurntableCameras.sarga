@@ -1,0 +1,213 @@
+package artwork.lotus.cameras.turntable;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCamera;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameEndRule;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameRangeSpec;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.HandleSpec;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.NativeKeyInterpolation;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.OrientationRule;
+import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.PathMotionSpec;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.RoleSelection;
+import aurora.dreamiverse.sarga.libraries.blender.presentation.camera.model.CameraMemberRoles;
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.BlenderAssetTypes;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.FrameMapping;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults;
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy;
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy;
+import aurora.dreamiverse.sarga.libraries.components.port.model.CardinalityMax;
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortCategory;
+import aurora.dreamiverse.sarga.libraries.components.port.model.PortContract;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.FoundationParameterContracts;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.DataKind;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Extrapolation;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.Interpolation;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.ScalarStationSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.StationFieldSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.CurveSamples;
+import aurora.dreamiverse.sarga.libraries.geometry.curves.model.PathSpec;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+
+/**
+ * Builds the four measured turntable cameras and their individual movement actions.
+ * Native role names and output port IDs stay stable so the scene can bind its ordered camera cut list.
+ */
+public final class TurntableCameras extends ArtistBlenderComponent<TurntableCamerasSchema> {
+    public static final String ID = "lotus-ring-turntable-cameras";
+    public static final FrameRate RATE = FrameRate.of(24, 1);
+    public static final TimeDomainId DOMAIN = new TimeDomainId("lotus-ring-turntable");
+
+    private final EntityRole root = componentRoot("AURORA_TURNTABLE_CAMERAS");
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root);
+
+    // Every shot has its own camera body, optical data, tracking targets, and motion action.
+    private final Map<String, Shot> shots =
+        Map.of("wide_velvet_establishing", shot("wide_velvet_establishing", "Wide Velvet Establishing"),
+            "medium_ring_orbit", shot("medium_ring_orbit", "Medium Ring Orbit"), "diamond_macro",
+            shot("diamond_macro", "Diamond Macro Rotation"), "low_block_finale",
+            shot("low_block_finale", "Low Block-Edge Finale"));
+
+    /**
+     * Uses the measured camera schema so recipes and actions share the same named shot rows.
+     */
+    public TurntableCameras() {
+        super(TurntableCamerasSchema.class);
+    }
+
+    /**
+     * Resolves the measured rows and realizes each camera with its native support roles.
+     * Waits for each motion action before publishing its camera and grouping the final native rig.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var measurements = artwork.getMeasurements();
+            var specs = getSchema().cameraSettings(measurements);
+            var shotRows = getSchema().orderedShots(measurements);
+            var clock = new FrameMapping(DOMAIN, RATE, new TimePoint(DOMAIN, TimeSpan.seconds(0)));
+
+            // Execute native camera creation and motion in row order within the same artist invocation.
+            var members = new ArrayList<ArtworkModel>();
+            var pending = CompletableFuture.<Void>completedFuture(null);
+            for (int index = 0; index < shotRows.size(); index++) {
+                var row = shotRows.get(index);
+                var shot = Objects.requireNonNull(shots.get(row.id()), "Unknown turntable shot " + row.id());
+                var specification = specs.get(index);
+                var roles = new CameraMemberRoles(new RoleSelection.One(shot.data()),
+                    new RoleSelection.One(shot.target()), new RoleSelection.One(shot.focus()));
+
+                pending = pending.thenCompose(unused
+                    -> scope.realizeCamera(artwork.getCameras().camera(specification), shot.body(), roles)
+                        .thenCompose(camera -> {
+                            var values = ArtistValues.INSTANCE;
+                            var frames =
+                                new FrameRangeSpec(values.frameNumber(row.start()), values.frameNumber(row.end()),
+                                    FrameEndRule.Inclusive, values.frameRate(values.literal(24L), values.literal(1L)));
+
+                            // Frame the authored line with the original XYZ directions and live aim target.
+                            var x = values.direction(values.scalar(1), values.scalar(0), values.scalar(0));
+                            var y = values.direction(values.scalar(0), values.scalar(1), values.scalar(0));
+                            var z = values.direction(values.scalar(0), values.scalar(0), values.scalar(1));
+                            var path = new PathSpec.Line(row.startLocation(), row.endLocation(),
+                                values.frame(row.startLocation(), x, z), new CurveSamples.Count(values.literal(2L)));
+                            var stations = new StationFieldSpec(
+                                LargeSequence.of(new ScalarStationSpec(values.scalar(0), values.scalar(0)),
+                                    new ScalarStationSpec(values.scalar(1), values.scalar(1))),
+                                values.literal(Interpolation.LinearV1), values.literal(Extrapolation.Clamp));
+
+                            // Inclusive frame bounds determine the action clock without changing the camera's aim.
+                            var route = new PathMotionSpec(shot.body(), path, frames, stations,
+                                new OrientationRule.Aim(Objects.requireNonNull(specification.getAim())), y,
+                                values.literal(NativeKeyInterpolation.Bezier), HandleSpec.Automatic.INSTANCE);
+                            var begin = clock.timeAt(frames.getFirst().getValue());
+                            var interval = new TimeRange(begin, begin.plus(frames.getDuration()));
+
+                            return scope
+                                .call((artist, continuation)
+                                          -> artist.getMotion().applyPath(
+                                              route, camera, shot.action(), clock, interval, continuation))
+                                .thenAccept(action -> {
+                                    artwork.output(shot.output(), camera);
+                                    members.add(camera);
+                                    for (var support : camera.getSupportObjects()) members.add(support);
+                                });
+                        }));
+            }
+
+            return pending.thenCompose(unused -> scope.group(root, members.toArray(ArtworkModel[] ::new)))
+                .thenAccept(group -> artwork.output(component, group));
+        });
+    }
+
+    /**
+     * Declines inverse capture because the native camera rig cannot recover all authored motion controls.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Declares the native camera, optical data, tracking objects and action under one exact shot ID.
+     * Camera and motion ports use the same hyphenated key used by the movie workspace.
+     */
+    private Shot shot(String id, String title) {
+        var name = "Turntable Camera — " + title;
+        var body = role("lotus_ring.turntable.camera." + id, name,
+            roleProperties(property("aurora_view_id", NativeMetadataType.Text.INSTANCE, constant(id)),
+                property("aurora_view_title", NativeMetadataType.Text.INSTANCE, constant(title))));
+        var data = role("lotus_ring.turntable.camera." + id + ".data", name);
+        var target = role("lotus_ring.turntable.target." + id, "Turntable Target — " + title);
+        var focus = role("lotus_ring.turntable.focus." + id, "Turntable Focus — " + title);
+
+        // These support roles go into the camera's native closure while the action is a separate export.
+        var key = id.replace('_', '-');
+        var output = cameraOutput(key, body, new EntityRoleMember.Data(data, DataKind.CAMERA),
+            new EntityRoleMember.Native(target, NativeKind.OBJECT, EntityRoleVisibility.Closure),
+            new EntityRoleMember.Native(focus, NativeKind.OBJECT, EntityRoleVisibility.Closure));
+        var action = role("lotus_ring.turntable.action." + id, name + " Motion");
+        var actionOutput = getPorts().output(key + "-motion",
+            new PortContract<>(PortCategory.ASSET,
+                FoundationParameterContracts.registered(BlenderAssetTypes.actions, BlenderAssetTypes.actions.getId(),
+                    BlenderAssetTypes.actions.getValueSchemaVersion())),
+            0, new CardinalityMax.Finite(1));
+        roleMembers(actionOutput, new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export));
+        return new Shot(body, data, target, focus, action, output);
+    }
+
+    /**
+     * Registers the measured camera author and contribution output under the caller's exact component owner.
+     * Both the standalone camera plan and the studio turntable use the same faceted artist profile.
+     */
+    public static void registerLotusTurntableCameras(RegistryBuilder registry, ComponentOwner.ProjectLocal owner) {
+        var profile = providedFacetedArtistProfile(registry.freeze());
+        registerComponentAuthor(registry, TurntableCameras::new, TurntableCamerasSchema.class, owner, ID, 1,
+            new ComponentAuthorDefaults(
+                profile.getReference(), new PublicationPolicy.Contribution(MetadataPolicy.None.INSTANCE)));
+    }
+
+    /**
+     * Keeps a shot's native camera, supporting roles, action, and camera output associated across creation and motion.
+     */
+    private record Shot(EntityRole body, EntityRole data, EntityRole target, EntityRole focus, EntityRole action,
+        ArtworkOutputKey<BlenderObjectAsset, ArtworkCamera> output) {}
+}

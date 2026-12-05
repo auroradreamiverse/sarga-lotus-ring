@@ -1,0 +1,142 @@
+package artwork.lotus.animation;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.DurationType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.QuantityEncoding;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.DurationUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan;
+
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Binds the measured frame range, rotation and pivot used by the turntable. The animated entity list limits
+ * the action to the ring while the remaining scene stays in its saved pose.
+ */
+public final class TurntableAnimationSchema extends ConfigurationSchema {
+    private final SchemaScope parameters = scope("values.parameters");
+    private final SchemaField<Long> fps = parameter("fps", new IntegerType(1L, Long.MAX_VALUE));
+    private final SchemaField<Long> frameStart = parameter("frame_start", new IntegerType());
+    private final SchemaField<Long> frameEnd = parameter("frame_end", new IntegerType());
+    private final SchemaField<TimeSpan> duration =
+        parameter("duration_seconds", new DurationType(DurationUnit.SECOND, QuantityEncoding.Scalar, null, null));
+    private final SchemaField<String> axis = parameter("rotation_axis", new EnumType(Set.of("X", "Y", "Z")));
+    private final SchemaField<FiniteScalar> turns =
+        parameter("turns", ScalarType.Companion.binary64(PrecisionConversion.AllowRounding));
+    private final SchemaField<String> interpolation = parameter("interpolation", new EnumType(Set.of("LINEAR")));
+    private final SchemaField<LargeSequence<? extends Length>> pivot = parameter("root_xyz_mm",
+        new ListType<>(new LengthType(LengthUnit.MILLIMETRE,
+                           new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding,
+                               RoundingMode.HALF_EVEN, null),
+                           QuantityEncoding.Scalar, null, null),
+            3L, 3L));
+    private final SchemaField<LargeSequence<? extends String>> animatedEntities =
+        parameter("animated_entities", new ListType<>(new StringType(1L, null), 1L, null));
+
+    /**
+     * Registers the construction block and fixes the source identity and schema revision to the declared
+     * turntable format.
+     */
+    public TurntableAnimationSchema() {
+        constructionValues("values");
+        locked("schema_version", new IntegerType(1L, 1L));
+        locked("measurement_id", new StringType(1L, null));
+        locked("component.id", new EnumType(Set.of("lotus-ring-turntable-animation")));
+        locked("component.version", new EnumType(Set.of("1.0.0")));
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Returns the measured rate used when converting frame indices into scene-clock time.
+     */
+    public SchemaField<Long> getFps() {
+        return fps;
+    }
+
+    /**
+     * Returns the first authored frame. Motion begins at its exact time on the scene clock.
+     */
+    public SchemaField<Long> getFrameStart() {
+        return frameStart;
+    }
+
+    /**
+     * Returns the inclusive final frame at which the last rotation key is placed.
+     */
+    public SchemaField<Long> getFrameEnd() {
+        return frameEnd;
+    }
+
+    /**
+     * Returns the authored duration field used to check the measured time span.
+     */
+    public SchemaField<TimeSpan> getDuration() {
+        return duration;
+    }
+
+    /**
+     * Returns the selected Euler rotation axis in the staged product space.
+     */
+    public SchemaField<String> getAxis() {
+        return axis;
+    }
+
+    /**
+     * Returns the authored number of full turns, which is converted to the final angle in radians.
+     */
+    public SchemaField<FiniteScalar> getTurns() {
+        return turns;
+    }
+
+    /**
+     * Returns the declared interpolation policy for the rotation channel.
+     */
+    public SchemaField<String> getInterpolation() {
+        return interpolation;
+    }
+
+    /**
+     * Returns the ordered XYZ lengths of the pivot in the saved studio root’s local coordinate space.
+     */
+    public SchemaField<LargeSequence<? extends Length>> getPivot() {
+        return pivot;
+    }
+
+    /**
+     * Returns the exact authored entity IDs whose placement is controlled by the turntable.
+     */
+    public SchemaField<LargeSequence<? extends String>> getAnimatedEntities() {
+        return animatedEntities;
+    }
+
+    /**
+     * Declares a required measured field under the turntable parameters with its supplied schema type.
+     */
+    private <T> SchemaField<T> parameter(String name, SchemaType<T> type) {
+        return parameters.required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Adds a required identity or revision field that capture cannot rewrite.
+     */
+    private <T> void locked(String name, SchemaType<T> type) {
+        required(name, type, null, type.getMeasurement(), false, List.of());
+    }
+}

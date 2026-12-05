@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored shoulder-petal model and its measured predecessors.
+ */
+public final class LotusShoulderPetalModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the shoulder-petal selector.
+     */
+    public LotusShoulderPetalModel() {
+        super("shoulder-petal");
+    }
+}

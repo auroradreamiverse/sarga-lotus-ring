@@ -10,4 +10,3 @@ build/
 /kotlin/results/
 /java/results/
 blender-package.local.properties
-**/docs/*.dplan

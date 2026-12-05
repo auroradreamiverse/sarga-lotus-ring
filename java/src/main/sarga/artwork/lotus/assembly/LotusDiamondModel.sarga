@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored center-diamond model and its measured predecessors.
+ */
+public final class LotusDiamondModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the center-diamond selector.
+     */
+    public LotusDiamondModel() {
+        super("center-diamond");
+    }
+}

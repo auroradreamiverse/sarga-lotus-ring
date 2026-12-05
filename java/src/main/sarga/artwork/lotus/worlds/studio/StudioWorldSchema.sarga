@@ -1,0 +1,73 @@
+package artwork.lotus.worlds.studio;
+
+import artwork.lotus.measurements.LinearRgbaArray;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.authoring.WorldSpecsKt;
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.model.BackgroundSpec;
+import aurora.dreamiverse.sarga.libraries.blender.scene.world.model.WorldSpec;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.SchemaScope;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.BoundFragment;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.RayMixPolicy;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+
+import java.util.List;
+import java.util.Set;
+
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+
+/**
+ * Defines the camera-visible background and the lighting environment as separately measured color and strength
+ * pairs. The bound world uses both in the same scene.
+ */
+public final class StudioWorldSchema extends ConfigurationSchema {
+    private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
+    private final SchemaScope camera = scope("values.parameters.camera_background");
+    private final SchemaScope environment = scope("values.parameters.studio_environment");
+    public final SchemaField<LinearRgba> cameraColour = parameter(camera, "color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<FiniteScalar> cameraStrength = parameter(camera, "strength", scalar);
+    public final SchemaField<LinearRgba> environmentColour =
+        parameter(environment, "color_rgba", LinearRgbaArray.INSTANCE);
+    public final SchemaField<FiniteScalar> environmentStrength = parameter(environment, "strength", scalar);
+    public final BoundFragment<WorldSpec.CameraEnvironment> world =
+        WorldSpecsKt.bind(WorldSpec.CameraEnvironment.Companion,
+            WorldSpecsKt.bind(BackgroundSpec.Companion, from(cameraColour), from(cameraStrength)),
+            WorldSpecsKt.bind(BackgroundSpec.Companion, from(environmentColour), from(environmentStrength)),
+            constant(RayMixPolicy.CameraVsNonCamera));
+
+    /**
+     * Registers the exact component and measurement identity, revision and construction block before world
+     * settings are resolved.
+     */
+    public StudioWorldSchema() {
+        constructionValues("values");
+        locked("schema_version", new IntegerType(1L, 1L));
+        locked("measurement_id", new StringType());
+        locked("component.id", new EnumType(Set.of(StudioWorld.ID)));
+        locked("component.version", new EnumType(Set.of(StudioWorld.VERSION)));
+        metadata("values.schema_version");
+    }
+
+    /**
+     * Declares a required named parameter inside the selected camera or environment record with its exact
+     * measurement type.
+     */
+    private static <T> SchemaField<T> parameter(SchemaScope scope, String name, SchemaType<T> type) {
+        return scope.required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+
+    /**
+     * Declares a required world identity or revision field that inverse capture cannot change.
+     */
+    private <T> void locked(String name, SchemaType<T> type) {
+        required(name, type, null, type.getMeasurement(), false, List.of());
+    }
+}

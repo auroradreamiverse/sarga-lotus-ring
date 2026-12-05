@@ -1,0 +1,452 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.AssemblySpec;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.InstanceSet;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ReuseSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyExistingMembers;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPolicy;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyPublication;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyReuse;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyTransforms;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.InstanceSpec;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.OccurrenceId;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.PrototypeMetricMethod;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.PrototypeMetricSelection;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.SourceFrameSelection;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.SupportAttachmentPlacement;
+import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.SupportRingSourceSpec;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.SurfaceGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.TextureGroupInterface;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.EntitySelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.EntitySelectionFallback;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.OutputRequirement;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.OwnedResourceSelection;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.SourceGeometryTransform;
+import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.authoring.NativeRolePropertyCodecs;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.authoring.RecipeKeys;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.BlenderCaptureContext;
+import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.EntityRoleVisibility;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderCollectionAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.BlenderObjectAsset;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.EntityRole;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeAddress;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataValue;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeNameChoice;
+import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
+import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
+import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
+import aurora.dreamiverse.sarga.libraries.components.component.model.SourceExpectations;
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.PlacementAtSpecBindingsKt;
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey;
+import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SocketRef;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Objects;
+
+import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
+import static aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.NativeMetadataPropertiesKt.resultProperty;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
+import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
+import static aurora.dreamiverse.sarga.libraries.components.component.authoring.ComponentOperationsKt.unsupportedCapture;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.from;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.fromCount;
+
+/**
+ * Fits the saved band, cup, shoulder petal and stone into the complete ring.
+ * The copy and fit preserve component identities and source geometry so the studio can assign materials to exact
+ * observed members.
+ */
+public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAssemblySchema> {
+    public static final String ID = "lotus-ring-assembly";
+    public static final int SCHEMA_REVISION = 1;
+    public static final String RIGHT = "lotus_ring.shoulder_petal.right";
+    public static final String LEFT = "lotus_ring.shoulder_petal.left";
+
+    private final NativeMetadataType<Length> millimetres =
+        NativeMetadataType.Companion.physicalLength(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding);
+    private final NativeMetadataType<Point3> pointMm =
+        NativeMetadataType.Companion.physicalPoint(LengthUnit.MILLIMETRE, PrecisionConversion.AllowRounding);
+    private final NativeMetadataType<Angle> degrees = NativeMetadataType.Companion.physicalAngle(AngleUnit.DEGREE);
+
+    // Every predecessor is bound to an exact admitted model or collection port.
+    private final EntityRole root = componentRoot("AURORA_LOTUS_RING_ASSEMBLY", identity(ID + ".collection"));
+    private final ArtworkInputKey<BlenderObjectAsset, ArtworkModel, TextureGroupInterface, SurfaceGroupInterface> band =
+        modelInput("band");
+    private final
+        ArtworkInputKey<BlenderCollectionAsset, ArtworkCollection, TextureGroupInterface, SurfaceGroupInterface> cup =
+            collectionInput("cup");
+    private final ArtworkInputKey<BlenderObjectAsset, ArtworkModel, TextureGroupInterface, SurfaceGroupInterface>
+        shoulder = modelInput("shoulder_petal");
+    private final ArtworkInputKey<BlenderObjectAsset, ArtworkModel, TextureGroupInterface, SurfaceGroupInterface>
+        diamond = modelInput("diamond");
+
+    // Store the measured placement result on each translated object and the actual contact height on the lower support
+    // ring.
+    private final RoleProperties offset = roleProperties(
+        resultProperty("aurora_assembly_z_offset_mm", RecipeKeys.SupportAttachment.INSTANCE.getOffset(), millimetres));
+    private final EntityRole bandRole =
+        role("lotus_ring.band", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Companion.getEmpty());
+    private final EntityRole cupRole = role("cup-objects", NativeNameChoice.PreserveDisplayLabel.INSTANCE, offset);
+    private final EntityRole lowerRole =
+        role("lotus_ring.cup.lower_ring", NativeNameChoice.PreserveDisplayLabel.INSTANCE,
+            offset.plus(roleProperties(resultProperty(
+                "aurora_band_attachment_z_mm", RecipeKeys.SupportAttachment.INSTANCE.getHitZ(), millimetres))));
+    private final EntityRole diamondRole =
+        role("lotus_ring.center_stone", NativeNameChoice.PreserveDisplayLabel.INSTANCE, offset);
+    private final EntityRole right = fittedRole(RIGHT, "Shoulder Petal Right");
+    private final EntityRole left = fittedRole(LEFT, "Shoulder Petal Left");
+
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> setting = modelOutput("setting",
+        new EntityRoleMember[] {member(bandRole), member(lowerRole), member(cupRole), member(diamondRole)},
+        LargeSequence.empty());
+    private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> shoulders =
+        modelOutput("shoulder-petals", new EntityRoleMember[] {member(right), member(left)}, LargeSequence.empty());
+
+    // Verify the exact authored member counts and copy provenance of the completed native model.
+    private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
+        collectionOutput("component", root,
+            LargeSequence.of(OutputRequirement.MemberCount.Companion.bind(ModelSelection.Declared.INSTANCE,
+                                 fromCount(getSchema().validationExpectedAssemblyObjectCount)),
+                OutputRequirement.MemberCount.Companion.bind(new ModelSelection.Roles(LargeSequence.of(right, left)),
+                    fromCount(getSchema().validationShoulderPetalCount)),
+                new OutputRequirement.SourceGeometryEquivalent(new ModelInput.Port(band),
+                    new ModelSelection.Role(bandRole), SourceGeometryTransform.DeclaredRigid),
+                new OutputRequirement.SourceGeometryEquivalent(new ModelInput.Port(cup),
+                    new ModelSelection.SourceComponent("lotus-ring-cup"), SourceGeometryTransform.DeclaredRigid),
+                new OutputRequirement.SourceGeometryEquivalent(new ModelInput.Port(diamond),
+                    new ModelSelection.Role(diamondRole), SourceGeometryTransform.DeclaredRigid),
+                new OutputRequirement.SourceGeometryEquivalent(new ModelInput.Port(shoulder),
+                    new ModelSelection.Role(right), SourceGeometryTransform.DeclaredRigid),
+                new OutputRequirement.ScopeOnly(OwnedResourceSelection.ModelGeometry)));
+
+    /**
+     * Binds the measured assembly schema before accepting any predecessor or authoring a native copy.
+     */
+    public LotusRingAssembly() {
+        super(LotusRingAssemblySchema.class);
+    }
+
+    /**
+     * Checks admitted source identities and prototype measurements, builds the setting, and fits the mirrored
+     * shoulders. Each native fitting step observes the current result of its predecessor before publishing the three
+     * typed ports.
+     */
+    @Override
+    protected ArtistBuildChoice buildChoice() {
+        return artistBuildJava(scope -> {
+            var artwork = scope.getArtwork();
+            var schema = getSchema();
+            var values = artwork.getMeasurements();
+            schema.validateAssembly(values);
+
+            // Validate native source identities before any reuse so a similarly named object cannot act as the
+            // prototype.
+            var bandInput = artwork.input(band);
+            var cupInput = artwork.input(cup);
+            var shoulderInput = artwork.input(shoulder);
+            var diamondInput = artwork.input(diamond);
+            var cupObjects = cupInput.single().getObjects();
+            var lowerId = values.get(schema.settingPlacementLowerCupRingEntityId).getValue();
+            var lowerSource = entity(cupObjects, lowerId);
+            var shoulderSource = entity(
+                shoulderInput.single().getObjects(), values.get(schema.shoulderPlacementSourceEntityId).getValue());
+
+            var expected = new LinkedHashMap<String, List<String>>();
+            var records = schema.partRecord.getSchema();
+            for (var row : values.rows(schema.components).getRows()) {
+                expected.put(row.getValues().get(records.componentId), row.getValues().get(records.entityIds).toList());
+            }
+            requireEntities(bandInput.single().getObjects(), expected.get("lotus-ring-band"));
+            requireEntities(cupObjects, expected.get("lotus-ring-cup"));
+            requireEntities(shoulderInput.single().getObjects(), expected.get("lotus-shoulder-petal"));
+            requireEntities(diamondInput.single().getObjects(), expected.get("lotus-center-diamond"));
+
+            // The original native metadata stores these dimensions in millimetres, which is also the tolerance unit
+            // here.
+            var cupPetal = entity(cupObjects, "lotus_ring.cup_petal.030");
+            var tolerance = values.get(schema.validationLinearToleranceMm).getValue().inMeters() * 1000;
+            require(close(number(shoulderSource, "aurora_petal_arc_length_mm"),
+                        number(cupPetal, "aurora_petal_length_mm"), tolerance),
+                "Shoulder and cup petal arc lengths differ.");
+            require(close(number(shoulderSource, "aurora_petal_maximum_width_mm"),
+                        number(cupPetal, "aurora_petal_maximum_width_mm"), tolerance),
+                "Shoulder and cup petal widths differ.");
+
+            // Preserve each predecessor's saved transform before translating only the setting members selected by
+            // contact.
+            var world = new CoordinateSpaceId("world");
+            var frame =
+                new Frame(Point3.meters(world, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+            var unchanged =
+                values.settings(PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, constant(frame)));
+            var bandOccurrence = new ModelInput.Occurrence(
+                artwork.getAssemblies().source(band.getKey(), bandInput.getSources().single().getOccurrenceIndex()));
+            var cupOccurrence = new ModelInput.Occurrence(
+                artwork.getAssemblies().source(cup.getKey(), cupInput.getSources().single().getOccurrenceIndex()));
+            var diamondOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
+                diamond.getKey(), diamondInput.getSources().single().getOccurrenceIndex()));
+            var shoulderOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
+                shoulder.getKey(), shoulderInput.getSources().single().getOccurrenceIndex()));
+
+            // Split the lower cup support from the remaining cup objects so its fitting evidence gets the correct role.
+            var remainder = new ArrayList<NativeAddress>();
+            for (String id : expected.get("lotus-ring-cup")) {
+                if (!id.equals(lowerId))
+                    remainder.add(entity(cupObjects, id).getAddress());
+            }
+            var parts = LargeSequence.of(
+                instance("band", bandOccurrence, unchanged, bandRole, ModelSelection.Declared.INSTANCE),
+                instance(
+                    "cup-lower-ring", cupOccurrence, unchanged, lowerRole, members(List.of(lowerSource.getAddress()))),
+                instance("cup-objects", cupOccurrence, unchanged, cupRole, members(remainder)),
+                instance("diamond", diamondOccurrence, unchanged, diamondRole, ModelSelection.Declared.INSTANCE));
+            var policy = new AssemblyPolicy(AssemblyReuse.CopyObjectsSharedData, AssemblyTransforms.PreserveSavedWorld,
+                AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.ContributeToParent);
+            var recipe = artwork.getAssemblies().assemble(new AssemblySpec(parts, policy, LargeSequence.empty()));
+
+            return scope.<ArtworkModel>call((artist, continuation) -> artist.realize(recipe, continuation))
+                .thenCompose(fittedSetting -> {
+                    var translated = values.get(schema.settingPlacementTranslatedComponentIds).getValue().toList();
+                    var targets = new ArrayList<NativeAddress>();
+                    for (var object : fittedSetting.getObjects()) {
+                        if (translated.contains(text(object, "aurora_component_id")))
+                            targets.add(object.getAddress());
+                    }
+
+                    // Find the contact using the current owned support, then apply translation only to the configured
+                    // members.
+                    var lowerAddress = entity(fittedSetting.getObjects(), lowerId).getAddress();
+                    return scope
+                        .<SocketRef>call((artist, continuation)
+                                             -> artist.getSockets().supportRing(
+                                                 fittedSetting, supportRing(lowerAddress), continuation))
+                        .thenCompose(support
+                            -> scope.<SupportAttachmentPlacement>call(
+                                (artist, continuation)
+                                    -> artist.getInteractions().attachSupport(
+                                        schema.supportAttachment(values, support, members(targets)), continuation)))
+                        .thenCompose(attachment
+                            -> scope.call((artist, continuation)
+                                              -> artist.getPlacement().apply(fittedSetting, attachment, continuation)))
+                        .thenCompose(attachment -> {
+                            require(values.get(schema.shoulderPlacementCupRootEntityId).getValue().equals(lowerId),
+                                "Shoulder root must use the lower support ring");
+
+                            // Read the support again after translation. The mirrored fit must use its current world
+                            // frame.
+                            return scope.<SocketRef>call((artist, continuation)
+                                                             -> artist.getSockets().supportRing(fittedSetting,
+                                                                 supportRing(lowerAddress), continuation));
+                        })
+                        .thenCompose(shoulderRing -> {
+                            var metrics = new PrototypeMetricSelection.FromProperties(
+                                length("aurora_petal_arc_length_mm"), length("aurora_petal_chord_length_mm"),
+                                PrototypeMetricMethod.SourceDeclaredMetricsV1);
+                            return scope.<InstanceSet>call((artist, continuation) -> {
+                                var asset =
+                                    artist.getAssets().use(new ReuseSpec(shoulderInput, AssetReuse.SharedUnchangedData,
+                                        right, members(List.of(shoulderSource.getAddress())),
+                                        SourceExpectations.Companion.getEmpty()));
+                                return artist.getInteractions().fitMirrored(asset,
+                                    schema.shoulders(values, shoulderRing, shoulderOccurrence, metrics), continuation);
+                            });
+                        })
+                        .thenCompose(fitted
+                            -> scope.<ArtworkModel>call(
+                                (artist, continuation) -> artist.create(fitted, right, continuation)))
+                        .thenCompose(
+                            fittedPetals -> scope.group(root, fittedSetting, fittedPetals).thenAccept(collection -> {
+                                // Expose the fitted setting and the mirrored pair alongside their owning collection.
+                                artwork.output(setting, fittedSetting);
+                                artwork.output(shoulders, fittedPetals);
+                                artwork.output(component, collection);
+                            }));
+                });
+        });
+    }
+
+    /**
+     * Declines inverse capture because the finished ring cannot reconstruct its separate input measurements or exact
+     * fit policies.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected ArtistCaptureChoice<BlenderCaptureContext> captureChoice() {
+        return (ArtistCaptureChoice<BlenderCaptureContext>) (ArtistCaptureChoice<?>) unsupportedCapture(
+            CaptureReason.UnobservableConstructionControls);
+    }
+
+    /**
+     * Marks a declared native object role as exported with its typed model port.
+     */
+    private static EntityRoleMember.Native member(EntityRole role) {
+        return new EntityRoleMember.Native(role, NativeKind.OBJECT, EntityRoleVisibility.Export);
+    }
+
+    /**
+     * Binds only the explicit admitted member addresses, in authored order.
+     */
+    private static ModelSelection.Members members(List<NativeAddress> addresses) {
+        return new ModelSelection.Members(LargeSequence.inline(addresses));
+    }
+
+    /**
+     * Binds one exact saved predecessor and its selected members to a receiving assembly role.
+     */
+    private static InstanceSpec instance(
+        String id, ModelInput.Occurrence source, PlacementSpec placement, EntityRole role, ModelSelection selection) {
+        return new InstanceSpec(
+            new OccurrenceId(id), source, placement, role, selection, null, null, RoleProperties.Companion.getEmpty());
+    }
+
+    /**
+     * Selects the current support frame and the measured metadata carrying its physical ring dimensions.
+     */
+    private static SupportRingSourceSpec supportRing(NativeAddress address) {
+        return new SupportRingSourceSpec(new EntitySelection(List.of(address), EntitySelectionFallback.Reject),
+            length("aurora_outer_diameter_mm"), length("aurora_section_diameter_mm"), length("aurora_center_z_mm"),
+            SourceFrameSelection.CurrentWorld);
+    }
+
+    /**
+     * Returns the registered native property codec with the original explicit millimetre unit.
+     */
+    private static MetadataKey<Length> length(String key) {
+        return NativeRolePropertyCodecs.INSTANCE.lengthMetadata(key, LengthUnit.MILLIMETRE);
+    }
+
+    /**
+     * Reads exactly one property by its authored key and rejects ambiguous or missing values.
+     */
+    private static NativeMetadataValue value(ArtworkObject object, String key) {
+        NativeMetadataValue selected = null;
+        for (var property : object.getDescriptor().getProperties().getProperties()) {
+            if (property.getName().equals(key)) {
+                if (selected != null)
+                    throw new IllegalArgumentException("Duplicate source property " + key);
+                selected = property.getValue();
+            }
+        }
+        return Objects.requireNonNull(selected, "Missing source property " + key);
+    }
+
+    /**
+     * Reads an admitted textual native property used to select the original component or entity.
+     */
+    private static String text(ArtworkObject object, String key) {
+        return ((NativeMetadataValue.Text) value(object, key)).getValue();
+    }
+
+    /**
+     * Reads the admitted floating metadata used by the source dimension checks.
+     */
+    private static double number(ArtworkObject object, String key) {
+        return ((NativeMetadataValue.Floating) value(object, key)).getValue();
+    }
+
+    /**
+     * Compares dimensions using the larger of the authored absolute tolerance and the original relative rounding
+     * tolerance.
+     */
+    private static boolean close(double first, double second, double tolerance) {
+        return Math.abs(first - second) <= Math.max(tolerance, 1e-9 * Math.max(Math.abs(first), Math.abs(second)));
+    }
+
+    /**
+     * Selects exactly one observed object by the original authored entity ID within the given source.
+     */
+    private static ArtworkObject entity(Iterable<? extends ArtworkObject> objects, String id) {
+        ArtworkObject selected = null;
+        for (var object : objects) {
+            if (text(object, "aurora_entity_id").equals(id)) {
+                if (selected != null)
+                    throw new IllegalArgumentException("Duplicate assembly source entity " + id);
+                selected = object;
+            }
+        }
+        return Objects.requireNonNull(selected, "Missing assembly source entity " + id);
+    }
+
+    /**
+     * Checks that an admitted source exposes exactly the authored entity set and member count.
+     */
+    private static void requireEntities(Iterable<? extends ArtworkObject> objects, List<String> expected) {
+        var ids = new ArrayList<String>();
+        for (var object : objects) ids.add(text(object, "aurora_entity_id"));
+        require(ids.size() == expected.size() && new HashSet<>(ids).equals(new HashSet<>(expected)),
+            "Assembly source entity ids differ: " + ids);
+    }
+
+    /**
+     * Binds the mirrored shoulder role and the registered observations from its fit.
+     * Metadata records the actual contact frame, error, and source dimensions rather than derived display labels.
+     */
+    private EntityRole fittedRole(String id, String name) {
+        var fit = RecipeKeys.MirroredContact.INSTANCE;
+        return role(id, name,
+            identity(id).plus(
+                roleProperties(property("aurora_petal_kind", NativeMetadataType.Text.INSTANCE, constant("shoulder")),
+                    property("aurora_source_component_id", NativeMetadataType.Text.INSTANCE,
+                        from(getSchema().shoulderPlacementSourceComponentId)),
+                    property("aurora_rotation_about_centerline_deg", degrees,
+                        from(getSchema().shoulderPlacementRotationAboutCenterlineDeg)),
+                    property(
+                        "aurora_longitudinal_scale", NativeMetadataType.Scalar.INSTANCE, constant(new FiniteScalar(1))),
+                    resultProperty("aurora_root_mm", fit.getRoot(), pointMm),
+                    resultProperty("aurora_band_contact_mm", fit.getContact(), pointMm),
+                    resultProperty("aurora_contact_error_mm", fit.getError(), millimetres),
+                    resultProperty("aurora_source_arc_length_mm", fit.getSourceArc(), millimetres),
+                    resultProperty("aurora_source_chord_length_mm", fit.getSourceChord(), millimetres),
+                    resultProperty("aurora_assembled_chord_length_mm", fit.getChord(), millimetres),
+                    resultProperty("aurora_surface_normal", fit.getNormal(), NativeMetadataType.Direction.INSTANCE),
+                    resultProperty("aurora_lateral_axis", fit.getLateral(), NativeMetadataType.Direction.INSTANCE),
+                    resultProperty("aurora_actual_tip_spread_mm", fit.getTipSpread(), millimetres))));
+    }
+
+    /**
+     * Attaches the stable assembly producer and authored entity IDs before creating native roles.
+     */
+    private static RoleProperties identity(String id) {
+        return roleProperties(property("aurora_component_id", NativeMetadataType.Text.INSTANCE, constant(ID)),
+            property("aurora_component_type", NativeMetadataType.Text.INSTANCE, constant("assembly")),
+            property("aurora_entity_id", NativeMetadataType.Text.INSTANCE, constant(id)),
+            property("aurora_builder", NativeMetadataType.Text.INSTANCE, constant("LotusRingAssemblyBuilder")));
+    }
+
+    /**
+     * Rejects violated fit requirements inside the active assembly operation.
+     */
+    private static void require(boolean valid, String message) {
+        if (!valid)
+            throw new IllegalArgumentException(message);
+    }
+}

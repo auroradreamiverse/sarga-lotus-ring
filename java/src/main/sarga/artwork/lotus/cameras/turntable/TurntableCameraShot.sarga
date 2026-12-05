@@ -1,0 +1,44 @@
+package artwork.lotus.cameras.turntable;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaField;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+
+import java.util.List;
+
+/**
+ * Declares one ordered camera shot: authored identity, inclusive frame interval, optics, and path endpoints.
+ * Its aim and focus coordinates stay independent of the moving optical body.
+ */
+public final class TurntableCameraShot extends ConfigurationSchema {
+    public final SchemaField<String> id = measured("id", new StringType(1L, null));
+    public final SchemaField<String> title = measured("title", new StringType(1L, null));
+
+    // Inclusive frame bounds used when constructing the camera motion action.
+    public final SchemaField<Long> frameStart = measured("frame_start", new IntegerType(1L, null));
+    public final SchemaField<Long> frameEnd = measured("frame_end", new IntegerType(1L, null));
+
+    public final SchemaField<LargeSequence<Length>> startLocation =
+        measured("location_start_xyz_mm", TurntableCamerasSchema.POSITION);
+    public final SchemaField<LargeSequence<Length>> endLocation =
+        measured("location_end_xyz_mm", TurntableCamerasSchema.POSITION);
+    public final SchemaField<LargeSequence<Length>> target = measured("target_xyz_mm", TurntableCamerasSchema.POSITION);
+    public final SchemaField<LargeSequence<Length>> focus = measured("focus_xyz_mm", TurntableCamerasSchema.POSITION);
+    public final SchemaField<Length> lens = measured("lens_mm", TurntableCamerasSchema.MILLIMETRES);
+    public final SchemaField<FiniteScalar> fStop =
+        measured("f_stop", ScalarType.Companion.binary64(PrecisionConversion.AllowRounding));
+
+    /**
+     * Declares a field in the current shot row with the original schema type and measurement defaults.
+     */
+    private <T> SchemaField<T> measured(String name, SchemaType<T> type) {
+        return required(name, type, null, type.getMeasurement(), true, List.of());
+    }
+}

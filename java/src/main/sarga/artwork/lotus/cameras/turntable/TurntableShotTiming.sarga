@@ -1,0 +1,11 @@
+package artwork.lotus.cameras.turntable;
+
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.ArtistValue;
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
+
+/**
+ * Retains a shot's original ID, measured frame bounds and world-space path endpoints.
+ * The camera author uses this row to bind motion to the matching output port.
+ */
+public record TurntableShotTiming(String id, ArtistValue<Long> start, ArtistValue<Long> end,
+    ArtistValue<Point3> startLocation, ArtistValue<Point3> endLocation) {}

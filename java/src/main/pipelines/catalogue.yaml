@@ -1,0 +1,36 @@
+schema_version: 1
+catalogue:
+  id: artwork.lotusdiamondring.pipelines
+  version: 1
+  owner: artwork.lotus.LotusLibrary
+  code_modules:
+  - project: ":"
+    target: main
+  pipelines:
+  - id: lotus-ring-product-visualization
+    version: 1
+    definition:
+      path: src/main/pipelines/lotus-ring-product-visualization/definition.yaml
+      format: YAML
+    sarga:
+      symbol: artwork.lotus.pipelines.productVisualizationPipeline
+      source: src/main/pipelines/lotus-ring-product-visualization/ProductVisualizationPipeline.sarga
+    dependencies: []
+  - id: lotus-ring-photoshoot
+    version: 1
+    definition:
+      path: src/main/pipelines/lotus-ring-photoshoot/definition.yaml
+      format: YAML
+    sarga:
+      symbol: artwork.lotus.pipelines.photoshootPipeline
+      source: src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.sarga
+    dependencies: []
+  - id: lotus-ring-slow-turntable
+    version: 1
+    definition:
+      path: src/main/pipelines/lotus-ring-slow-turntable/definition.yaml
+      format: YAML
+    sarga:
+      symbol: artwork.lotus.pipelines.turntablePipeline
+      source: src/main/pipelines/lotus-ring-slow-turntable/TurntablePipeline.sarga
+    dependencies: []

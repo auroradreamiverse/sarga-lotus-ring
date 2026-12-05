@@ -1,0 +1,13 @@
+package artwork.lotus.assembly;
+
+/**
+ * Selects the authored band model and its measured predecessors.
+ */
+public final class LotusBandModel extends LotusRingModel {
+    /**
+     * Uses the shared workspace model with the band selector.
+     */
+    public LotusBandModel() {
+        super("band");
+    }
+}

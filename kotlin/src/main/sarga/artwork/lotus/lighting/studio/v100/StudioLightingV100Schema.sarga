@@ -1,0 +1,11 @@
+package artwork.lotus.lighting.studio.v100
+
+import artwork.lotus.lighting.studio.StudioLightMeasurements
+
+/**
+ * Selects the product lighting owner and revision while reusing the measured light schema.
+ *
+ * The ID and version select the product light measurements and their native role declarations. The shared base
+ * reads the same row structure used by the photoshoot rig.
+ */
+class StudioLightingV100Schema : StudioLightMeasurements(StudioLightingV100.ID, StudioLightingV100.VERSION)

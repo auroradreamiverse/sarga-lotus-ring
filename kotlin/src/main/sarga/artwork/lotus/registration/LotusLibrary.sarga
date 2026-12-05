@@ -1,0 +1,245 @@
+package artwork.lotus
+
+import artwork.lotus.assembly.LotusRingAssembly
+import artwork.lotus.assembly.LotusRingAssemblySchema
+import artwork.lotus.cameras.photoshoot.PhotoshootCameras
+import artwork.lotus.cameras.photoshoot.PhotoshootCamerasSchema
+import artwork.lotus.cameras.product.ProductCamera
+import artwork.lotus.cameras.product.ProductCameraSchema
+import artwork.lotus.effects.presentation.JewelryPresentation
+import artwork.lotus.effects.presentation.JewelryPresentationSchema
+import artwork.lotus.effects.velvet.VelvetPedestal
+import artwork.lotus.effects.velvet.VelvetPedestalSchema
+import artwork.lotus.lighting.studio.v100.StudioLightingV100
+import artwork.lotus.lighting.studio.v100.StudioLightingV100Schema
+import artwork.lotus.materials.ring.RingMaterials
+import artwork.lotus.materials.ring.RingMaterialsSchema
+import artwork.lotus.models.band.RingBand
+import artwork.lotus.models.band.RingBandSchema
+import artwork.lotus.models.cup.LotusCup
+import artwork.lotus.models.cup.LotusCupSchema
+import artwork.lotus.models.cuppetal.CupPetal
+import artwork.lotus.models.cuppetal.CupPetalSchema
+import artwork.lotus.models.diamond.registerLotusCenterDiamond
+import artwork.lotus.models.shoulderpetal.ShoulderPetal
+import artwork.lotus.models.shoulderpetal.ShoulderPetalSchema
+import artwork.lotus.worlds.studio.StudioWorld
+import artwork.lotus.worlds.studio.StudioWorldSchema
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.registerBlenderExactnessProfile
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.OpenPavilionSeatRecipes
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.PetalRecipes
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.nativeCubeLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.studioCycloramaLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.studioUvSphereLowering
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.torusLowering
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.TypeRef
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.EmissionRecipes
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.QualifiedSurfaceRecipes
+import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.BlenderExactnessProfile
+import aurora.dreamiverse.sarga.libraries.components.component.model.ComponentAuthorDefaults
+import aurora.dreamiverse.sarga.libraries.components.component.model.MetadataPolicy
+import aurora.dreamiverse.sarga.libraries.components.component.model.PublicationPolicy
+import aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationFormat
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.FieldPath
+import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
+import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey
+import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
+import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+/**
+ * Provides the empty model used to publish the shared Lotus component library.
+ */
+class LotusLibraryModel : CreativeModelProvider {
+    /**
+     * Captures this model under the supplied invocation and keeps its resources bound to that owner.
+     *
+     * The builder receives a live invocation, so selected files and native references are captured before
+     * their owner closes. A failure propagates from source admission rather than leaving a partially
+     * configured model.
+     */
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("lotus-library") { }
+}
+
+/**
+ * Registers the ring and studio component authors with the exact geometry and material recipes each author can
+ * use.
+ *
+ * All registrations preserve their component IDs, schema revisions, and original constructor policies.
+ * Additional profile recipes are admitted only for the authors that need those native algorithms.
+ */
+class LotusLibrary : CreativeExtension {
+    /**
+     * Registers this contributor using the exact types and versions supplied to the project registry.
+     */
+    override fun register(registry: RegistryBuilder) {
+        // The captured Aurora meshes store their authored millimetres as native coordinate values.
+        val profile = registry.freeze().providedFacetedArtistProfile()
+        val publication =
+            PublicationPolicy.Contribution(
+                MetadataPolicy.DeclaredSnapshot(
+                    MetadataKey.text("aurora_parameters_json"),
+                    FieldPath.parse("/values"),
+                    ConfigurationFormat.JSON,
+                ),
+            )
+        registry.registerLotusCenterDiamond()
+        registry.registerComponentAuthor(
+            ::RingBand,
+            RingBandSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            RingBand.ID,
+            RingBand.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+
+        // Add only the torus and pavilion-seat algorithms to the cup’s exact native profile.
+        val cupProfile =
+            BlenderExactnessProfile(
+                TypeRef("artwork.lotus.cup-millimetres", 1),
+                profile.target,
+                profile.profilePin,
+                profile.coordinates,
+                listOf(torusLowering, OpenPavilionSeatRecipes.seat),
+            )
+        registry.registerBlenderExactnessProfile(cupProfile)
+        registry.registerComponentAuthor(
+            ::LotusCup,
+            LotusCupSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            LotusCup.ID,
+            LotusCup.SCHEMA_REVISION,
+            ComponentAuthorDefaults(cupProfile.reference, publication),
+        )
+
+        // Share the measured petal recipe between the two petal variants without changing their schema identities.
+        val petalProfile =
+            BlenderExactnessProfile(
+                TypeRef("artwork.lotus.petal-millimetres", 1),
+                profile.target,
+                profile.profilePin,
+                profile.coordinates,
+                listOf(PetalRecipes.petal),
+            )
+        registry.registerBlenderExactnessProfile(petalProfile)
+        registry.registerComponentAuthor(
+            ::CupPetal,
+            CupPetalSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            CupPetal.ID,
+            CupPetal.SCHEMA_REVISION,
+            ComponentAuthorDefaults(petalProfile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::ShoulderPetal,
+            ShoulderPetalSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            ShoulderPetal.ID,
+            ShoulderPetal.SCHEMA_REVISION,
+            ComponentAuthorDefaults(petalProfile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::StudioWorld,
+            StudioWorldSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            StudioWorld.ID,
+            StudioWorld.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::StudioLightingV100,
+            StudioLightingV100Schema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", StudioLightingV100.VERSION),
+            StudioLightingV100.ID,
+            StudioLightingV100.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::PhotoshootCameras,
+            PhotoshootCamerasSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            PhotoshootCameras.ID,
+            PhotoshootCameras.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::ProductCamera,
+            ProductCameraSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", ProductCamera.VERSION),
+            ProductCamera.ID,
+            ProductCamera.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::LotusRingAssembly,
+            LotusRingAssemblySchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            LotusRingAssembly.ID,
+            LotusRingAssembly.SCHEMA_REVISION,
+            ComponentAuthorDefaults(profile.reference, publication),
+        )
+
+        // Admit the original material algorithms separately from the geometry recipes.
+        val surfaceIds =
+            setOf(
+                "sarga.blender.material.principled.v1",
+                "sarga.blender.material.polished-metal.v1",
+                "sarga.blender.material.dispersive-glass.v1",
+            )
+        val surfaceRecipes = QualifiedSurfaceRecipes.all.filter { it.operation.algorithm.id in surfaceIds }
+        require(surfaceRecipes.map { it.operation.algorithm.id }.toSet() == surfaceIds)
+        val surfaceProfile =
+            BlenderExactnessProfile(
+                TypeRef("artwork.lotus.surfaces-millimetres", 1),
+                profile.target,
+                profile.profilePin,
+                profile.coordinates,
+                surfaceRecipes + nativeCubeLowering,
+            )
+        registry.registerBlenderExactnessProfile(surfaceProfile)
+        registry.registerComponentAuthor(
+            ::RingMaterials,
+            RingMaterialsSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            RingMaterials.ID,
+            RingMaterials.SCHEMA_REVISION,
+            ComponentAuthorDefaults(surfaceProfile.reference, publication),
+        )
+
+        // Combine the original cyclorama and bokeh geometry with the surface recipes used by the presentation component.
+        val presentationProfile =
+            BlenderExactnessProfile(
+                TypeRef("artwork.lotus.presentation-millimetres", 1),
+                profile.target,
+                profile.profilePin,
+                profile.coordinates,
+                listOf(
+                    studioCycloramaLowering,
+                    studioUvSphereLowering,
+                    EmissionRecipes.emission,
+                    surfaceRecipes.single { it.algorithm.id == "sarga.blender.material.principled.v1" },
+                ),
+            )
+        registry.registerBlenderExactnessProfile(presentationProfile)
+        registry.registerComponentAuthor(
+            ::JewelryPresentation,
+            JewelryPresentationSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            JewelryPresentation.ID,
+            JewelryPresentation.SCHEMA_REVISION,
+            ComponentAuthorDefaults(presentationProfile.reference, publication),
+        )
+        registry.registerComponentAuthor(
+            ::VelvetPedestal,
+            VelvetPedestalSchema::class,
+            ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
+            VelvetPedestal.ID,
+            VelvetPedestal.SCHEMA_REVISION,
+            ComponentAuthorDefaults(surfaceProfile.reference, publication),
+        )
+    }
+}

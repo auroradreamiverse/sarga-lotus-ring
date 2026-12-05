@@ -1,0 +1,168 @@
+package artwork.lotus.effects.presentation
+
+import artwork.lotus.measurements.LinearRgbaArray
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionPolicy
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.authoring.bind
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.EmissionSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledInputPatch
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.PrincipledSpec
+import aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model.patch
+import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.ShaderValue
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.authoring.StudioSpecs
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereMethod
+import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.UVSphereSpec
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.RayVisibilitySpec
+import aurora.dreamiverse.sarga.libraries.blender.scene.scene.model.VisibilitySpec
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.ConfigurationRecord
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.MeasuredRow
+import aurora.dreamiverse.sarga.libraries.components.configuration.operation.Measurements
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.IntegerType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.LengthType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.RecordType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ScalarType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.StringType
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.element
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.bind
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.fromCount
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.lengths
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.point3Binding
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
+import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.SpecSourceType
+import aurora.dreamiverse.sarga.libraries.foundation.artist.model.NativeTranslationSpec
+import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
+import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
+
+/**
+ * Binds the cyclorama dimensions, floor material, bokeh accents, and their camera visibility.
+ *
+ * The cyclorama dimensions and floor material form one studio contribution. Additional measured rows describe
+ * the radius, placement, and visibility of the bokeh accents.
+ */
+class JewelryPresentationSchema : ConfigurationSchema() {
+    private val precision = PrecisionPolicy(conversion = PrecisionConversion.AllowRounding)
+    private val millimetres = LengthType(LengthUnit.MILLIMETRE, precision)
+    private val scalar = ScalarType.binary64(PrecisionConversion.AllowRounding)
+    private val floor = scope("values.parameters.floor")
+    private val bokeh = scope("values.parameters.bokeh")
+    private val sphereRecord = RecordType(BokehSphere::class)
+    private val world = CoordinateSpaceId("world")
+    private val origin = Point3.meters(world, 0.0, 0.0, 0.0)
+    private val basis = Frame(origin, Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0))
+    private val lengths = SpecSourceType.of(Length::class.java)
+
+    val floorZ = floor.required("z_mm", millimetres)
+    val floorWidth = floor.required("width_mm", millimetres)
+    val floorFrontY = floor.required("front_y_mm", millimetres)
+    val curveStart = floor.required("curve_start_y_mm", millimetres)
+    val curveRadius = floor.required("curve_radius_mm", millimetres)
+    val curveSegments = floor.required("curve_segments", IntegerType(1L))
+    val wallTop = floor.required("back_wall_top_z_mm", millimetres)
+    val floorColour = floor.required("base_color_rgba", LinearRgbaArray)
+    val floorMetallic = floor.required("metallic", scalar)
+    val floorRoughness = floor.required("roughness", scalar)
+    val bokehColour = bokeh.required("color_rgba", LinearRgbaArray)
+    val bokehStrength = bokeh.required("emission_strength", scalar)
+    val spheres = bokeh.required("spheres", ListType(sphereRecord))
+
+    val backdrop =
+        StudioSpecs.cyclorama.bind {
+            input("width", lengths, from(floorWidth))
+            input("front", lengths, from(floorFrontY))
+            input("floorHeight", lengths, from(floorZ))
+            input("curveStart", lengths, from(curveStart))
+            input("curveRadius", lengths, from(curveRadius))
+            input("wallTop", lengths, from(wallTop))
+            input("curveSamples", SpecSourceType.of(Long::class.javaObjectType), fromCount(curveSegments))
+            input("frame", SpecSourceType.of(Frame::class.java), constant(basis))
+        }
+
+    val sphereOrigin = NativeTranslationSpec.Single.bind(constant(origin))
+    val bokehMaterial = EmissionSpec.bind(colour = from(bokehColour), strength = from(bokehStrength))
+
+    /**
+     * Builds the floor material patch from the authored base color and surface controls.
+     */
+    fun floorMaterial(values: Measurements): PrincipledInputPatch =
+        PrincipledSpec.patch(
+            baseColour = ShaderValue.Literal(values[floorColour]),
+            metallic = ShaderValue.Literal(values[floorMetallic]),
+            roughness = ShaderValue.Literal(values[floorRoughness]),
+        )
+
+    /**
+     * Converts one measured bokeh row into a positioned sphere using the authored dimensions.
+     */
+    fun sphere(
+        values: Measurements,
+        row: MeasuredRow<ConfigurationRecord>,
+    ): UVSphereSpec {
+        val fields = sphereRecord.schema
+        val position =
+            point3Binding(
+                row.binding(element(fields.location, 0L)),
+                row.binding(element(fields.location, 1L)),
+                row.binding(element(fields.location, 2L)),
+                world,
+            )
+        val recipe =
+            StudioSpecs.uvSphere.bind {
+                input("radius", lengths, row.binding(fields.radius))
+                input("location", SpecSourceType.of(Point3::class.java), position)
+                input("segments", SpecSourceType.of(Long::class.javaObjectType), constant(32L))
+                input("rings", SpecSourceType.of(Long::class.javaObjectType), constant(16L))
+                input(
+                    "method",
+                    SpecSourceType.of(UVSphereMethod::class.java),
+                    constant(UVSphereMethod.NativeUVSphereV1),
+                )
+            }
+        return values.settings(recipe, row)
+    }
+
+    /**
+     * Selects the visibility policy that keeps bokeh accents out of unrelated light and camera contributions.
+     */
+    fun bokehVisibility(): VisibilitySpec {
+        val off = ArtistValues.literal(false)
+        return VisibilitySpec(
+            rays =
+                RayVisibilitySpec(
+                    camera = off,
+                    diffuse = off,
+                    glossy = off,
+                    shadow = off,
+                    transmission = ArtistValues.literal(true),
+                ),
+        )
+    }
+
+    init {
+        constructionValues("values")
+        required("schema_version", IntegerType(1L, 1L), captureWritable = false)
+        required("measurement_id", StringType(1L), captureWritable = false)
+        required("component.id", EnumType(setOf(JewelryPresentation.ID)), captureWritable = false)
+        required("component.version", EnumType(setOf("1.0.0")), captureWritable = false)
+        metadata("values.schema_version")
+    }
+}
+
+/**
+ * Declares the authored placement, radius, and appearance values for one bokeh accent.
+ */
+class BokehSphere : ConfigurationSchema() {
+    private val millimetres =
+        LengthType(LengthUnit.MILLIMETRE, PrecisionPolicy(conversion = PrecisionConversion.AllowRounding))
+    val location = required("location_xyz_mm", ListType(millimetres, 3L, 3L))
+    val radius = required("radius_mm", millimetres)
+}
