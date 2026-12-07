@@ -82,7 +82,7 @@ if [[ "${1:-}" == kotlin || "${1:-}" == java ]]; then
     shift
 fi
 usage() {
-    print -u2 'Usage: run-lotus-cli.zsh [kotlin|java] --sdk <SDK directory or launcher> [all [--skip-pipelines]|ring|failing|assembly|component <name>]'
+    print -u2 'Usage: run-lotus-cli.zsh [kotlin|java] --sdk <SDK directory or launcher> [all [--skip-pipelines]|matched|ring|failing|assembly|component <name>]'
 }
 project_base=${SARGA_REPLAY_LOTUS_PROJECT:-$repo_dir}
 if [[ -d "$project_base/$syntax" ]]; then
@@ -137,13 +137,9 @@ if [[ -f "$sdk_account/.local/share/sarga/installed-tools.json" ]]; then
 fi
 readonly selection=${1:-all}
 case "$selection" in
-    all|ring|failing|assembly|component) ;;
+    all|matched|ring|failing|assembly|component) ;;
     *) usage; exit 2 ;;
 esac
-if [[ "$syntax" == java && "$selection" != all ]]; then
-    print -u2 'Use run-lotus-cli.zsh java for the compile, plan, archive, and pipeline replay.'
-    exit 2
-fi
 if [[ ! -f "$project/sarga.project.json" || ! -d "$project/src/main/sarga" ]]; then
     print -u2 "Missing $syntax project inputs in $project"
     exit 2
@@ -173,7 +169,8 @@ readonly timings="$report_dir/timings-$timestamp.tsv"
 readonly active_command="$report_dir/active-command.tsv"
 readonly assembly_id=lotus-ring-assembly-direct
 readonly proof_component=center-diamond
-readonly proof_source=src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga
+readonly proof_source=src/main/sarga/artwork/lotus/models/diamond
+typeset -ar dialect_arg=(--dialect "$syntax")
 suite_failed=0
 readonly warm_from=${SARGA_REPLAY_WARM_FROM:-}
 readonly keep_work=${SARGA_REPLAY_KEEP_WORK:-false}
@@ -453,11 +450,10 @@ verify_result() {
     local label="$1" cwd="$2" log="$3"
     case "$label" in
         init) [[ -s "$starter/sarga.build.json" ]] ;;
-        'compile Java Sarga')
-            local classes="$cwd/build/replay/java/artwork/lotus/production"
+        'compile project')
+            local classes="$cwd/build/replay/project/artwork/lotus/production"
             [[ -s "$classes/LotusDiamondRingApplication.class" && -s "$classes/LotusComponentApplication.class" &&
-               -s "$cwd/build/replay/java/$assembly_id.splan" ]] ;;
-        compile) [[ -s "$cwd/build/sarga/LotusDiamondRingApplication/artwork/lotus/production/LotusDiamondRingApplication.class" ]] ;;
+               -s "$cwd/build/replay/project/$assembly_id.splan" ]] ;;
         'compile source')
             local output="$cwd/build/sarga/CenterDiamond"
             [[ -s "$output/center-diamond.splan" &&
@@ -511,31 +507,16 @@ run_prepared_case() {
     fi
 }
 
-run_compile_case() {
-    local label="$1" cwd="$2" description="$3"
-    mkdir -p "$cwd/replay-output" || return 1
-    run_sarga "$label" "$cwd" "$description" compile src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga
-}
-
 run_compile_plan_case() {
     local label="$1" cwd="$2" description="$3"
     mkdir -p "$cwd/replay-output" || return 1
-    local selected="$proof_source"
-    local -a dialect output
-    dialect=()
-    output=()
-    if [[ "$syntax" == java ]]; then
-        selected="${proof_source:h}"
-        dialect=(--dialect java)
-        output=(--output build/sarga/CenterDiamond)
-    fi
     if [[ "$label" == 'compile source --jar' ]]; then
-        run_sarga "$label" "$cwd" "$description" compile "$selected" "${dialect[@]}" --jar replay-output/lotus-plans.jar
+        run_sarga "$label" "$cwd" "$description" compile "$proof_source" "${dialect_arg[@]}" --jar replay-output/lotus-plans.jar
         if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
             cp -p "$cwd/replay-output/lotus-plans.jar" "$prepared/" || return 1
         fi
     else
-        run_sarga "$label" "$cwd" "$description" compile "$selected" "${dialect[@]}" "${output[@]}"
+        run_sarga "$label" "$cwd" "$description" compile "$proof_source" "${dialect_arg[@]}" --output build/sarga/CenterDiamond
         if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
             cp -p "$cwd/build/sarga/CenterDiamond/center-diamond.splan" "$prepared/" || return 1
         fi
@@ -555,15 +536,31 @@ finish_report() {
     exit "$suite_failed"
 }
 
-run_java_compile_case() {
+run_project_compile_case() {
     local label="$1" cwd="$2" description="$3"
-    run_sarga "$label" "$cwd" "$description" compile src/main/sarga --dialect java --output build/replay/java
+    run_sarga "$label" "$cwd" "$description" compile src/main/sarga "${dialect_arg[@]}" --output build/replay/project
     if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
-        cp -p "$cwd/build/replay/java/$assembly_id.splan" "$prepared/"
+        cp -p "$cwd/build/replay/project/$assembly_id.splan" "$prepared/"
     fi
 }
 
+class_pairs() {
+    cache_pair 'run -class component' run_class_case 'publish the center diamond from its typed class' "$proof_component"
+    cache_pair 'run -class assembly' run_class_case 'publish the full ring from its typed assembly class' "$assembly_id"
+}
+
+compile_pairs() {
+    cache_pair 'compile project' run_project_compile_case 'compile project sources to classes and plans'
+    cache_pair 'compile source' run_compile_plan_case 'compile the diamond source directory to classes and plans'
+    cache_pair 'compile source --jar' run_compile_plan_case 'package the diamond classes and plans in a JAR'
+}
+
 case "$selection" in
+    matched)
+        class_pairs
+        compile_pairs
+        cache_pair 'run plan assembly' run_prepared_case 'publish the ring from its compiled assembly plan' "$assembly_id.splan"
+        finish_report ;;
     assembly)
         run_class_case 'run -class assembly' "$project_copy" 'publish the full ring from its typed assembly class' "$assembly_id"
         finish_report ;;
@@ -587,13 +584,7 @@ run_sarga 'modules search' "$project" 'Blender capabilities' modules search blen
 run_sarga 'run --help' "$project" 'help for compiled run modes' run --help
 run_sarga 'init' "$project" 'create a new scratch starter' init "$starter"
 
-if [[ "$syntax" == java ]]; then
-    cache_pair 'compile Java Sarga' run_java_compile_case 'compile the Java project to JVM bytecode and plans'
-else
-    cache_pair compile run_compile_case 'compile LotusDiamondRingApplication.sarga to JVM bytecode'
-fi
-cache_pair 'compile source' run_compile_plan_case 'compile CenterDiamond.sarga to class files and a standalone plan'
-cache_pair 'compile source --jar' run_compile_plan_case 'package CenterDiamond.sarga classes and plan in a JAR'
+compile_pairs
 cache_pair 'convert --pipeline' run_convert_case 'convert Lotus studio source to Sarga'
 cache_pair 'compile --pipeline source' run_sarga 'compile the authored photoshoot workflow' compile --pipeline "$pipeline_declaration"
 cache_pair 'validate --pipeline' run_sarga 'validate the studio pipeline declaration' validate --pipeline "$pipeline_source"
@@ -606,12 +597,8 @@ cache_pair inspect run_sarga 'inspect current main target' inspect --target :mai
 
 cache_pair 'run plan' run_prepared_case 'publish the center diamond from an existing plan' center-diamond.splan
 cache_pair 'run -jar' run_prepared_case 'publish the center diamond from an existing JAR plan' lotus-plans.jar
-if [[ "$syntax" == java ]]; then
-    cache_pair 'run plan assembly' run_prepared_case 'publish the full ring from its compiled Java assembly plan' "$assembly_id.splan"
-else
-    cache_pair 'run -class component' run_class_case 'publish the center diamond from its typed class' "$proof_component"
-    cache_pair 'run -class assembly' run_class_case 'publish the full ring from its typed assembly class' "$assembly_id"
-fi
+cache_pair 'run plan assembly' run_prepared_case 'publish the ring from its compiled assembly plan' "$assembly_id.splan"
+class_pairs
 if [[ "$skip_pipelines" == true ]]; then
     for pipeline in ring studio; do
         for phase in cold warm; do
