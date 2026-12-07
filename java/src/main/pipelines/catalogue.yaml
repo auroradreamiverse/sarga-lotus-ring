@@ -14,7 +14,7 @@ catalogue:
       format: YAML
     sarga:
       symbol: artwork.lotus.pipelines.productVisualizationPipeline
-      source: src/main/pipelines/lotus-ring-product-visualization/ProductVisualizationPipeline.sarga
+      source: src/main/pipelines/lotus-ring-product-visualization/ProductVisualizationPipeline.java
     dependencies: []
   - id: lotus-ring-photoshoot
     version: 1
@@ -23,7 +23,7 @@ catalogue:
       format: YAML
     sarga:
       symbol: artwork.lotus.pipelines.photoshootPipeline
-      source: src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.sarga
+      source: src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.java
     dependencies: []
   - id: lotus-ring-slow-turntable
     version: 1
@@ -32,5 +32,5 @@ catalogue:
       format: YAML
     sarga:
       symbol: artwork.lotus.pipelines.turntablePipeline
-      source: src/main/pipelines/lotus-ring-slow-turntable/TurntablePipeline.sarga
+      source: src/main/pipelines/lotus-ring-slow-turntable/TurntablePipeline.java
     dependencies: []

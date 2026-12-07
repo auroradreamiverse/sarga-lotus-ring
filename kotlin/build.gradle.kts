@@ -1,6 +1,5 @@
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleArtifactShape
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleBuildTargetRef
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleConfigurationFormat
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleExecutionContractRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleExtensions
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleInstalledExecutorOperationRef
@@ -12,9 +11,7 @@ import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceInput
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceRole
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceSelection
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineTemplates
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleResourceRoot
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleRunRole
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleStoryboardCatalogueSelector
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolContractRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolProfileSelection
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolSelection
@@ -64,24 +61,6 @@ sarga {
         libraryCoordinate.set(GradleModuleCoordinate("artwork.lotus", "lotus-diamond-ring", "1.0.0"))
         useLotusSources()
     }
-
-    fun storyboard(target: String, alias: String, provider: String) {
-        targets.register(target) {
-            kind.set(TargetKind.LIBRARY)
-            validationTimeoutSeconds.set(480)
-            providerClass.set("artwork.lotus.storyboards.$provider")
-            libraryCoordinate.set(GradleModuleCoordinate("artwork.lotus.storyboards", target, "1.0.0"))
-            sourceRoots.pair("storyboards", "src/main/sarga/artwork/lotus/storyboards", "src/main/kotlin/artwork/lotus/storyboards")
-            val sources = GradleResourceRoot("board-sources", "src/main/storyboards")
-            resourceRoots.root(sources.id, sources.path)
-            storyboardCatalogues.add(GradleStoryboardCatalogueSelector(
-                alias, sources.id, "$target/library.yaml", GradleConfigurationFormat.YAML, projectResourceRoot = sources,
-            ))
-        }
-    }
-
-    storyboard("art-a01-lotus-ring-design", "design", "LotusDesignStoryboard")
-    storyboard("lotus-ring-production", "production", "LotusProductionStoryboard")
 
     val modulePath = project.path
     val components = GradleBuildTargetRef(modulePath, "main")

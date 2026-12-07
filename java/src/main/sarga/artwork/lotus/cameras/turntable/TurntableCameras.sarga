@@ -55,7 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
 import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
 import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
@@ -127,15 +127,15 @@ public final class TurntableCameras extends ArtistBlenderComponent<TurntableCame
                             var z = values.direction(values.scalar(0), values.scalar(0), values.scalar(1));
                             var path = new PathSpec.Line(row.startLocation(), row.endLocation(),
                                 values.frame(row.startLocation(), x, z), new CurveSamples.Count(values.literal(2L)));
-                            var stations = new StationFieldSpec(
-                                LargeSequence.of(new ScalarStationSpec(values.scalar(0), values.scalar(0)),
-                                    new ScalarStationSpec(values.scalar(1), values.scalar(1))),
-                                values.literal(Interpolation.LinearV1), values.literal(Extrapolation.Clamp));
+                            var stations = new StationFieldSpec<aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar>(
+                                LargeSequence.of(new ScalarStationSpec<>(values.scalar(0), values.scalar(0)),
+                                    new ScalarStationSpec<>(values.scalar(1), values.scalar(1))),
+                                values.literal(Interpolation.LinearV1), values.literal(Extrapolation.Clamp), null, null);
 
                             // Inclusive frame bounds determine the action clock without changing the camera's aim.
                             var route = new PathMotionSpec(shot.body(), path, frames, stations,
                                 new OrientationRule.Aim(Objects.requireNonNull(specification.getAim())), y,
-                                values.literal(NativeKeyInterpolation.Bezier), HandleSpec.Automatic.INSTANCE);
+                                values.literal(NativeKeyInterpolation.Bezier), HandleSpec.Automatic.INSTANCE, LargeSequence.empty());
                             var begin = clock.timeAt(frames.getFirst().getValue());
                             var interval = new TimeRange(begin, begin.plus(frames.getDuration()));
 
@@ -190,7 +190,7 @@ public final class TurntableCameras extends ArtistBlenderComponent<TurntableCame
                 FoundationParameterContracts.registered(BlenderAssetTypes.actions, BlenderAssetTypes.actions.getId(),
                     BlenderAssetTypes.actions.getValueSchemaVersion())),
             0, new CardinalityMax.Finite(1));
-        roleMembers(actionOutput, new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export));
+        roleMembers(actionOutput, java.util.List.of(new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export)));
         return new Shot(body, data, target, focus, action, output);
     }
 

@@ -1,5 +1,7 @@
 package artwork.lotus.materials.ring;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import artwork.lotus.measurements.LinearRgbaArray;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
@@ -90,9 +92,9 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
     private final LengthType length = new LengthType(LengthUnit.MILLIMETRE,
         new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding, RoundingMode.HALF_EVEN, null),
         QuantityEncoding.Scalar, null, null);
-    private final SpecSourceType colours = SpecSourceType.of(LinearRgba.class);
-    private final SpecSourceType scalars = SpecSourceType.of(FiniteScalar.class);
-    private final SpecSourceType names = SpecSourceType.of(String.class);
+    private final SpecSourceType colours = SpecSourceType.Companion.of(LinearRgba.class);
+    private final SpecSourceType scalars = SpecSourceType.Companion.of(FiniteScalar.class);
+    private final SpecSourceType names = SpecSourceType.Companion.of(String.class);
 
     // Independent exposed and recessed colors allow ambient occlusion to shade the gold without changing its roughness.
     public final SchemaField<LinearRgba> exposed = measure(goldSource, "exposed_color_rgba", LinearRgbaArray.INSTANCE);
@@ -117,7 +119,7 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
     public final SchemaField<FiniteScalar> clearRoughness = measure(optics, "clear_roughness", scalar);
     public final SchemaField<FiniteScalar> cameraDispersion = measure(optics, "camera_dispersion_weight", scalar);
     public final SchemaField<FiniteScalar> indirectDispersion = measure(optics, "indirect_dispersion_weight", scalar);
-    private final RecordType<SpectralChannel> spectral = new RecordType<>(SpectralChannel.class);
+    private final RecordType<SpectralChannel> spectral = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(SpectralChannel.class));
     public final SchemaField<LargeSequence<ConfigurationRecord>> channels = measuredChannels();
     public final SchemaField<LinearRgba> absorptionColor = measure(volume, "color_rgba", LinearRgbaArray.INSTANCE);
     public final SchemaField<InverseLength> absorptionDensity =
@@ -125,14 +127,14 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
 
     public final SchemaField<String> diamondEntity = measure(assignments, "diamond_entity", new StringType());
     public final SchemaField<LargeSequence<String>> goldEntities =
-        measure(assignments, "gold_entities", new ListType<>(new StringType(), 1L, null));
+        measure(assignments, "gold_entities", list(new ListType<>(new StringType(), 1L, null)));
 
     private final BoundFragment<GlassChannelSpec> clear =
         channel("Diamond Neutral Refraction", constant(new LinearRgba(1, 1, 1, 1)), from(clearIor));
     private final BoundFragment<AnisotropySpec> anisotropy =
         bind(SurfaceMaterialSpecs.INSTANCE.getAnisotropy(), inputs -> {
             inputs.input("amount", scalars, from(anisotropic));
-            inputs.input("rotation", SpecSourceType.of(Angle.class), constant(Angle.degrees(0)));
+            inputs.input("rotation", SpecSourceType.Companion.of(Angle.class), constant(Angle.degrees(0)));
             return Unit.INSTANCE;
         });
 
@@ -162,7 +164,7 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
         var artist = ArtistValues.INSTANCE;
         var noise = new NoiseFieldSpec(artist.literal(NoiseMethod.NativeFbm3DV1),
             new NoiseScaleInput.Isotropic(values.get(noiseScale)), values.get(noiseDetail), values.get(noiseRoughness),
-            artist.literal(0L), FieldDomain.Generated, null, null, null, null, null, null, null);
+            artist.literal(0L), FieldDomain.Generated.INSTANCE, null, null, null, null, null, null, null);
 
         var roughness = new NoiseRoughnessSpec(noise, new ScalarRangeInput(artist.scalar(0.18), artist.scalar(0.82)),
             new ScalarRangeInput(values.get(roughnessMin), values.get(roughnessMax)), artist.literal(true));
@@ -174,7 +176,7 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
             values.get(metallic), roughness, new OcclusionSpec(values.get(occlusionDistance), artist.literal(16L)),
             bump,
             new CoatSpec(values.get(coatWeight), values.get(coatRoughness),
-                (aurora.dreamiverse.sarga.libraries.foundation.artist.model.ColorInput) null),
+                (aurora.dreamiverse.sarga.libraries.foundation.artist.model.ArtistValue<aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba>) null),
             values.settings(anisotropy));
     }
 
@@ -216,7 +218,7 @@ public final class RingMaterialsSchema extends ConfigurationSchema {
             inputs.input("ior", scalars, ior);
             inputs.input("roughness", scalars, from(clearRoughness));
             inputs.input(
-                "distribution", SpecSourceType.of(GlassDistribution.class), constant(GlassDistribution.BECKMANN));
+                "distribution", SpecSourceType.Companion.of(GlassDistribution.class), constant(GlassDistribution.BECKMANN));
             return Unit.INSTANCE;
         });
     }

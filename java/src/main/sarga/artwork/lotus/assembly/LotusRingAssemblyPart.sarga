@@ -1,5 +1,7 @@
 package artwork.lotus.assembly;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.EnumType;
@@ -24,7 +26,7 @@ public final class LotusRingAssemblyPart extends ConfigurationSchema {
 
     // The complete authored entity identity set is checked against the actual admitted producer.
     public final SchemaField<LargeSequence<String>> entityIds =
-        measured("entity_ids", new ListType<>(new StringType(1L, null), 1L, null));
+        measured("entity_ids", list(new ListType<>(new StringType(1L, null), 1L, null)));
 
     /**
      * Registers an expected producer or entity field with the supplied schema type and its original defaults.

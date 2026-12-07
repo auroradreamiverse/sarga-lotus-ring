@@ -1,6 +1,8 @@
 package artwork.lotus.models.cup;
 
-import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.BoundOpenPavilionSeatRecipesKt;
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.OpenPavilionSeatRecipesKt;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
@@ -112,11 +114,11 @@ public final class LotusCupSchema extends ConfigurationSchema {
     public final SchemaField<Length> seatEdge =
         measured("values.parameters.cup.diamond_fit.seat.edge_radius_mm", millimetres);
     public final SchemaField<Long> seatSegments =
-        measured("values.parameters.cup.diamond_fit.seat.radial_segments", new IntegerType(0L, null));
+        measured("values.parameters.cup.diamond_fit.seat.radial_segments", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Long> supportCount =
-        measured("values.parameters.cup.diamond_fit.seat.support_count", new IntegerType(0L, null));
+        measured("values.parameters.cup.diamond_fit.seat.support_count", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<LargeSequence<Angle>> supportAngles =
-        measured("values.parameters.cup.diamond_fit.seat.support_center_angles_deg", new ListType<>(degrees, 0L, null));
+        measured("values.parameters.cup.diamond_fit.seat.support_center_angles_deg", list(new ListType<>(degrees, 0L, null)));
     public final SchemaField<Angle> supportWidth =
         measured("values.parameters.cup.diamond_fit.seat.support_angular_width_deg", degrees);
     public final SchemaField<FiniteScalar> openArea =
@@ -128,10 +130,10 @@ public final class LotusCupSchema extends ConfigurationSchema {
 
     // The prototype is copied once per authored angular position.
     public final SchemaField<Long> petalCount =
-        measured("values.parameters.cup.petal_placement.count", new IntegerType(0L, null));
+        measured("values.parameters.cup.petal_placement.count", new IntegerType(0L, Long.MAX_VALUE));
     public final AngleType petalAngleType = degrees;
     public final SchemaField<LargeSequence<Angle>> petalAngles =
-        measured("values.parameters.cup.petal_placement.center_angles_deg", new ListType<>(petalAngleType, 0L, null));
+        measured("values.parameters.cup.petal_placement.center_angles_deg", list(new ListType<>(petalAngleType, 0L, null)));
     public final SchemaField<Angle> inclination =
         measured("values.parameters.cup.petal_placement.inclination_angle_deg", degrees);
     public final SchemaField<FiniteScalar> supportStation =
@@ -153,7 +155,7 @@ public final class LotusCupSchema extends ConfigurationSchema {
     public final SchemaField<String> dependencyEntity =
         measured("values.dependencies.petal_component.entity_id", new StringType());
     public final SchemaField<Long> rimSegments =
-        measured("values.generation.mesh_resolution.cup_rim_segments", new IntegerType(3L, null));
+        measured("values.generation.mesh_resolution.cup_rim_segments", new IntegerType(3L, Long.MAX_VALUE));
     public final SchemaField<Length> linearTolerance = measured("values.validation.linear_tolerance_mm", millimetres);
     public final SchemaField<Angle> angularTolerance = measured("values.validation.angular_tolerance_deg", degrees);
 
@@ -167,7 +169,7 @@ public final class LotusCupSchema extends ConfigurationSchema {
         supportRing(from(lowerOuter), from(lowerSection), from(lowerZ), from(lowerVisible));
     public final BoundFragment<TorusSpec> upperRing =
         supportRing(from(upperOuter), from(upperSection), from(upperZ), from(upperVisible));
-    public final BoundFragment<OpenPavilionSeatSpec> seat = BoundOpenPavilionSeatRecipesKt.bind(
+    public final BoundFragment<OpenPavilionSeatSpec> seat = OpenPavilionSeatRecipesKt.bind(
         OpenPavilionSeatSpec.Companion, from(seatBottom), from(seatTop), from(culetZ), from(pavilionAngle),
         from(seatClearance), from(seatWall), valueRows(supportAngles), from(supportWidth), fromCount(seatSegments),
         from(openArea), from(linearTolerance), fromCount(supportCount), from(seatVisible));

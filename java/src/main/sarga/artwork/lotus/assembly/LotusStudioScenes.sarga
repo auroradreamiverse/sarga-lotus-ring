@@ -255,7 +255,7 @@ public final class LotusStudioScenes {
      */
     static Map<?, ?> measuredParameters(Path source) {
         try {
-            var record = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(source), 64 * 1024);
+            var record = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(source), 64 * 1024, 64);
             return (Map<?, ?>) ((Map<?, ?>) record.get("values")).get("parameters");
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
@@ -345,7 +345,7 @@ final class MeasuredRender {
         // Resolve the measured sampling and denoising switches before combining the render controls.
         var adaptive = flag("adaptive_sampling")
             ? new BlenderRegisteredRenderControls.AdaptiveSampling.On(
-                  (double) Objects.requireNonNull(optionalDecimal("adaptive_threshold")).floatValue())
+                  (double) Objects.requireNonNull(optionalDecimal("adaptive_threshold")).doubleValue(), null)
             : BlenderRegisteredRenderControls.AdaptiveSampling.Off.INSTANCE;
         var denoise = flag("denoising") ? BlenderRegisteredRenderControls.Denoise.OPEN_IMAGE_DENOISE_CPU
                                         : BlenderRegisteredRenderControls.Denoise.OFF;

@@ -61,7 +61,7 @@ public final class PhotoshootCamerasSchema extends ConfigurationSchema {
         QuantityEncoding.Scalar, null, null);
     static final ListType<Length> POSITION = new ListType<>(MILLIMETRES, 3L, 3L);
     private final CoordinateSpaceId world = new CoordinateSpaceId("world");
-    final RecordType<PhotoshootCameraView> viewRecord = new RecordType<>(PhotoshootCameraView.class);
+    final RecordType<PhotoshootCameraView> viewRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(PhotoshootCameraView.class));
     public final SchemaField<Length> sensorWidth = measured("values.parameters.sensor_width_mm", MILLIMETRES);
     public final SchemaField<LargeSequence<ConfigurationRecord>> views = measuredViews();
 
@@ -80,13 +80,13 @@ public final class PhotoshootCamerasSchema extends ConfigurationSchema {
 
     // Bind each view to its own lens, location, target, and focus before declaring the native role family.
     public final SpecRowsBinding<CameraSpec> cameraRows =
-        CameraSpecs.INSTANCE.getCamera().rows(views, rowBindings(viewRecord, row -> {
+        aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rows(CameraSpecs.INSTANCE.getCamera(), views, rowBindings(viewRecord, row -> {
             var fields = row.getSchema();
             var projection =
                 CameraSpecs.INSTANCE.perspective(row.fromRow(fields.lens), from(sensorWidth), constant(SensorFit.Auto));
             var placement = PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion,
                 frameBinding(point(row, fields.location), constant(Direction3.of(new Vec3(1, 0, 0))),
-                    constant(Direction3.of(new Vec3(0, 0, 1)))));
+                    constant(Direction3.of(new Vec3(0, 0, 1))), aurora.dreamiverse.sarga.libraries.foundation.artist.model.ProperAxesMethod.StrictPreserveXZV1));
             var aim = CameraSpecs.INSTANCE.aim(
                 CameraSpecs.INSTANCE.point(point(row, fields.target)), constant(AimSpec.Mode.Static), null, null);
             var focus = CameraSpecsKt.bind(FocusSpec.Companion, constant(true),

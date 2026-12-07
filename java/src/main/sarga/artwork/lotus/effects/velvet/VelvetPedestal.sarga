@@ -1,5 +1,6 @@
 package artwork.lotus.effects.velvet;
 
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -55,7 +56,7 @@ public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalS
 
     private final EntityRole root = componentRoot("AURORA_VELVET_PEDESTAL", originalIdentity(ID + ".collection"));
     private final EntityRole block = role("lotus_ring.stage.velvet_block", constant("Velvet Jewelry Block"),
-        constant("Cube"), originalIdentity("lotus_ring.stage.velvet_block"));
+        originalIdentity("lotus_ring.stage.velvet_block"), constant("Cube"));
     private final EntityRole fabric = role("lotus_ring.stage.velvet_material", "Deep Charcoal Jewelry Velvet",
         originalIdentity("lotus_ring.stage.velvet_material"));
 
@@ -94,7 +95,8 @@ public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalS
      */
     @Override
     protected ArtistBuildChoice buildChoice() {
-        return artistBuildJava(scope -> {
+        return artistBuildJava(scope -> scope.<ArtworkInput<ArtworkCollection>>call(
+            (artist, continuation) -> artist.input(product, continuation)).thenCompose(productInput -> {
             var artwork = scope.getArtwork();
             var schema = getSchema();
             var measurements = artwork.getMeasurements();
@@ -102,7 +104,7 @@ public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalS
 
             // Match authored identities against the original admitted ring before requesting any native changes.
             var entries = new LinkedHashMap<String, NativeAddress>();
-            for (var view : artwork.input(product).single().getObjects()) {
+            for (var view : productInput.single().getObjects()) {
                 for (var property : view.getDescriptor().getProperties().getProperties()) {
                     if (property.getName().equals("aurora_entity_id")
                         && property.getValue() instanceof NativeMetadataValue.Text text) {
@@ -126,7 +128,7 @@ public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalS
             return scope
                 .<ArtworkObject>call(
                     (artist,
-                        continuation) -> artist.create(box, block, RoleProperties.Companion.getEmpty(), continuation))
+                        continuation) -> artist.create(box, block, RoleProperties.Empty, continuation))
                 .thenCompose(pedestal
                     -> scope
                         .<ModifierResult>call(
@@ -166,7 +168,7 @@ public final class VelvetPedestal extends ArtistBlenderComponent<VelvetPedestalS
                                                 artwork.output(component, collection);
                                             }));
                                 })));
-        });
+        }));
     }
 
     /**

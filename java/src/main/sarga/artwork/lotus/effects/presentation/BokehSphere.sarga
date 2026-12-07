@@ -1,5 +1,7 @@
 package artwork.lotus.effects.presentation;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
@@ -15,7 +17,7 @@ import java.util.List;
  */
 public final class BokehSphere extends ConfigurationSchema {
     public final SchemaField<LargeSequence<Length>> location =
-        measured("location_xyz_mm", new ListType<>(JewelryPresentationSchema.MILLIMETRES, 3L, 3L));
+        measured("location_xyz_mm", list(new ListType<>(JewelryPresentationSchema.MILLIMETRES, 3L, 3L)));
     public final SchemaField<Length> radius = measured("radius_mm", JewelryPresentationSchema.MILLIMETRES);
 
     /**

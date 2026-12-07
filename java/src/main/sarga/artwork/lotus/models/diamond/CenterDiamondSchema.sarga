@@ -110,7 +110,7 @@ public final class CenterDiamondSchema extends ConfigurationSchema {
                 fromCount(topologyBezelKite), fromCount(topologyUpperHalf), fromCount(topologyPavilionMain),
                 fromCount(topologyLowerHalf), fromCount(topologyCulet), fromCount(topologyGirdleSideFaces),
                 fromCount(topologyBrilliantFacetTotal), fromCount(topologyMeshFaceTotal))),
-        from(linearTolerance));
+        from(linearTolerance), null);
 
     /**
      * Admits the exact measurement document header and separates source metadata from writable geometry fields.

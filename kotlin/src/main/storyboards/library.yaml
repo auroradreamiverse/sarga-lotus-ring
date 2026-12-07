@@ -1,0 +1,31 @@
+---
+schemaVersion: 2
+library:
+  id: lotus
+  title: Lotus Diamond Ring
+modules:
+- id: lotus
+  title: Lotus Diamond Ring
+boards:
+- moduleId: lotus
+  id: art-a01-lotus-ring-design
+  version: 1.0.0
+  title: ART A01 Lotus Ring Design
+  subject:
+    namespace: artwork.lotus.product
+    id: lotus-diamond-ring
+    version: 1.0.0
+  type: technical-design
+  aspect: design/technical-reference
+  document: art-a01-lotus-ring-design/1.0.0/storyboard.yaml
+- moduleId: lotus
+  id: lotus-ring-production
+  version: 1.0.0
+  title: Lotus Diamond Ring Production
+  subject:
+    namespace: artwork.lotus.product
+    id: lotus-diamond-ring
+    version: 1.0.0
+  type: narrative-sequence
+  aspect: production
+  document: lotus-ring-production/1.0.0/storyboard.yaml

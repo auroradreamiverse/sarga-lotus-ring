@@ -1,12 +1,6 @@
 {
   "application": "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
   "sourceDependencies": {
-    "src/main/sarga/artwork/lotus/storyboards/LotusDesignStoryboard.sarga": [
-      "src/main/sarga/artwork/lotus/storyboards/LotusStoryboardAdmission.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/storyboards/LotusProductionStoryboard.sarga": [
-      "src/main/sarga/artwork/lotus/storyboards/LotusStoryboardAdmission.sarga"
-    ],
     "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga": [
       "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],

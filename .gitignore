@@ -3,6 +3,7 @@
 .kotlin/
 build/
 .sarga-local/
+.sarga-direct-*/
 .sarga-storyboard/
 .storyboard-source-bindings/
 

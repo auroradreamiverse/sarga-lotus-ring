@@ -4,6 +4,7 @@ import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkColle
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.captures;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
 import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
@@ -28,7 +29,7 @@ import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
 
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
 import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
 import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
@@ -64,8 +65,8 @@ public final class CenterDiamond extends ArtistBlenderComponent<CenterDiamondSch
         String name = "Center Diamond — 5.20 mm Round Brilliant";
 
         // The metadata carries original topology and dimension controls for consumers of the native object.
-        stone = role("lotus_ring.center_stone", constant(name), constant(name + "_Mesh"),
-            originalIdentity("lotus_ring.center_stone")
+        stone = role("lotus_ring.center_stone", constant(name),
+        originalIdentity("lotus_ring.center_stone")
                 .plus(roleProperties(
                     property("aurora_cut", NativeMetadataType.Text.INSTANCE, constant("round_brilliant_57")),
                     property("aurora_brilliant_facet_count", NativeMetadataType.Integer.INSTANCE,
@@ -83,7 +84,7 @@ public final class CenterDiamond extends ArtistBlenderComponent<CenterDiamondSch
                     property("aurora_total_depth_ratio", NativeMetadataType.Scalar.INSTANCE, from(fields.depthRatio)),
                     property("aurora_girdle_lower_z_mm", millimetres, from(fields.girdleLowerZ)),
                     property("aurora_girdle_upper_z_mm", millimetres, from(fields.girdleUpperZ)),
-                    property("aurora_table_z_mm", millimetres, from(fields.tableZ)))));
+                    property("aurora_table_z_mm", millimetres, from(fields.tableZ)))), constant(name + "_Mesh"));
 
         // Publish the exact same stone as a scalar component and within its owning collection.
         component = modelOutput("component", stone);
@@ -104,7 +105,7 @@ public final class CenterDiamond extends ArtistBlenderComponent<CenterDiamondSch
             return scope
                 .<ArtworkObject>call(
                     (artist, continuation)
-                        -> artist.create(recipe, stone, RoleProperties.Companion.getEmpty(), continuation))
+                        -> artist.create(recipe, stone, RoleProperties.Empty, continuation))
                 .thenCompose(body -> scope.group(root, body).thenAccept(collection -> {
                     artwork.output(component, body);
                     artwork.output(nativeCollection, collection);

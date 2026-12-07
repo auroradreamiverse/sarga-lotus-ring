@@ -1,0 +1,22 @@
+package artwork.lotus.registration;
+
+import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ListType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.NullableType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.schema.model.SchemaType;
+import aurora.dreamiverse.sarga.libraries.components.configuration.model.NullableValue;
+
+/** Keep the declared element type when Java sees a covariant Kotlin collection as a wildcard. */
+public final class LotusJavaSchema {
+    private LotusJavaSchema() {}
+
+    @SuppressWarnings("unchecked")
+    public static <T> SchemaType<LargeSequence<T>> list(ListType<T> type) {
+        return (SchemaType<LargeSequence<T>>) (SchemaType<?>) type;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> SchemaType<NullableValue<T>> nullable(NullableType<T> type) {
+        return (SchemaType<NullableValue<T>>) (SchemaType<?>) type;
+    }
+}

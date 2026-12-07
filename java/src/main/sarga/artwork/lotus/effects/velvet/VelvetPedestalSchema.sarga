@@ -1,5 +1,7 @@
 package artwork.lotus.effects.velvet;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import artwork.lotus.measurements.LinearRgbaArray;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
@@ -77,7 +79,7 @@ import java.util.Set;
 import kotlin.Unit;
 
 import static aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ElementFieldsKt.element;
-import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SourceMeasurementBindingsKt.angleVector3Binding;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SourceMeasurementBindingsKt.angleVector3FromScalars;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.CompoundBindingsKt.frameBinding;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.bind;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.constant;
@@ -100,15 +102,15 @@ public final class VelvetPedestalSchema extends ConfigurationSchema {
     private final SchemaScope parameters = scope("values.parameters");
     private final SchemaScope blockFields = parameters.scope("block");
     private final SchemaScope materialFields = blockFields.scope("material");
-    private final RecordType<VelvetPlacement> placementRecord = new RecordType<>(VelvetPlacement.class);
+    private final RecordType<VelvetPlacement> placementRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(VelvetPlacement.class));
 
     // Primitive dimensions refer to world XYZ; size3 binds width, height, and depth in a different argument order.
     public final SchemaField<LargeSequence<Length>> center =
-        measure(blockFields, "center_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+        measure(blockFields, "center_xyz_mm", list(new ListType<>(MILLIMETRES, 3L, 3L)));
     public final SchemaField<LargeSequence<Length>> dimensions =
-        measure(blockFields, "dimensions_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+        measure(blockFields, "dimensions_xyz_mm", list(new ListType<>(MILLIMETRES, 3L, 3L)));
     public final SchemaField<Length> bevelWidth = measure(blockFields, "bevel_mm", MILLIMETRES);
-    public final SchemaField<Long> bevelSegments = measure(blockFields, "bevel_segments", new IntegerType(1L, null));
+    public final SchemaField<Long> bevelSegments = measure(blockFields, "bevel_segments", new IntegerType(1L, Long.MAX_VALUE));
 
     // Separate fabric controls from the physical size and placement of the pedestal.
     public final SchemaField<LinearRgba> baseColor =
@@ -127,7 +129,7 @@ public final class VelvetPedestalSchema extends ConfigurationSchema {
         measure(parameters, "default_placement_id", new StringType(1L, null));
     public final SchemaField<LargeSequence<ConfigurationRecord>> placements = placementRows();
     public final SchemaField<LargeSequence<String>> stagedEntities =
-        measure(parameters, "staged_entities", new ListType<>(new StringType(1L, null), 1L, null));
+        measure(parameters, "staged_entities", list(new ListType<>(new StringType(1L, null), 1L, null)));
 
     public final BoundFragment<BoxSpec.NativeCube> block = bind(BoxSpecs.INSTANCE.getNativeCube(), inputs -> {
         var position =
@@ -135,10 +137,10 @@ public final class VelvetPedestalSchema extends ConfigurationSchema {
         var size =
             size3Binding(from(element(dimensions, 0L)), from(element(dimensions, 2L)), from(element(dimensions, 1L)));
         var frame = frameBinding(
-            position, constant(Direction3.of(new Vec3(1, 0, 0))), constant(Direction3.of(new Vec3(0, 0, 1))));
-        inputs.input("size", SpecSourceType.of(Size3.class), size);
-        inputs.input("frame", SpecSourceType.of(Frame.class), frame);
-        inputs.input("apply", SpecSourceType.of(TransformBakeSpec.class), constant(TransformBakeSpec.ScaleOnly));
+            position, constant(Direction3.of(new Vec3(1, 0, 0))), constant(Direction3.of(new Vec3(0, 0, 1))), aurora.dreamiverse.sarga.libraries.foundation.artist.model.ProperAxesMethod.StrictPreserveXZV1);
+        inputs.input("size", SpecSourceType.Companion.of(Size3.class), size);
+        inputs.input("frame", SpecSourceType.Companion.of(Frame.class), frame);
+        inputs.input("apply", SpecSourceType.Companion.of(TransformBakeSpec.class), constant(TransformBakeSpec.ScaleOnly));
         return Unit.INSTANCE;
     });
 
@@ -167,7 +169,7 @@ public final class VelvetPedestalSchema extends ConfigurationSchema {
         var artist = ArtistValues.INSTANCE;
         var noise = new NoiseFieldSpec(artist.literal(NoiseMethod.NativeFbm3DV1),
             new NoiseScaleInput.Isotropic(values.get(fiberScale)), values.get(fiberDetail), values.get(fiberRoughness),
-            artist.literal(0L), FieldDomain.Generated, null, null, null, null, null, null,
+            artist.literal(0L), FieldDomain.Generated.INSTANCE, null, null, null, null, null, null,
             artist.literal("Velvet Microfiber"));
 
         var field =
@@ -219,14 +221,14 @@ public final class VelvetPedestalSchema extends ConfigurationSchema {
         var fields = placementRecord.getSchema();
         var position = point3Binding(row.binding(element(fields.location, 0L)),
             row.binding(element(fields.location, 1L)), row.binding(element(fields.location, 2L)), world);
-        var rotation = angleVector3Binding(row.binding(fields.euler), AngleUnit.DEGREE);
+        var rotation = angleVector3FromScalars(row.binding(fields.euler), AngleUnit.DEGREE);
         var unit = constant(new FiniteScalar(1));
         var spec = SavedRigidPlacementSpecBindingsKt.bind(SavedRigidPlacementSpec.Companion,
             NativeTranslationSingleSpecBindingsKt.bind(NativeTranslationSpec.Single.Companion, position), rotation,
             scalarVector3Binding(unit, unit, unit), null,
             constant(SavedRigidPlacementMethod.NativeTranslationEulerXYZV1));
         var rigid = PlacementSavedRigidSpecBindingsKt.bind(PlacementSpec.SavedRigid.Companion, spec);
-        return new PlacementSetEntry(new PlacementId(row.getValues().get(fields.id)), values.settings(rigid, row));
+        return new PlacementSetEntry(new PlacementId(row.getValues().get(fields.id)), values.settings(rigid, row), null);
     }
 
     /**

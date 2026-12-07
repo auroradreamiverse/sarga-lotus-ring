@@ -1,5 +1,6 @@
 package artwork.lotus.models.cup;
 
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -70,7 +71,7 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
         from(getSchema().lowerSection), from(getSchema().lowerZ));
     private final EntityRole upper = ring("lotus_ring.cup.upper_ring", "Upper Cup Ring", from(getSchema().upperOuter),
         from(getSchema().upperSection), from(getSchema().upperZ));
-    private final EntityRole seat = role(SEAT_ID, constant(SEAT_NAME), constant(SEAT_NAME + "_Mesh"),
+    private final EntityRole seat = role(SEAT_ID, constant(SEAT_NAME),
         originalIdentity(constant(SEAT_ID))
             .plus(roleProperties(
                 property("aurora_seat_shape", NativeMetadataType.Text.INSTANCE, from(getSchema().seatShape)),
@@ -81,10 +82,10 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
                 property("aurora_support_angular_width_deg", degrees, from(getSchema().supportWidth)),
                 property("aurora_open_area_ratio", NativeMetadataType.Scalar.INSTANCE, from(getSchema().openArea)),
                 property("aurora_open_bottom", NativeMetadataType.Boolean.INSTANCE, constant(true)),
-                property("aurora_open_top", NativeMetadataType.Boolean.INSTANCE, constant(true)))));
+                property("aurora_open_top", NativeMetadataType.Boolean.INSTANCE, constant(true)))), constant(SEAT_NAME + "_Mesh"));
 
     // Each measured angle determines both the stable entity ID and the original native display label.
-    private final EntityRole petals = role("lotus_ring.cup_petal", "Cup Petal", RoleProperties.Companion.getEmpty());
+    private final EntityRole petals = role("lotus_ring.cup_petal", "Cup Petal", RoleProperties.Empty);
     private final RoleProperties petalProperties =
         roleProperties(property("aurora_petal_kind", NativeMetadataType.Text.INSTANCE, constant("cup")),
             property("aurora_placement_angle_deg", degrees, from(getSchema().inclination)),
@@ -108,7 +109,7 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
             new EntityRoleMember.Native(new RoleSelection.Rows(petalFamily), NativeKind.OBJECT,
                 EntityRoleVisibility.Export,
                 valueRows(getSchema().petalAngles,
-                    rowBindings(getSchema().petalAngleType, row -> row.<Angle>fromRowValue())))},
+                    rowBindings(getSchema().petalAngleType, row -> row.<Angle>fromRowValue())), null, null)},
         LargeSequence.empty());
     private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
         collectionOutput("component", root);
@@ -138,14 +139,14 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
             return scope
                 .<ArtworkObject>call(
                     (artist, continuation)
-                        -> artist.create(lowerRecipe, lower, RoleProperties.Companion.getEmpty(), continuation))
+                        -> artist.create(lowerRecipe, lower, RoleProperties.Empty, continuation))
                 .whenComplete((object, failure) -> lowerRecipe.close())
                 .thenCompose(lowerPart -> {
                     var upperRecipe = artwork.getSolids().torus(measurements.settings(schema.upperRing));
                     return scope
                         .<ArtworkObject>call(
                             (artist, continuation)
-                                -> artist.create(upperRecipe, upper, RoleProperties.Companion.getEmpty(), continuation))
+                                -> artist.create(upperRecipe, upper, RoleProperties.Empty, continuation))
                         .whenComplete((object, failure) -> upperRecipe.close())
                         .thenCompose(upperPart -> {
                             // Build the open seat and retain the authored construction-edge modifier.
@@ -158,11 +159,13 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
                                 .whenComplete((object, failure) -> seatRecipe.close())
                                 .thenCompose(bearing
                                     -> scope
-                                        .<ModifierResult<ArtworkObject>>call(
+                                        .<ModifierResult<? extends ArtworkObject>>call(
                                             (artist, continuation)
                                                 -> artist.getDetails().bevel(
                                                     bearing, measurements.settings(schema.seatFinish), continuation))
-                                        .thenCompose(unused -> {
+                                        .thenCompose(unused -> scope.<ArtworkInput<ArtworkModel>>call(
+                                            (artist, next) -> artist.input(cupPetal, next)))
+                                        .thenCompose(petalInput -> {
                                             // Read the measured prototype check before laying out any private copies.
                                             var lengthKey = NativeRolePropertyCodecs.INSTANCE.lengthMetadata(
                                                 "aurora_petal_length_mm", LengthUnit.MILLIMETRE);
@@ -171,7 +174,7 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
                                                     measurements.get(schema.petalLength),
                                                     measurements.get(schema.linearTolerance))));
                                             var prototype = artwork.getAssets().use(
-                                                new ReuseSpec(artwork.input(cupPetal), AssetReuse.PrivateCopy, petals,
+                                                new ReuseSpec(petalInput, AssetReuse.PrivateCopy, petals,
                                                     ModelSelection.Declared.INSTANCE, checks));
                                             var support = measurements.settings(schema.supports);
                                             return scope.<ArtworkModel>call(
@@ -210,12 +213,12 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
      */
     private EntityRole ring(
         String entity, String name, ValueBinding<Length> outer, ValueBinding<Length> section, ValueBinding<Length> z) {
-        return role(entity, constant(name), constant(name + "_Mesh"),
-            originalIdentity(constant(entity))
+        return role(entity, constant(name),
+        originalIdentity(constant(entity))
                 .plus(roleProperties(property("aurora_outer_diameter_mm", millimetres, outer),
                     property("aurora_section_diameter_mm", millimetres, section),
                     property("aurora_center_z_mm", millimetres, z),
-                    property("aurora_internal_support", NativeMetadataType.Boolean.INSTANCE, constant(true)))));
+                    property("aurora_internal_support", NativeMetadataType.Boolean.INSTANCE, constant(true)))), constant(name + "_Mesh"));
     }
 
     /**

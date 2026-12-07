@@ -1,5 +1,8 @@
 package artwork.lotus.assembly;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+import static artwork.lotus.registration.LotusJavaSchema.nullable;
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
@@ -88,7 +91,7 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
     public final SchemaField<String> componentBuilder = measured("values.component.builder", new StringType());
     public final SchemaField<String> componentDesignId = measured("values.component.design_id", new StringType());
     public final SchemaField<String> componentOutputFile = measured("values.component.output_file", new StringType());
-    final RecordType<LotusRingAssemblyPart> partRecord = new RecordType<>(LotusRingAssemblyPart.class);
+    final RecordType<LotusRingAssemblyPart> partRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(LotusRingAssemblyPart.class));
     public final SchemaField<LargeSequence<ConfigurationRecord>> components = componentRows();
 
     // Setting placement locates the lower cup support and the band it must contact.
@@ -97,7 +100,7 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
     public final SchemaField<String> settingPlacementLowerCupRingEntityId =
         measured("values.setting_placement.lower_cup_ring_entity_id", new StringType(1L, null));
     public final SchemaField<LargeSequence<String>> settingPlacementTranslatedComponentIds =
-        measured("values.setting_placement.translated_component_ids", new ListType<>(new StringType(), 0L, null));
+        measured("values.setting_placement.translated_component_ids", list(new ListType<>(new StringType(), 0L, null)));
     public final SchemaField<Length> settingPlacementContactYMm =
         measured("values.setting_placement.contact_y_mm", millimetres);
     public final SchemaField<Length> settingPlacementContactRayStartZMm =
@@ -115,10 +118,10 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
     public final SchemaField<String> shoulderPlacementCupRootEntityId =
         measured("values.shoulder_placement.cup_root_entity_id", new StringType(1L, null));
     public final SchemaField<LargeSequence<String>> shoulderPlacementSides =
-        measured("values.shoulder_placement.sides", new ListType<>(new StringType(), 0L, null));
+        measured("values.shoulder_placement.sides", list(new ListType<>(new StringType(), 0L, null)));
     public final SchemaField<LargeSequence<FiniteScalar>> shoulderPlacementSurfaceFacingDirection =
         measured("values.shoulder_placement.surface_facing_direction",
-            new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L));
+            list(new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L)));
     public final SchemaField<Angle> shoulderPlacementRotationAboutCenterlineDeg =
         measured("values.shoulder_placement.rotation_about_centerline_deg", degrees);
     public final SchemaField<String> shoulderPlacementWidthAxisRule =
@@ -130,11 +133,11 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
     public final SchemaField<Length> shoulderPlacementContactRayStartZMm =
         measured("values.shoulder_placement.contact_ray_start_z_mm", millimetres);
     public final SchemaField<LargeSequence<Length>> shoulderPlacementContactSearchXMm =
-        measured("values.shoulder_placement.contact_search_x_mm", new ListType<>(millimetres, 2L, 2L));
+        measured("values.shoulder_placement.contact_search_x_mm", list(new ListType<>(millimetres, 2L, 2L)));
     public final SchemaField<Long> shoulderPlacementContactSearchSamples =
-        measured("values.shoulder_placement.contact_search_samples", new IntegerType(0L, null));
+        measured("values.shoulder_placement.contact_search_samples", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Long> shoulderPlacementContactRefinementSteps =
-        measured("values.shoulder_placement.contact_refinement_steps", new IntegerType(0L, null));
+        measured("values.shoulder_placement.contact_refinement_steps", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Length> shoulderPlacementMaximumContactErrorMm =
         measured("values.shoulder_placement.maximum_contact_error_mm", millimetres);
     public final SchemaField<String> shoulderPlacementLongitudinalFit =
@@ -155,23 +158,23 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
     public final SchemaField<Boolean> compositionRebuildComponentsInsideAssembly =
         measured("values.composition.rebuild_components_inside_assembly", new BooleanType());
     public final SchemaField<NullableValue<String>> compositionMaterials =
-        measured("values.composition.materials", new NullableType<>(new StringType()));
+        measured("values.composition.materials", nullable(new NullableType<>(new StringType())));
     public final SchemaField<NullableValue<String>> compositionLighting =
-        measured("values.composition.lighting", new NullableType<>(new StringType()));
+        measured("values.composition.lighting", nullable(new NullableType<>(new StringType())));
     public final SchemaField<NullableValue<String>> compositionEffects =
-        measured("values.composition.effects", new NullableType<>(new StringType()));
+        measured("values.composition.effects", nullable(new NullableType<>(new StringType())));
     public final SchemaField<NullableValue<String>> compositionCamera =
-        measured("values.composition.camera", new NullableType<>(new StringType()));
+        measured("values.composition.camera", nullable(new NullableType<>(new StringType())));
     public final SchemaField<NullableValue<String>> compositionRendering =
-        measured("values.composition.rendering", new NullableType<>(new StringType()));
+        measured("values.composition.rendering", nullable(new NullableType<>(new StringType())));
 
     // Measured expectations constrain the count, accepted transforms, and tolerances of the assembled geometry.
     public final SchemaField<Long> validationRequiredComponentOutputCount =
-        measured("values.validation.required_component_output_count", new IntegerType(0L, null));
+        measured("values.validation.required_component_output_count", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Long> validationExpectedAssemblyObjectCount =
-        measured("values.validation.expected_assembly_object_count", new IntegerType(0L, null));
+        measured("values.validation.expected_assembly_object_count", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Long> validationShoulderPetalCount =
-        measured("values.validation.shoulder_petal_count", new IntegerType(0L, null));
+        measured("values.validation.shoulder_petal_count", new IntegerType(0L, Long.MAX_VALUE));
     public final SchemaField<Boolean> validationCupAttachedToBand =
         measured("values.validation.cup_attached_to_band", new BooleanType());
     public final SchemaField<Boolean> validationShoulderMatchesCupPetalSize =
@@ -279,7 +282,7 @@ public final class LotusRingAssemblySchema extends ConfigurationSchema {
         }
 
         // A single shared shape is mirrored around the measured plane with the original right/left ordering.
-        require(values.get(shoulderPlacementSides).getValue().toList().equals(List.of("right", "left")),
+        require(kotlin.collections.CollectionsKt.toList(values.get(shoulderPlacementSides).getValue()).equals(List.of("right", "left")),
             "Shoulder sides must be right then left.");
         require(values.get(shoulderPlacementPreserveSourceMesh).getValue()
                 && values.get(shoulderPlacementMirrorAboutYzPlane).getValue(),

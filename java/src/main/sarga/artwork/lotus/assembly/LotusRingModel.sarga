@@ -2,7 +2,6 @@ package artwork.lotus.assembly;
 
 import artwork.lotus.LotusLibrary;
 import artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting;
-import aurora.dreamiverse.sarga.contracts.core.artifact.model.Sha256;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
 import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceRootId;
@@ -62,8 +61,8 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
 import static artwork.lotus.assembly.LotusStudioScenes.*;
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
-import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.InstanceConfigurationBuilderKt.configure;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.InstanceConfigurationsKt.configure;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.SchemaModelComponentsKt.configureComponent;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.SchemaModelComponentsKt.defineComponent;
 
@@ -140,7 +139,7 @@ public class LotusRingModel implements CreativeModelProvider {
     public CreativeModel buildModel(CreativeContext context) {
         String id = selection.equals("ring") ? "lotus-complete-ring" : "lotus-" + selection;
         var version =
-            ((ProductInfoResult.Success) new ProductInfoService().read()).getProduct().getVersion().getValue();
+            ((ProductInfoResult.Success) new ProductInfoService().read()).getProduct().getVersionText();
 
         // Match the installed capability inventory and version pins before opening the component catalogue.
         var versions = installedVersions(context, version);
@@ -178,7 +177,7 @@ public class LotusRingModel implements CreativeModelProvider {
             String inputLocation = "measurement-sets/" + part.measurement() + ".json";
             var source = snapshot(directory, inputLocation, model.getBuffers());
             model.resource(part.name() + "-measurement", RESOURCES + "/" + inputLocation, ResourceKind.FILE);
-            try (var loaded = schema.loadConfiguration(source, model.getBuffers())) {
+            try (var loaded = schema.loadConfiguration(source, model.getBuffers(), new aurora.dreamiverse.sarga.libraries.components.configuration.format.model.ConfigurationIoPolicy())) {
                 var target = configureComponent(
                     model, part.name() + "-settings", instance, schema, loaded, null, LargeSequence.empty(), values -> {
                         var ports = new LinkedHashSet<String>();
@@ -231,8 +230,8 @@ public class LotusRingModel implements CreativeModelProvider {
         var marker = configureComponent(model, id + "-owner-settings", markerInstance, markerSchema, null, null,
             LargeSequence.inline(dependencies), ignored -> Unit.INSTANCE);
         var selectedScene = scene(context, model);
-        var workspace = new BlenderWorkspaceDocument(id, marker, profile.getTarget(),
-            new Sha256(profile.getProfilePin().getValue()), profile.getCoordinates(), LargeSequence.inline(members),
+        var workspace = BlenderWorkspaceDocument.fromProfileDigest(id, marker, profile.getTarget(),
+            profile.getProfilePin().getValue(), profile.getCoordinates(), LargeSequence.inline(members),
             LargeSequence.empty(), publishedOutputRoot(selection), selectedScene);
         var plan = model.define(id + "-definition", BlenderWorkspaceDocumentTypes.INSTANCE.getDefinition(),
             () -> new BlenderWorkspaceDefinition(workspace));
@@ -270,8 +269,7 @@ public class LotusRingModel implements CreativeModelProvider {
      * a native member.
      */
     private static PreparedComponent<?, ?, ?, ?> authored(ComponentCatalog catalog, String id, ComponentOwner owner) {
-        var selected = catalog.getAuthoredSchemas()
-                           .stream()
+        var selected = java.util.stream.StreamSupport.stream(catalog.getAuthoredSchemas().spliterator(), false)
                            .filter(schema -> schema.getId().equals(id) && schema.getOwner().equals(owner))
                            .findFirst()
                            .orElseThrow();

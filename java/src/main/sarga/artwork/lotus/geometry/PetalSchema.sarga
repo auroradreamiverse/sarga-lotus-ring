@@ -100,9 +100,9 @@ public class PetalSchema extends ConfigurationSchema {
     private final Frame basis =
         new Frame(Point3.meters(space, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
 
-    private final RecordType<WidthStation> widthStation = new RecordType<>(WidthStation.class);
-    private final RecordType<AngleStation> angleStation = new RecordType<>(AngleStation.class);
-    private final RecordType<Stripe> stripe = new RecordType<>(Stripe.class);
+    private final RecordType<WidthStation> widthStation = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(WidthStation.class));
+    private final RecordType<AngleStation> angleStation = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(AngleStation.class));
+    private final RecordType<Stripe> stripe = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(Stripe.class));
 
     // Retain the original outline reference dimensions and sampled apex geometry.
     public final SchemaField<Length> referenceLength =
@@ -295,13 +295,13 @@ public class PetalSchema extends ConfigurationSchema {
 
         // The tangent options use the same admitted measurement rows as the source, without reconstructing the curve
         // manually.
-        var stations = ScalarAngleStationBindingsKt.rows(ScalarStationSpec.Companion, angleStations,
+        var stations = ScalarAngleStationBindingsKt.checkedSpec5d9d45519879RowsField(ScalarStationSpec.Companion, angleStations,
             rowBindings(angleStation,
                 row
-                -> ScalarAngleStationBindingsKt.bind(
+                -> ScalarAngleStationBindingsKt.checkedSpec5d9d45519879Bind(
                     ScalarStationSpec.Companion, row.fromRow(row.getSchema().u), row.fromRow(row.getSchema().angle))));
-        var angles = AngleStationFieldBindingsKt.bind(
-            StationFieldSpec.Companion, stations, constant(Interpolation.LinearV1), constant(Extrapolation.Clamp));
+        var angles = AngleStationFieldBindingsKt.checkedSpec3867de57ba69Bind(
+            StationFieldSpec.Companion, stations, constant(Interpolation.LinearV1), constant(Extrapolation.Clamp), null, null);
         var integrated = PathIntegratedTangentBindingsKt.bind(PathSpec.IntegratedTangent.Companion, from(length),
             angles, fromCount(integrationSamples), constant(basis),
             CurveSamplesCountBindingsKt.bind(CurveSamples.Count.Companion, fromCount(integrationSamples)), null);

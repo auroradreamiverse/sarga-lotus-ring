@@ -1,5 +1,7 @@
 package artwork.lotus.animation;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
@@ -41,12 +43,12 @@ public final class TurntableAnimationSchema extends ConfigurationSchema {
     private final SchemaField<FiniteScalar> turns =
         parameter("turns", ScalarType.Companion.binary64(PrecisionConversion.AllowRounding));
     private final SchemaField<String> interpolation = parameter("interpolation", new EnumType(Set.of("LINEAR")));
-    private final SchemaField<LargeSequence<? extends Length>> pivot = parameter("root_xyz_mm",
-        new ListType<>(new LengthType(LengthUnit.MILLIMETRE,
+    private final SchemaField<LargeSequence<Length>> pivot = parameter("root_xyz_mm",
+        list(new ListType<>(new LengthType(LengthUnit.MILLIMETRE,
                            new PrecisionPolicy(NumericPrecision.Binary64, PrecisionConversion.AllowRounding,
                                RoundingMode.HALF_EVEN, null),
                            QuantityEncoding.Scalar, null, null),
-            3L, 3L));
+            3L, 3L)));
     private final SchemaField<LargeSequence<? extends String>> animatedEntities =
         parameter("animated_entities", new ListType<>(new StringType(1L, null), 1L, null));
 
@@ -115,7 +117,7 @@ public final class TurntableAnimationSchema extends ConfigurationSchema {
     /**
      * Returns the ordered XYZ lengths of the pivot in the saved studio root’s local coordinate space.
      */
-    public SchemaField<LargeSequence<? extends Length>> getPivot() {
+    public SchemaField<LargeSequence<Length>> getPivot() {
         return pivot;
     }
 

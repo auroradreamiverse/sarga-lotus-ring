@@ -47,8 +47,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.registerBlenderExactnessProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.registerBlenderExactnessProfile;
 import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
 import static aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.BoxNativeBindingsKt.getNativeCubeLowering;
 import static aurora.dreamiverse.sarga.authoring.blender.core.solids.authoring.StudioNativeBindingsKt.getStudioCycloramaLowering;

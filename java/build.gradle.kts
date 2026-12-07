@@ -1,6 +1,5 @@
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleArtifactShape
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleBuildTargetRef
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleConfigurationFormat
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleExecutionContractRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleExtensions
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleInstalledExecutorOperationRef
@@ -12,13 +11,12 @@ import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceInput
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceRole
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceSelection
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineTemplates
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleResourceRoot
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleRunRole
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleStoryboardCatalogueSelector
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolContractRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolProfileSelection
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolSelection
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolVersionExpectation
+import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleSourceDialect
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.SargaExecutionSpec
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.SargaTargetSpec
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.TargetKind
@@ -35,25 +33,25 @@ fun SargaTargetSpec.useLotusSources() {
     extensions.add(GradleExtensions.project("artwork.lotus.LotusLibrary", "artwork.lotus.components", "1.0.0"))
     extensions.add(GradleExtensions.project("artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting", "artwork.lotus.studio-lighting", "1.1.0"))
 
-    sourceRoots.pair("registration", "src/main/sarga/artwork/lotus/registration", "src/main/kotlin/artwork/lotus/registration")
-    sourceRoots.pair("center-diamond", "src/main/sarga/artwork/lotus/models/diamond", "src/main/kotlin/artwork/lotus/models/diamond")
-    sourceRoots.pair("ring-band", "src/main/sarga/artwork/lotus/models/band", "src/main/kotlin/artwork/lotus/models/band")
-    sourceRoots.pair("lotus-cup", "src/main/sarga/artwork/lotus/models/cup", "src/main/kotlin/artwork/lotus/models/cup")
-    sourceRoots.pair("petal-geometry", "src/main/sarga/artwork/lotus/geometry", "src/main/kotlin/artwork/lotus/geometry")
-    sourceRoots.pair("cup-petal", "src/main/sarga/artwork/lotus/models/cuppetal", "src/main/kotlin/artwork/lotus/models/cuppetal")
-    sourceRoots.pair("shoulder-petal", "src/main/sarga/artwork/lotus/models/shoulderpetal", "src/main/kotlin/artwork/lotus/models/shoulderpetal")
-    sourceRoots.pair("studio-world", "src/main/sarga/artwork/lotus/worlds/studio", "src/main/kotlin/artwork/lotus/worlds/studio")
-    sourceRoots.pair("studio-light-measurements", "src/main/sarga/artwork/lotus/lighting/studio/common", "src/main/kotlin/artwork/lotus/lighting/studio/common")
-    sourceRoots.pair("studio-lighting-v100", "src/main/sarga/artwork/lotus/lighting/studio/v100", "src/main/kotlin/artwork/lotus/lighting/studio/v100")
-    sourceRoots.pair("studio-lighting-v110", "src/main/sarga/artwork/lotus/lighting/studio/v110", "src/main/kotlin/artwork/lotus/lighting/studio/v110")
-    sourceRoots.pair("product-camera", "src/main/sarga/artwork/lotus/cameras/product", "src/main/kotlin/artwork/lotus/cameras/product")
-    sourceRoots.pair("photoshoot-cameras", "src/main/sarga/artwork/lotus/cameras/photoshoot", "src/main/kotlin/artwork/lotus/cameras/photoshoot")
-    sourceRoots.pair("measurement-types", "src/main/sarga/artwork/lotus/measurements", "src/main/kotlin/artwork/lotus/measurements")
-    sourceRoots.pair("ring-assembly", "src/main/sarga/artwork/lotus/assembly", "src/main/kotlin/artwork/lotus/assembly")
-    sourceRoots.pair("production", "src/main/sarga/artwork/lotus/production", "src/main/kotlin/artwork/lotus/production")
-    sourceRoots.pair("presentation-effects", "src/main/sarga/artwork/lotus/effects/presentation", "src/main/kotlin/artwork/lotus/effects/presentation")
-    sourceRoots.pair("velvet-pedestal", "src/main/sarga/artwork/lotus/effects/velvet", "src/main/kotlin/artwork/lotus/effects/velvet")
-    sourceRoots.pair("ring-materials", "src/main/sarga/artwork/lotus/materials/ring", "src/main/kotlin/artwork/lotus/materials/ring")
+    sourceRoots.pair("registration", "src/main/sarga/artwork/lotus/registration", "src/main/kotlin/artwork/lotus/registration", GradleSourceDialect.JAVA)
+    sourceRoots.pair("center-diamond", "src/main/sarga/artwork/lotus/models/diamond", "src/main/kotlin/artwork/lotus/models/diamond", GradleSourceDialect.JAVA)
+    sourceRoots.pair("ring-band", "src/main/sarga/artwork/lotus/models/band", "src/main/kotlin/artwork/lotus/models/band", GradleSourceDialect.JAVA)
+    sourceRoots.pair("lotus-cup", "src/main/sarga/artwork/lotus/models/cup", "src/main/kotlin/artwork/lotus/models/cup", GradleSourceDialect.JAVA)
+    sourceRoots.pair("petal-geometry", "src/main/sarga/artwork/lotus/geometry", "src/main/kotlin/artwork/lotus/geometry", GradleSourceDialect.JAVA)
+    sourceRoots.pair("cup-petal", "src/main/sarga/artwork/lotus/models/cuppetal", "src/main/kotlin/artwork/lotus/models/cuppetal", GradleSourceDialect.JAVA)
+    sourceRoots.pair("shoulder-petal", "src/main/sarga/artwork/lotus/models/shoulderpetal", "src/main/kotlin/artwork/lotus/models/shoulderpetal", GradleSourceDialect.JAVA)
+    sourceRoots.pair("studio-world", "src/main/sarga/artwork/lotus/worlds/studio", "src/main/kotlin/artwork/lotus/worlds/studio", GradleSourceDialect.JAVA)
+    sourceRoots.pair("studio-light-measurements", "src/main/sarga/artwork/lotus/lighting/studio/common", "src/main/kotlin/artwork/lotus/lighting/studio/common", GradleSourceDialect.JAVA)
+    sourceRoots.pair("studio-lighting-v100", "src/main/sarga/artwork/lotus/lighting/studio/v100", "src/main/kotlin/artwork/lotus/lighting/studio/v100", GradleSourceDialect.JAVA)
+    sourceRoots.pair("studio-lighting-v110", "src/main/sarga/artwork/lotus/lighting/studio/v110", "src/main/kotlin/artwork/lotus/lighting/studio/v110", GradleSourceDialect.JAVA)
+    sourceRoots.pair("product-camera", "src/main/sarga/artwork/lotus/cameras/product", "src/main/kotlin/artwork/lotus/cameras/product", GradleSourceDialect.JAVA)
+    sourceRoots.pair("photoshoot-cameras", "src/main/sarga/artwork/lotus/cameras/photoshoot", "src/main/kotlin/artwork/lotus/cameras/photoshoot", GradleSourceDialect.JAVA)
+    sourceRoots.pair("measurement-types", "src/main/sarga/artwork/lotus/measurements", "src/main/kotlin/artwork/lotus/measurements", GradleSourceDialect.JAVA)
+    sourceRoots.pair("ring-assembly", "src/main/sarga/artwork/lotus/assembly", "src/main/kotlin/artwork/lotus/assembly", GradleSourceDialect.JAVA)
+    sourceRoots.pair("production", "src/main/sarga/artwork/lotus/production", "src/main/kotlin/artwork/lotus/production", GradleSourceDialect.JAVA)
+    sourceRoots.pair("presentation-effects", "src/main/sarga/artwork/lotus/effects/presentation", "src/main/kotlin/artwork/lotus/effects/presentation", GradleSourceDialect.JAVA)
+    sourceRoots.pair("velvet-pedestal", "src/main/sarga/artwork/lotus/effects/velvet", "src/main/kotlin/artwork/lotus/effects/velvet", GradleSourceDialect.JAVA)
+    sourceRoots.pair("ring-materials", "src/main/sarga/artwork/lotus/materials/ring", "src/main/kotlin/artwork/lotus/materials/ring", GradleSourceDialect.JAVA)
 }
 
 sarga {
@@ -64,24 +62,6 @@ sarga {
         libraryCoordinate.set(GradleModuleCoordinate("artwork.lotus", "lotus-diamond-ring", "1.0.0"))
         useLotusSources()
     }
-
-    fun storyboard(target: String, alias: String, provider: String) {
-        targets.register(target) {
-            kind.set(TargetKind.LIBRARY)
-            validationTimeoutSeconds.set(480)
-            providerClass.set("artwork.lotus.storyboards.$provider")
-            libraryCoordinate.set(GradleModuleCoordinate("artwork.lotus.storyboards", target, "1.0.0"))
-            sourceRoots.pair("storyboards", "src/main/sarga/artwork/lotus/storyboards", "src/main/kotlin/artwork/lotus/storyboards")
-            val sources = GradleResourceRoot("board-sources", "src/main/storyboards")
-            resourceRoots.root(sources.id, sources.path)
-            storyboardCatalogues.add(GradleStoryboardCatalogueSelector(
-                alias, sources.id, "$target/library.yaml", GradleConfigurationFormat.YAML, projectResourceRoot = sources,
-            ))
-        }
-    }
-
-    storyboard("art-a01-lotus-ring-design", "design", "LotusDesignStoryboard")
-    storyboard("lotus-ring-production", "production", "LotusProductionStoryboard")
 
     val modulePath = project.path
     val components = GradleBuildTargetRef(modulePath, "main")

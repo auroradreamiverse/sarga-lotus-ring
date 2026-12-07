@@ -86,7 +86,7 @@ public final class ProductCameraSchema extends ConfigurationSchema {
     public final BoundFragment<CameraSpec> camera = CameraSpecsKt.bind(CameraSpec.Companion, constant(CAMERA_NAME),
         CameraSpecs.INSTANCE.perspective(from(lens), from(sensorWidth), constant(SensorFit.Auto)),
         PlacementAtSpecBindingsKt.bind(
-            PlacementSpec.At.Companion, frameBinding(point(location), axis(1, 0, 0), axis(0, 0, 1))),
+            PlacementSpec.At.Companion, frameBinding(point(location), axis(1, 0, 0), axis(0, 0, 1), aurora.dreamiverse.sarga.libraries.foundation.artist.model.ProperAxesMethod.StrictPreserveXZV1)),
         CameraSpecs.INSTANCE.aim(CameraSpecs.INSTANCE.point(point(target)), constant(AimSpec.Mode.Static), null, null),
         optionalBinding(from(focusEnabled),
             CameraSpecsKt.bind(FocusSpec.Companion, from(focusEnabled),

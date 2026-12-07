@@ -70,11 +70,11 @@ public final class JewelryPresentationSchema extends ConfigurationSchema {
     private final ScalarType scalar = ScalarType.Companion.binary64(PrecisionConversion.AllowRounding);
     private final SchemaScope floor = scope("values.parameters.floor");
     private final SchemaScope bokeh = scope("values.parameters.bokeh");
-    private final RecordType<BokehSphere> sphereRecord = new RecordType<>(BokehSphere.class);
+    private final RecordType<BokehSphere> sphereRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(BokehSphere.class));
     private final CoordinateSpaceId world = new CoordinateSpaceId("world");
     private final Point3 origin = Point3.meters(world, 0, 0, 0);
     private final Frame basis = new Frame(origin, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
-    private final SpecSourceType lengths = SpecSourceType.of(Length.class);
+    private final SpecSourceType lengths = SpecSourceType.Companion.of(Length.class);
 
     // Floor and sweep share one continuous geometry recipe.
     public final SchemaField<Length> floorZ = measure(floor, "z_mm", MILLIMETRES);
@@ -82,7 +82,7 @@ public final class JewelryPresentationSchema extends ConfigurationSchema {
     public final SchemaField<Length> floorFrontY = measure(floor, "front_y_mm", MILLIMETRES);
     public final SchemaField<Length> curveStart = measure(floor, "curve_start_y_mm", MILLIMETRES);
     public final SchemaField<Length> curveRadius = measure(floor, "curve_radius_mm", MILLIMETRES);
-    public final SchemaField<Long> curveSegments = measure(floor, "curve_segments", new IntegerType(1L, null));
+    public final SchemaField<Long> curveSegments = measure(floor, "curve_segments", new IntegerType(1L, Long.MAX_VALUE));
     public final SchemaField<Length> wallTop = measure(floor, "back_wall_top_z_mm", MILLIMETRES);
 
     // The sweep is reflective; the separate, optionally empty sphere list emits light along transmission rays.
@@ -100,8 +100,8 @@ public final class JewelryPresentationSchema extends ConfigurationSchema {
         field.input("curveStart", lengths, from(curveStart));
         field.input("curveRadius", lengths, from(curveRadius));
         field.input("wallTop", lengths, from(wallTop));
-        field.input("curveSamples", SpecSourceType.of(Long.class), fromCount(curveSegments));
-        field.input("frame", SpecSourceType.of(Frame.class), constant(basis));
+        field.input("curveSamples", SpecSourceType.Companion.of(Long.class), fromCount(curveSegments));
+        field.input("frame", SpecSourceType.Companion.of(Frame.class), constant(basis));
         return Unit.INSTANCE;
     });
 
@@ -145,10 +145,10 @@ public final class JewelryPresentationSchema extends ConfigurationSchema {
 
         var recipe = bind(StudioSpecs.INSTANCE.getUvSphere(), inputs -> {
             inputs.input("radius", lengths, row.binding(fields.radius));
-            inputs.input("location", SpecSourceType.of(Point3.class), position);
-            inputs.input("segments", SpecSourceType.of(Long.class), constant(32L));
-            inputs.input("rings", SpecSourceType.of(Long.class), constant(16L));
-            inputs.input("method", SpecSourceType.of(UVSphereMethod.class), constant(UVSphereMethod.NativeUVSphereV1));
+            inputs.input("location", SpecSourceType.Companion.of(Point3.class), position);
+            inputs.input("segments", SpecSourceType.Companion.of(Long.class), constant(32L));
+            inputs.input("rings", SpecSourceType.Companion.of(Long.class), constant(16L));
+            inputs.input("method", SpecSourceType.Companion.of(UVSphereMethod.class), constant(UVSphereMethod.NativeUVSphereV1));
             return Unit.INSTANCE;
         });
         return values.settings(recipe, row);

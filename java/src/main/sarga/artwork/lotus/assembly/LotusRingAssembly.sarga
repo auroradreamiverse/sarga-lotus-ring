@@ -1,5 +1,7 @@
 package artwork.lotus.assembly;
 
+import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtwork;
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -114,7 +116,7 @@ public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAss
     private final RoleProperties offset = roleProperties(
         resultProperty("aurora_assembly_z_offset_mm", RecipeKeys.SupportAttachment.INSTANCE.getOffset(), millimetres));
     private final EntityRole bandRole =
-        role("lotus_ring.band", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Companion.getEmpty());
+        role("lotus_ring.band", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Empty);
     private final EntityRole cupRole = role("cup-objects", NativeNameChoice.PreserveDisplayLabel.INSTANCE, offset);
     private final EntityRole lowerRole =
         role("lotus_ring.cup.lower_ring", NativeNameChoice.PreserveDisplayLabel.INSTANCE,
@@ -163,135 +165,142 @@ public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAss
     @Override
     protected ArtistBuildChoice buildChoice() {
         return artistBuildJava(scope -> {
-            var artwork = scope.getArtwork();
-            var schema = getSchema();
-            var values = artwork.getMeasurements();
-            schema.validateAssembly(values);
-
-            // Validate native source identities before any reuse so a similarly named object cannot act as the
-            // prototype.
-            var bandInput = artwork.input(band);
-            var cupInput = artwork.input(cup);
-            var shoulderInput = artwork.input(shoulder);
-            var diamondInput = artwork.input(diamond);
-            var cupObjects = cupInput.single().getObjects();
-            var lowerId = values.get(schema.settingPlacementLowerCupRingEntityId).getValue();
-            var lowerSource = entity(cupObjects, lowerId);
-            var shoulderSource = entity(
-                shoulderInput.single().getObjects(), values.get(schema.shoulderPlacementSourceEntityId).getValue());
-
-            var expected = new LinkedHashMap<String, List<String>>();
-            var records = schema.partRecord.getSchema();
-            for (var row : values.rows(schema.components).getRows()) {
-                expected.put(row.getValues().get(records.componentId), row.getValues().get(records.entityIds).toList());
-            }
-            requireEntities(bandInput.single().getObjects(), expected.get("lotus-ring-band"));
-            requireEntities(cupObjects, expected.get("lotus-ring-cup"));
-            requireEntities(shoulderInput.single().getObjects(), expected.get("lotus-shoulder-petal"));
-            requireEntities(diamondInput.single().getObjects(), expected.get("lotus-center-diamond"));
-
-            // The original native metadata stores these dimensions in millimetres, which is also the tolerance unit
-            // here.
-            var cupPetal = entity(cupObjects, "lotus_ring.cup_petal.030");
-            var tolerance = values.get(schema.validationLinearToleranceMm).getValue().inMeters() * 1000;
-            require(close(number(shoulderSource, "aurora_petal_arc_length_mm"),
-                        number(cupPetal, "aurora_petal_length_mm"), tolerance),
-                "Shoulder and cup petal arc lengths differ.");
-            require(close(number(shoulderSource, "aurora_petal_maximum_width_mm"),
-                        number(cupPetal, "aurora_petal_maximum_width_mm"), tolerance),
-                "Shoulder and cup petal widths differ.");
-
-            // Preserve each predecessor's saved transform before translating only the setting members selected by
-            // contact.
-            var world = new CoordinateSpaceId("world");
-            var frame =
-                new Frame(Point3.meters(world, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
-            var unchanged =
-                values.settings(PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, constant(frame)));
-            var bandOccurrence = new ModelInput.Occurrence(
-                artwork.getAssemblies().source(band.getKey(), bandInput.getSources().single().getOccurrenceIndex()));
-            var cupOccurrence = new ModelInput.Occurrence(
-                artwork.getAssemblies().source(cup.getKey(), cupInput.getSources().single().getOccurrenceIndex()));
-            var diamondOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
-                diamond.getKey(), diamondInput.getSources().single().getOccurrenceIndex()));
-            var shoulderOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
-                shoulder.getKey(), shoulderInput.getSources().single().getOccurrenceIndex()));
-
-            // Split the lower cup support from the remaining cup objects so its fitting evidence gets the correct role.
-            var remainder = new ArrayList<NativeAddress>();
-            for (String id : expected.get("lotus-ring-cup")) {
-                if (!id.equals(lowerId))
-                    remainder.add(entity(cupObjects, id).getAddress());
-            }
-            var parts = LargeSequence.of(
-                instance("band", bandOccurrence, unchanged, bandRole, ModelSelection.Declared.INSTANCE),
-                instance(
-                    "cup-lower-ring", cupOccurrence, unchanged, lowerRole, members(List.of(lowerSource.getAddress()))),
-                instance("cup-objects", cupOccurrence, unchanged, cupRole, members(remainder)),
-                instance("diamond", diamondOccurrence, unchanged, diamondRole, ModelSelection.Declared.INSTANCE));
-            var policy = new AssemblyPolicy(AssemblyReuse.CopyObjectsSharedData, AssemblyTransforms.PreserveSavedWorld,
-                AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.ContributeToParent);
-            var recipe = artwork.getAssemblies().assemble(new AssemblySpec(parts, policy, LargeSequence.empty()));
-
-            return scope.<ArtworkModel>call((artist, continuation) -> artist.realize(recipe, continuation))
-                .thenCompose(fittedSetting -> {
-                    var translated = values.get(schema.settingPlacementTranslatedComponentIds).getValue().toList();
-                    var targets = new ArrayList<NativeAddress>();
-                    for (var object : fittedSetting.getObjects()) {
-                        if (translated.contains(text(object, "aurora_component_id")))
-                            targets.add(object.getAddress());
-                    }
-
-                    // Find the contact using the current owned support, then apply translation only to the configured
-                    // members.
-                    var lowerAddress = entity(fittedSetting.getObjects(), lowerId).getAddress();
-                    return scope
-                        .<SocketRef>call((artist, continuation)
-                                             -> artist.getSockets().supportRing(
-                                                 fittedSetting, supportRing(lowerAddress), continuation))
-                        .thenCompose(support
-                            -> scope.<SupportAttachmentPlacement>call(
-                                (artist, continuation)
-                                    -> artist.getInteractions().attachSupport(
-                                        schema.supportAttachment(values, support, members(targets)), continuation)))
-                        .thenCompose(attachment
-                            -> scope.call((artist, continuation)
-                                              -> artist.getPlacement().apply(fittedSetting, attachment, continuation)))
-                        .thenCompose(attachment -> {
-                            require(values.get(schema.shoulderPlacementCupRootEntityId).getValue().equals(lowerId),
-                                "Shoulder root must use the lower support ring");
-
-                            // Read the support again after translation. The mirrored fit must use its current world
-                            // frame.
-                            return scope.<SocketRef>call((artist, continuation)
-                                                             -> artist.getSockets().supportRing(fittedSetting,
-                                                                 supportRing(lowerAddress), continuation));
-                        })
-                        .thenCompose(shoulderRing -> {
-                            var metrics = new PrototypeMetricSelection.FromProperties(
-                                length("aurora_petal_arc_length_mm"), length("aurora_petal_chord_length_mm"),
-                                PrototypeMetricMethod.SourceDeclaredMetricsV1);
-                            return scope.<InstanceSet>call((artist, continuation) -> {
-                                var asset =
-                                    artist.getAssets().use(new ReuseSpec(shoulderInput, AssetReuse.SharedUnchangedData,
-                                        right, members(List.of(shoulderSource.getAddress())),
-                                        SourceExpectations.Companion.getEmpty()));
-                                return artist.getInteractions().fitMirrored(asset,
-                                    schema.shoulders(values, shoulderRing, shoulderOccurrence, metrics), continuation);
-                            });
-                        })
-                        .thenCompose(fitted
-                            -> scope.<ArtworkModel>call(
-                                (artist, continuation) -> artist.create(fitted, right, continuation)))
-                        .thenCompose(
-                            fittedPetals -> scope.group(root, fittedSetting, fittedPetals).thenAccept(collection -> {
-                                // Expose the fitted setting and the mirrored pair alongside their owning collection.
-                                artwork.output(setting, fittedSetting);
-                                artwork.output(shoulders, fittedPetals);
-                                artwork.output(component, collection);
-                            }));
-                });
+            getSchema().validateAssembly(scope.getArtwork().getMeasurements());
+            return scope.<ArtworkInput<ArtworkModel>>call((artist, next) -> artist.input(band, next))
+                .thenCompose(bandInput -> scope.<ArtworkInput<ArtworkCollection>>call((artist, next) -> artist.input(cup, next))
+                    .thenCompose(cupInput -> scope.<ArtworkInput<ArtworkModel>>call((artist, next) -> artist.input(shoulder, next))
+                        .thenCompose(shoulderInput -> scope.<ArtworkInput<ArtworkModel>>call((artist, next) -> artist.input(diamond, next))
+                            .thenCompose(diamondInput -> buildAssembly(scope, bandInput, cupInput, shoulderInput, diamondInput)))));
         });
+    }
+
+    private java.util.concurrent.CompletionStage<Void> buildAssembly(
+        JavaBlenderArtwork scope,
+        ArtworkInput<ArtworkModel> bandInput,
+        ArtworkInput<ArtworkCollection> cupInput,
+        ArtworkInput<ArtworkModel> shoulderInput,
+        ArtworkInput<ArtworkModel> diamondInput
+    ) {
+        var artwork = scope.getArtwork();
+        var schema = getSchema();
+        var values = artwork.getMeasurements();
+        var cupObjects = cupInput.single().getObjects();
+        var lowerId = values.get(schema.settingPlacementLowerCupRingEntityId).getValue();
+        var lowerSource = entity(cupObjects, lowerId);
+        var shoulderSource = entity(
+            shoulderInput.single().getObjects(), values.get(schema.shoulderPlacementSourceEntityId).getValue());
+
+        var expected = new LinkedHashMap<String, List<String>>();
+        var records = schema.partRecord.getSchema();
+        for (var row : values.rows(schema.components).getRows()) {
+            expected.put(row.getValues().get(records.componentId), kotlin.collections.CollectionsKt.toList(row.getValues().get(records.entityIds)));
+        }
+        requireEntities(bandInput.single().getObjects(), expected.get("lotus-ring-band"));
+        requireEntities(cupObjects, expected.get("lotus-ring-cup"));
+        requireEntities(shoulderInput.single().getObjects(), expected.get("lotus-shoulder-petal"));
+        requireEntities(diamondInput.single().getObjects(), expected.get("lotus-center-diamond"));
+
+        // The original native metadata stores these dimensions in millimetres, which is also the tolerance unit
+        // here.
+        var cupPetal = entity(cupObjects, "lotus_ring.cup_petal.030");
+        var tolerance = values.get(schema.validationLinearToleranceMm).getValue().inMeters() * 1000;
+        require(close(number(shoulderSource, "aurora_petal_arc_length_mm"),
+                    number(cupPetal, "aurora_petal_length_mm"), tolerance),
+            "Shoulder and cup petal arc lengths differ.");
+        require(close(number(shoulderSource, "aurora_petal_maximum_width_mm"),
+                    number(cupPetal, "aurora_petal_maximum_width_mm"), tolerance),
+            "Shoulder and cup petal widths differ.");
+
+        // Preserve each predecessor's saved transform before translating only the setting members selected by
+        // contact.
+        var world = new CoordinateSpaceId("world");
+        var frame =
+            new Frame(Point3.meters(world, 0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
+        var unchanged =
+            values.settings(PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, constant(frame)));
+        var bandOccurrence = new ModelInput.Occurrence(
+            artwork.getAssemblies().source(band.getKey(), kotlin.collections.CollectionsKt.single(bandInput.getSources()).getOccurrenceIndex()));
+        var cupOccurrence = new ModelInput.Occurrence(
+            artwork.getAssemblies().source(cup.getKey(), kotlin.collections.CollectionsKt.single(cupInput.getSources()).getOccurrenceIndex()));
+        var diamondOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
+            diamond.getKey(), kotlin.collections.CollectionsKt.single(diamondInput.getSources()).getOccurrenceIndex()));
+        var shoulderOccurrence = new ModelInput.Occurrence(artwork.getAssemblies().source(
+            shoulder.getKey(), kotlin.collections.CollectionsKt.single(shoulderInput.getSources()).getOccurrenceIndex()));
+
+        // Split the lower cup support from the remaining cup objects so its fitting evidence gets the correct role.
+        var remainder = new ArrayList<NativeAddress>();
+        for (String id : expected.get("lotus-ring-cup")) {
+            if (!id.equals(lowerId))
+                remainder.add(entity(cupObjects, id).getAddress());
+        }
+        var parts = LargeSequence.of(
+            instance("band", bandOccurrence, unchanged, bandRole, ModelSelection.Declared.INSTANCE),
+            instance(
+                "cup-lower-ring", cupOccurrence, unchanged, lowerRole, members(List.of(lowerSource.getAddress()))),
+            instance("cup-objects", cupOccurrence, unchanged, cupRole, members(remainder)),
+            instance("diamond", diamondOccurrence, unchanged, diamondRole, ModelSelection.Declared.INSTANCE));
+        var policy = new AssemblyPolicy(AssemblyReuse.CopyObjectsSharedData, AssemblyTransforms.PreserveSavedWorld,
+            AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.ContributeToParent);
+        var recipe = artwork.getAssemblies().assemble(new AssemblySpec(parts, policy, LargeSequence.empty()));
+
+        return scope.<ArtworkModel>call((artist, continuation) -> artist.realize(recipe, continuation))
+            .thenCompose(fittedSetting -> {
+                var translated = kotlin.collections.CollectionsKt.toList(values.get(schema.settingPlacementTranslatedComponentIds).getValue());
+                var targets = new ArrayList<NativeAddress>();
+                for (var object : fittedSetting.getObjects()) {
+                    if (translated.contains(text(object, "aurora_component_id")))
+                        targets.add(object.getAddress());
+                }
+
+                // Find the contact using the current owned support, then apply translation only to the configured
+                // members.
+                var lowerAddress = entity(fittedSetting.getObjects(), lowerId).getAddress();
+                return scope
+                    .<SocketRef>call((artist, continuation)
+                                         -> artist.getSockets().supportRing(
+                                             fittedSetting, supportRing(lowerAddress), continuation))
+                    .thenCompose(support
+                        -> scope.<SupportAttachmentPlacement>call(
+                            (artist, continuation)
+                                -> artist.getInteractions().attachSupport(
+                                    schema.supportAttachment(values, support, members(targets)), continuation)))
+                    .thenCompose(attachment
+                        -> scope.call((artist, continuation)
+                                          -> artist.getPlacement().apply(fittedSetting, attachment, continuation)))
+                    .thenCompose(attachment -> {
+                        require(values.get(schema.shoulderPlacementCupRootEntityId).getValue().equals(lowerId),
+                            "Shoulder root must use the lower support ring");
+
+                        // Read the support again after translation. The mirrored fit must use its current world
+                        // frame.
+                        return scope.<SocketRef>call((artist, continuation)
+                                                         -> artist.getSockets().supportRing(fittedSetting,
+                                                             supportRing(lowerAddress), continuation));
+                    })
+                    .thenCompose(shoulderRing -> {
+                        var metrics = new PrototypeMetricSelection.FromProperties(
+                            length("aurora_petal_arc_length_mm"), length("aurora_petal_chord_length_mm"),
+                            PrototypeMetricMethod.SourceDeclaredMetricsV1);
+                        return scope.<InstanceSet>call((artist, continuation) -> {
+                            var asset =
+                                artist.getAssets().use(new ReuseSpec(shoulderInput, AssetReuse.SharedUnchangedData,
+                                    right, members(List.of(shoulderSource.getAddress())),
+                                    SourceExpectations.Companion.getEmpty()));
+                            return artist.getInteractions().fitMirrored(asset,
+                                schema.shoulders(values, shoulderRing, shoulderOccurrence, metrics), continuation);
+                        });
+                    })
+                    .thenCompose(fitted
+                        -> scope.<ArtworkModel>call(
+                            (artist, continuation) -> artist.create(fitted, right, continuation)))
+                    .thenCompose(
+                        fittedPetals -> scope.group(root, fittedSetting, fittedPetals).thenAccept(collection -> {
+                            // Expose the fitted setting and the mirrored pair alongside their owning collection.
+                            artwork.output(setting, fittedSetting);
+                            artwork.output(shoulders, fittedPetals);
+                            artwork.output(component, collection);
+                        }));
+            });
     }
 
     /**
@@ -325,7 +334,7 @@ public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAss
     private static InstanceSpec instance(
         String id, ModelInput.Occurrence source, PlacementSpec placement, EntityRole role, ModelSelection selection) {
         return new InstanceSpec(
-            new OccurrenceId(id), source, placement, role, selection, null, null, RoleProperties.Companion.getEmpty());
+            new OccurrenceId(id), source, placement, role, selection, null, null, RoleProperties.Empty);
     }
 
     /**

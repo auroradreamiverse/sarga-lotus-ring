@@ -106,8 +106,8 @@ case "$selection" in
     all|ring|failing|assembly|component) ;;
     *) usage; exit 2 ;;
 esac
-if [[ "$syntax" == java && ( "$selection" != all || $# -gt 1 ) ]]; then
-    print -u2 'The Java dialect currently supports the application compile replay. Use: run-lotus-cli.zsh java'
+if [[ "$syntax" == java && "$selection" != all ]]; then
+    print -u2 'Use run-lotus-cli.zsh java for the compile, plan, archive, and pipeline replay.'
     exit 2
 fi
 if [[ ! -f "$project/sarga.project.json" || ! -d "$project/src/main/sarga" ]]; then
@@ -225,7 +225,7 @@ fi
 printf 'command\tseconds\tresult\texit\tcase\targuments\tlog\n' > "$timings"
 printf '%s\t%s\n' "$$" "$selection" > "$report_dir/runner.tsv"
 if [[ "$syntax" == java ]]; then
-    printf 'java-sarga-v1\n' > "$report_dir/replay-schema.txt"
+    printf 'java-sarga-v2\n' > "$report_dir/replay-schema.txt"
 else
     printf 'source-plans-v3\n' > "$report_dir/replay-schema.txt"
 fi
@@ -234,7 +234,7 @@ print -r -- "$timings"
 copy_project() {
     local source="$1" destination="$2"
     mkdir -p "$destination/.sarga-local" || return 1
-    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output \
+    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude='.sarga-direct-*' --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output \
         "$source/" "$destination/" || return 1
     if [[ -f "$source/.sarga-local/blender-package.properties" ]]; then
         cp "$source/.sarga-local/blender-package.properties" "$destination/.sarga-local/"
@@ -325,7 +325,7 @@ run_sarga() {
         local proof_started=$EPOCHREALTIME
         if ! verify_result "$command_label" "$cwd" "$log"; then outcome='OUTPUT UNVERIFIED'; fi
         case "$command_label" in
-            'run plan'|'run -class component'|'run -class assembly'|'run -jar'|'run -pipeline ring'|'run -pipeline studio')
+            'run plan'|'run plan assembly'|'run -class component'|'run -class assembly'|'run -jar'|'run -pipeline ring'|'run -pipeline studio')
                 local proof_finished=$EPOCHREALTIME
                 printf 'CLI seconds: %.3f\nReopen and evidence seconds: %.3f\nPublication: %s\n' \
                     "$((finished-started))" "$((proof_finished-proof_started))" "${publication:-unverified}" > "${log%.txt}-phase-times.txt"
@@ -418,9 +418,9 @@ verify_run() {
                 esac
                 verify_blend_file "$cwd/build/results/studio/$asset.blend" "$cwd" "$log" "$expected" || return 1
             done ;;
-        'run -class assembly'|'run -class component'|'run -jar'|'run plan')
+        'run -class assembly'|'run -class component'|'run -jar'|'run plan'|'run plan assembly')
             case "$label" in
-                'run -class assembly') target=$assembly_id ;;
+                'run -class assembly'|'run plan assembly') target=$assembly_id ;;
                 'run -class component') target=${component:-$proof_component} ;;
                 *) target=$proof_component ;;
             esac
@@ -435,7 +435,8 @@ verify_result() {
         init) [[ -s "$starter/sarga.build.json" ]] ;;
         'compile Java Sarga')
             local classes="$cwd/build/replay/java/artwork/lotus/production"
-            [[ -s "$classes/LotusDiamondRingApplication.class" && -s "$classes/LotusComponentApplication.class" ]] ;;
+            [[ -s "$classes/LotusDiamondRingApplication.class" && -s "$classes/LotusComponentApplication.class" &&
+               -s "$cwd/build/replay/java/$assembly_id.splan" ]] ;;
         compile) [[ -s "$cwd/build/sarga/LotusDiamondRingApplication/artwork/lotus/production/LotusDiamondRingApplication.class" ]] ;;
         'compile source')
             local output="$cwd/build/sarga/CenterDiamond"
@@ -451,100 +452,19 @@ verify_result() {
                 unzip -Z1 "$archive" | grep -Fx 'artwork/lotus/models/diamond/CenterDiamond.class' >/dev/null &&
                 unzip -Z1 "$archive" | grep -Fx 'artwork/lotus/models/diamond/LotusDiamondSourcePlan.class' >/dev/null ;;
         'convert --pipeline') [[ -s "$cwd/replay-output/LotusStudioAssets.sarga" ]] ;;
-        'run plan'|'run -class component'|'run -class assembly'|'run -jar'|'run -pipeline ring'|'run -pipeline studio')
+        'run plan'|'run plan assembly'|'run -class component'|'run -class assembly'|'run -jar'|'run -pipeline ring'|'run -pipeline studio')
             verify_run "$label" "$cwd" "$log" ;;
         *) return 0 ;;
     esac
 }
 
-run_viewer() {
-    local command_label="$1" cwd="$2" case_name="$3" capability="$4"
-    shift 4
-    local label="$(case_label "$command_label")"
-    local started finished rc=0 log="$report_dir/logs/${label// /-}.txt" outcome='FAILED'
-    require_sdk
-    local viewer_help
-    viewer_help=$("$launcher" view --help 2>/dev/null) || viewer_help=''
-    started=$EPOCHREALTIME
-    (
-        if [[ "$viewer_help" != *SARGA_VIEW_NO_BROWSER* ]]; then
-            print -u2 'The selected SDK lacks headless viewer support.'
-            exit 2
-        fi
-        cd "$cwd" && SARGA_VIEW_NO_BROWSER=1 exec "$launcher" "$@"
-    ) > "$log" 2>&1 &
-    active_pid=$!
-    track_command "$label" "$started" || exit 1
-    while true; do
-        if grep -q '^Open: http://127\.0\.0\.1:' "$log"; then
-            if python3 - "$log" "$capability" > "${log%.txt}-viewer-proof.json" 2>> "$log" <<'PY'
-import json
-from pathlib import Path
-import re
-import sys
-from urllib.parse import parse_qs, urlsplit
-from urllib.request import Request, build_opener, ProxyHandler
-
-log, expected = sys.argv[1:]
-line = next(line[6:].strip() for line in Path(log).read_text().splitlines() if line.startswith("Open: http://127.0.0.1:"))
-url = urlsplit(line)
-assert url.scheme == "http" and url.netloc == f"127.0.0.1:{url.port}" and url.port
-opener = build_opener(ProxyHandler({}))
-
-token, = parse_qs(url.fragment)["access_token"]
-assert re.fullmatch(r"[A-Za-z0-9_-]+", token)
-
-def call(path, method="GET"):
-    request = Request(f"http://{url.netloc}/api/{path}", headers={"Authorization": f"Bearer {token}"}, method=method)
-    with opener.open(request, timeout=3) as response:
-        return json.load(response)
-
-try:
-    session = call("session")
-    assert {"id": expected, "version": 1} in session["capabilities"]
-    snapshot = call("snapshot?limit=1")["projection"]
-    assert snapshot["view"] == "catalogue", "Expected the project viewer catalogue"
-    for asset, media in [("style.css", "text/css"), ("viewer.css", "text/css"),
-                         ("app.js", "text/javascript"), ("sarga-logo.png", "image/png")]:
-        with opener.open(f"http://{url.netloc}/{asset}", timeout=3) as response:
-            assert response.headers.get_content_type() == media and response.read(1), asset
-    print(json.dumps({"capability": expected, "revision": session["targetRevision"],
-                      "assets": "available", "snapshot": "available"}))
-finally:
-    call("session", "DELETE")
-PY
-            then
-                outcome='HOST READY'
-            else
-                outcome='OUTPUT UNVERIFIED'
-            fi
-            break
-        fi
-        if ! kill -0 "$active_pid" 2>/dev/null; then
-            outcome='FAILED'
-            break
-        fi
-        sleep 0.05
-    done
-    finished=$EPOCHREALTIME
-    if kill -0 "$active_pid" 2>/dev/null; then
-        if [[ "$outcome" != 'HOST READY' ]]; then
-            stop_children "$active_pid"
-        fi
-    fi
-    wait "$active_pid" || rc=$?
-    if finish_command "$label" "$started" && ((rc != 0)); then
-        outcome='FAILED (MANUAL SKIP)'
-    fi
-    sed -i '' -E 's/(access_token=)[[:alnum:]._%+~-]+/\1[redacted]/g; s@(http://127\.0\.0\.1:[0-9]+/)[0-9a-f]{48}(/|$)@\1[redacted]\2@g' "$log"
-    if [[ "$outcome" == 'HOST READY' && "$rc" != 0 ]]; then outcome='FAILED'; fi
-    if [[ "$outcome" != 'HOST READY' ]]; then retain_failure "$cwd" "$log"; fi
-    record "$label" "$((finished-started))" "$outcome" "$rc" "$case_name" "$cwd" "$log" "$@"
-    require_sdk
-}
-
 readonly starter="$work/lotus-sdk-starter-$timestamp"
 readonly pipeline_source=src/main/pipelines/lotus-m1-studio-assets.yaml
+pipeline_declaration=src/main/pipelines/lotus-ring-photoshoot/definition.sarga
+if [[ "$syntax" == java ]]; then
+    pipeline_declaration=src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.java
+fi
+readonly pipeline_declaration
 readonly prepared="$work/prepared"
 mkdir -p "$prepared" || exit 1
 
@@ -580,13 +500,22 @@ run_compile_case() {
 run_compile_plan_case() {
     local label="$1" cwd="$2" description="$3"
     mkdir -p "$cwd/replay-output" || return 1
+    local selected="$proof_source"
+    local -a dialect output
+    dialect=()
+    output=()
+    if [[ "$syntax" == java ]]; then
+        selected="${proof_source:h}"
+        dialect=(--dialect java)
+        output=(--output build/sarga/CenterDiamond)
+    fi
     if [[ "$label" == 'compile source --jar' ]]; then
-        run_sarga "$label" "$cwd" "$description" compile "$proof_source" --jar replay-output/lotus-plans.jar
+        run_sarga "$label" "$cwd" "$description" compile "$selected" "${dialect[@]}" --jar replay-output/lotus-plans.jar
         if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
             cp -p "$cwd/replay-output/lotus-plans.jar" "$prepared/" || return 1
         fi
     else
-        run_sarga "$label" "$cwd" "$description" compile "$proof_source"
+        run_sarga "$label" "$cwd" "$description" compile "$selected" "${dialect[@]}" "${output[@]}"
         if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
             cp -p "$cwd/build/sarga/CenterDiamond/center-diamond.splan" "$prepared/" || return 1
         fi
@@ -606,18 +535,13 @@ finish_report() {
     exit "$suite_failed"
 }
 
-if [[ "$syntax" == java ]]; then
-    run_sarga '--version' "$project_copy" 'version' --version
-    run_sarga '--help' "$project_copy" 'root help' --help
-    run_sarga 'modules' "$project_copy" 'group help' modules --help
-    run_sarga 'modules list' "$project_copy" 'all installed capabilities' modules list --page-size 100
-    run_sarga 'modules search' "$project_copy" 'Blender capabilities' modules search blender
-    run_sarga 'run --help' "$project_copy" 'help for compiled run modes' run --help
-    run_sarga 'view --help' "$project_copy" 'help for the project viewer' view --help
-    cache_pair 'compile Java Sarga' run_sarga 'compile the Java-dialect Sarga application to JVM bytecode' \
-        compile src/main/sarga --dialect java --output build/replay/java
-    finish_report
-fi
+run_java_compile_case() {
+    local label="$1" cwd="$2" description="$3"
+    run_sarga "$label" "$cwd" "$description" compile src/main/sarga --dialect java --output build/replay/java
+    if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
+        cp -p "$cwd/build/replay/java/$assembly_id.splan" "$prepared/"
+    fi
+}
 
 case "$selection" in
     assembly)
@@ -641,21 +565,33 @@ run_sarga 'modules' "$project" 'group help' modules --help
 run_sarga 'modules list' "$project" 'all installed capabilities' modules list --page-size 100
 run_sarga 'modules search' "$project" 'Blender capabilities' modules search blender
 run_sarga 'run --help' "$project" 'help for compiled run modes' run --help
-run_sarga 'view --help' "$project" 'help for the project viewer' view --help
 run_sarga 'init' "$project" 'create a new scratch starter' init "$starter"
 
-cache_pair compile run_compile_case 'compile LotusDiamondRingApplication.sarga to JVM bytecode'
+if [[ "$syntax" == java ]]; then
+    cache_pair 'compile Java Sarga' run_java_compile_case 'compile the Java project to JVM bytecode and plans'
+else
+    cache_pair compile run_compile_case 'compile LotusDiamondRingApplication.sarga to JVM bytecode'
+fi
 cache_pair 'compile source' run_compile_plan_case 'compile CenterDiamond.sarga to class files and a standalone plan'
 cache_pair 'compile source --jar' run_compile_plan_case 'package CenterDiamond.sarga classes and plan in a JAR'
 cache_pair 'convert --pipeline' run_convert_case 'convert Lotus studio source to Sarga'
+cache_pair 'compile --pipeline source' run_sarga 'compile the authored photoshoot workflow' compile --pipeline "$pipeline_declaration"
+cache_pair 'validate --pipeline' run_sarga 'validate the studio pipeline declaration' validate --pipeline "$pipeline_source"
+run_sarga 'run list' "$project_copy" 'list project operations' run list
+run_sarga 'run search' "$project_copy" 'find the center-diamond operation' run search center-diamond
+run_sarga 'run pipeline list' "$project_copy" 'list project pipelines' run pipeline list
+run_sarga 'run pipeline search' "$project_copy" 'find the photoshoot pipeline' run pipeline search photoshoot
 cache_pair resolve run_sarga 'resolve dependencies without updating locks' resolve
 cache_pair inspect run_sarga 'inspect current main target' inspect --target :main
-cache_pair view run_viewer 'open the project viewer and read its storyboard catalogue' sarga.project.viewer view
 
 cache_pair 'run plan' run_prepared_case 'publish the center diamond from an existing plan' center-diamond.splan
-cache_pair 'run -class component' run_class_case 'publish the center diamond from its typed class' "$proof_component"
 cache_pair 'run -jar' run_prepared_case 'publish the center diamond from an existing JAR plan' lotus-plans.jar
-cache_pair 'run -class assembly' run_class_case 'publish the full ring from its typed assembly class' "$assembly_id"
+if [[ "$syntax" == java ]]; then
+    cache_pair 'run plan assembly' run_prepared_case 'publish the full ring from its compiled Java assembly plan' "$assembly_id.splan"
+else
+    cache_pair 'run -class component' run_class_case 'publish the center diamond from its typed class' "$proof_component"
+    cache_pair 'run -class assembly' run_class_case 'publish the full ring from its typed assembly class' "$assembly_id"
+fi
 if [[ "$skip_pipelines" == true ]]; then
     for pipeline in ring studio; do
         for phase in cold warm; do

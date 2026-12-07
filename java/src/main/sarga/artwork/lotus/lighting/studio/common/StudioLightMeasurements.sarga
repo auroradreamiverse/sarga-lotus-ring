@@ -1,5 +1,7 @@
 package artwork.lotus.lighting.studio;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.NumericPrecision;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
@@ -72,9 +74,9 @@ public abstract class StudioLightMeasurements extends ConfigurationSchema {
     private final ValueBinding<Direction3> xAxis = constant(Direction3.of(new Vec3(1, 0, 0)));
     private final ValueBinding<Direction3> zAxis = constant(Direction3.of(new Vec3(0, 0, 1)));
 
-    public final RecordType<StudioLightRow> lightRecord = new RecordType<>(StudioLightRow.class);
-    public final SchemaField<LargeSequence<? extends Length>> targetXyzMm =
-        declared("values.parameters.target_xyz_mm", new ListType<>(MILLIMETRES, 3L, 3L));
+    public final RecordType<StudioLightRow> lightRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(StudioLightRow.class));
+    public final SchemaField<LargeSequence<Length>> targetXyzMm =
+        declared("values.parameters.target_xyz_mm", list(new ListType<>(MILLIMETRES, 3L, 3L)));
     public final SchemaField<LargeSequence<? extends ConfigurationRecord>> lights =
         declared("values.parameters.lights", new ListType<>(lightRecord, 1L, null));
 
@@ -112,9 +114,11 @@ public abstract class StudioLightMeasurements extends ConfigurationSchema {
         };
 
         // Static tracking uses the original negative Z tracking axis and Y up axis.
-        var specification = LightSpecs.INSTANCE.bindLight(constant(nativeName), shape,
+        var specification = aurora.dreamiverse.sarga.libraries.blender.presentation.lighting.authoring.LightSpecsKt.bind(
+            LightSpec.Companion, constant(nativeName), shape,
             LightSpecs.INSTANCE.watts(row.binding(fields.watts)), row.binding(fields.colour),
-            PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, frameBinding(position, xAxis, zAxis)),
+            PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, frameBinding(position, xAxis, zAxis,
+                aurora.dreamiverse.sarga.libraries.foundation.artist.model.ProperAxesMethod.StrictPreserveXZV1)),
             CameraSpecs.INSTANCE.aim(CameraSpecs.INSTANCE.point(targetPoint), constant(AimSpec.Mode.Static),
                 constant(ObjectTrackingAxis.NegativeZ), constant(ObjectUpAxis.Y)),
             null);

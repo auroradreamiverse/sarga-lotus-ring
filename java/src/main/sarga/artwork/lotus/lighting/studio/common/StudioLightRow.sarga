@@ -1,5 +1,7 @@
 package artwork.lotus.lighting.studio;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.libraries.components.blender.model.PowerW;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
@@ -21,8 +23,8 @@ import java.util.Set;
 public final class StudioLightRow extends ConfigurationSchema {
     // The light ID selects its exact output role in the native rig.
     public final SchemaField<String> id = declared("id", new StringType(1L, null));
-    public final SchemaField<LargeSequence<? extends Length>> location =
-        declared("location_xyz_mm", new ListType<>(StudioLightMeasurements.MILLIMETRES, 3L, 3L));
+    public final SchemaField<LargeSequence<Length>> location =
+        declared("location_xyz_mm", list(new ListType<>(StudioLightMeasurements.MILLIMETRES, 3L, 3L)));
     public final SchemaField<PowerW> watts = declared("energy_w", WattNumber.INSTANCE);
 
     // Older rows that omit shape describe a disk. Rectangular rows provide the second dimension explicitly.

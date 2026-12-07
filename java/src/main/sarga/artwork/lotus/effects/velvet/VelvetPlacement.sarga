@@ -1,5 +1,7 @@
 package artwork.lotus.effects.velvet;
 
+import static artwork.lotus.registration.LotusJavaSchema.list;
+
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion;
 import aurora.dreamiverse.sarga.libraries.components.configuration.schema.authoring.ConfigurationSchema;
@@ -20,9 +22,9 @@ import java.util.List;
 public final class VelvetPlacement extends ConfigurationSchema {
     public final SchemaField<String> id = measured("id", new StringType(1L, null));
     public final SchemaField<LargeSequence<Length>> location =
-        measured("location_xyz_mm", new ListType<>(VelvetPedestalSchema.MILLIMETRES, 3L, 3L));
+        measured("location_xyz_mm", list(new ListType<>(VelvetPedestalSchema.MILLIMETRES, 3L, 3L)));
     public final SchemaField<LargeSequence<FiniteScalar>> euler = measured("rotation_xyz_degrees",
-        new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L));
+        list(new ListType<>(ScalarType.Companion.binary64(PrecisionConversion.AllowRounding), 3L, 3L)));
 
     /**
      * Registers an authored pose field with the supplied measurement decoder and capture rules.

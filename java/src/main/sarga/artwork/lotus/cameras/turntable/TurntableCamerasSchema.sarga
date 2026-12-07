@@ -64,7 +64,7 @@ public final class TurntableCamerasSchema extends ConfigurationSchema {
         QuantityEncoding.Scalar, null, null);
     static final ListType<Length> POSITION = new ListType<>(MILLIMETRES, 3L, 3L);
     private final CoordinateSpaceId world = new CoordinateSpaceId("world");
-    final RecordType<TurntableCameraShot> shotRecord = new RecordType<>(TurntableCameraShot.class);
+    final RecordType<TurntableCameraShot> shotRecord = new RecordType<>(kotlin.jvm.JvmClassMappingKt.getKotlinClass(TurntableCameraShot.class));
     public final SchemaField<Length> sensorWidth = measured("values.parameters.sensor_width_mm", MILLIMETRES);
     public final SchemaField<LargeSequence<ConfigurationRecord>> shots = measuredShots();
 
@@ -83,13 +83,13 @@ public final class TurntableCamerasSchema extends ConfigurationSchema {
 
     // Bind each view to its own lens, location, target, and focus before declaring the native role family.
     public final SpecRowsBinding<CameraSpec> cameraRows =
-        CameraSpecs.INSTANCE.getCamera().rows(shots, rowBindings(shotRecord, row -> {
+        aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.SpecBindingsKt.rows(CameraSpecs.INSTANCE.getCamera(), shots, rowBindings(shotRecord, row -> {
             var fields = row.getSchema();
             var projection =
                 CameraSpecs.INSTANCE.perspective(row.fromRow(fields.lens), from(sensorWidth), constant(SensorFit.Auto));
             var placement = PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion,
                 frameBinding(point(row, fields.startLocation), constant(Direction3.of(new Vec3(1, 0, 0))),
-                    constant(Direction3.of(new Vec3(0, 0, 1)))));
+                    constant(Direction3.of(new Vec3(0, 0, 1))), aurora.dreamiverse.sarga.libraries.foundation.artist.model.ProperAxesMethod.StrictPreserveXZV1));
             var aim = CameraSpecs.INSTANCE.aim(CameraSpecs.INSTANCE.point(point(row, fields.target)),
                 constant(AimSpec.Mode.LiveConstraint), null, null);
             var focus = CameraSpecsKt.bind(FocusSpec.Companion, constant(true),
@@ -140,7 +140,7 @@ public final class TurntableCamerasSchema extends ConfigurationSchema {
      */
     @SuppressWarnings("unchecked")
     private ValueBinding<Point3> point(
-        RowBindingScope<TurntableCameraShot> row, SchemaField<LargeSequence<? extends Length>> field) {
+        RowBindingScope<TurntableCameraShot> row, SchemaField<LargeSequence<Length>> field) {
         var xyz = (SchemaField<LargeSequence<Length>>) (SchemaField<?>) field;
         return point3Binding(
             row.fromRow(element(xyz, 0L)), row.fromRow(element(xyz, 1L)), row.fromRow(element(xyz, 2L)), world);

@@ -32,10 +32,10 @@ public final class RingBand extends ArtistBlenderComponent<RingBandSchema> {
 
     // A named collection and a named shank object retain separate native identities.
     private final EntityRole root = componentRoot("AURORA_RING_BAND", originalIdentity(ID + ".collection"));
-    private final EntityRole band = role("lotus_ring.band", constant("Ring Band"), constant("Ring Band_Mesh"),
+    private final EntityRole band = role("lotus_ring.band", constant("Ring Band"),
         originalIdentity("lotus_ring.band")
             .plus(roleProperties(
-                property("aurora_role", NativeMetadataType.Text.INSTANCE, constant("plain_ring_shank")))));
+                property("aurora_role", NativeMetadataType.Text.INSTANCE, constant("plain_ring_shank")))), constant("Ring Band_Mesh"));
 
     // Other components can select the shank itself or its owning collection.
     private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> component = modelOutput("component", band);
@@ -62,7 +62,7 @@ public final class RingBand extends ArtistBlenderComponent<RingBandSchema> {
             return scope
                 .<ArtworkObject>call(
                     (artist,
-                        continuation) -> artist.create(recipe, band, RoleProperties.Companion.getEmpty(), continuation))
+                        continuation) -> artist.create(recipe, band, RoleProperties.Empty, continuation))
                 .thenCompose(body -> {
                     // The modifier is applied to the newly created object before its collection is published.
                     var bevel = artwork.getMeasurements().settings(getSchema().edge);

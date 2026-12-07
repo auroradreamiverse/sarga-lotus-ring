@@ -1,12 +1,6 @@
 {
   "application": "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
   "sourceDependencies": {
-    "src/main/sarga/artwork/lotus/storyboards/LotusDesignStoryboard.sarga": [
-      "src/main/sarga/artwork/lotus/storyboards/LotusStoryboardAdmission.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/storyboards/LotusProductionStoryboard.sarga": [
-      "src/main/sarga/artwork/lotus/storyboards/LotusStoryboardAdmission.sarga"
-    ],
     "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga": [
       "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
@@ -96,6 +90,7 @@
       "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetalSchema.sarga",
       "src/main/sarga/artwork/lotus/pipeline/LotusRingPipeline.sarga",
       "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
+      "src/main/sarga/artwork/lotus/registration/LotusJavaSchema.sarga",
       "src/main/sarga/artwork/lotus/registration/LotusLibrary.sarga",
       "src/main/sarga/artwork/lotus/registration/LotusLibraryModel.sarga",
       "src/main/sarga/artwork/lotus/worlds/studio/StudioWorld.sarga",

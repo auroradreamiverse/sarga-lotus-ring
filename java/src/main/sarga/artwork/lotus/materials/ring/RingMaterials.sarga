@@ -1,5 +1,6 @@
 package artwork.lotus.materials.ring;
 
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -67,7 +68,7 @@ public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSch
     private final EntityRole diamondRole =
         role("lotus_ring.material.diamond", "Optical Diamond", originalIdentity("lotus_ring.material.diamond"));
     private final EntityRole copiedRole =
-        role("assembly-copy", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Companion.getEmpty());
+        role("assembly-copy", NativeNameChoice.PreserveDisplayLabel.INSTANCE, RoleProperties.Empty);
 
     private final ArtworkInputKey<BlenderCollectionAsset, ArtworkCollection, TextureGroupInterface,
         SurfaceGroupInterface> assembly = collectionInput("assembly");
@@ -90,7 +91,8 @@ public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSch
      */
     @Override
     protected ArtistBuildChoice buildChoice() {
-        return artistBuildJava(scope -> {
+        return artistBuildJava(scope -> scope.<ArtworkInput<ArtworkCollection>>call(
+            (artist, continuation) -> artist.input(assembly, continuation)).thenCompose(assemblyInput -> {
             var artwork = scope.getArtwork();
             var schema = getSchema();
             var measurements = artwork.getMeasurements();
@@ -104,12 +106,12 @@ public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSch
                         .<ArtworkMaterial>call(
                             (artist, continuation)
                                 -> artist.materialize(diamondRecipe, diamondRole, schema.diamondDisplay(measurements),
-                                    RoleProperties.Companion.getEmpty(), continuation))
+                                    RoleProperties.Empty, continuation))
                         .whenComplete((unused, failure) -> diamondRecipe.close())
                         .thenCompose(diamond -> {
                             // Bind the exact admitted assembly occurrence and keep its existing world transforms.
                             var source = new ModelInput.Occurrence(artwork.getAssemblies().source(
-                                assembly.getKey(), artwork.input(assembly).getSources().single().getOccurrenceIndex()));
+                                assembly.getKey(), kotlin.collections.CollectionsKt.single(assemblyInput.getSources()).getOccurrenceIndex()));
                             var origin = Point3.meters(new CoordinateSpaceId("world"), 0, 0, 0);
                             var frame = new Frame(origin, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
                             var part = new InstanceSpec(
@@ -117,7 +119,7 @@ public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSch
                                 measurements.settings(
                                     PlacementAtSpecBindingsKt.bind(PlacementSpec.At.Companion, constant(frame))),
                                 copiedRole, ModelSelection.Declared.INSTANCE, null, new OutputPortRef(copies.getKey()),
-                                RoleProperties.Companion.getEmpty());
+                                RoleProperties.Empty);
                             var policy =
                                 new AssemblyPolicy(AssemblyReuse.PrivateCopy, AssemblyTransforms.PreserveSavedWorld,
                                     AssemblyExistingMembers.RejectDuplicate, AssemblyPublication.OwnedRoot);
@@ -170,7 +172,7 @@ public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSch
                                 });
                         });
                 });
-        });
+        }));
     }
 
     /**

@@ -13,7 +13,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryCon
 import java.util.List;
 import java.util.Map;
 
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspacePlanEntriesKt.blenderWorkspacePlan;
 
 /**

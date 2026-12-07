@@ -47,11 +47,11 @@ public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPre
 
     private final EntityRole root = componentRoot("AURORA_JEWELRY_PRESENTATION", originalIdentity(ID + ".collection"));
     private final EntityRole floor = role("lotus_ring.effects.floor", constant("Seamless Jewelry Studio Sweep"),
-        constant("Seamless Jewelry Studio Sweep_Mesh"), originalIdentity("lotus_ring.effects.floor"));
+        originalIdentity("lotus_ring.effects.floor"), constant("Seamless Jewelry Studio Sweep_Mesh"));
     private final EntityRole floorSurface = role("lotus_ring.effects.floor_material", "Warm Reflective Jewelry Surface",
         originalIdentity("lotus_ring.effects.floor_material"));
     private final EntityRole bokeh =
-        role("lotus_ring.effects.bokeh", "Bokeh Highlight", RoleProperties.Companion.getEmpty());
+        role("lotus_ring.effects.bokeh", "Bokeh Highlight", RoleProperties.Empty);
     private final EntityRole bokehSurface = role("lotus_ring.effects.bokeh_material", "Warm Optical Bokeh",
         originalIdentity("lotus_ring.effects.bokeh_material"));
 
@@ -90,7 +90,7 @@ public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPre
                     return scope
                         .<ArtworkObject>call(
                             (artist, continuation)
-                                -> artist.create(backdrop, floor, RoleProperties.Companion.getEmpty(), continuation))
+                                -> artist.create(backdrop, floor, RoleProperties.Empty, continuation))
                         .whenComplete((unused, failure) -> backdrop.close())
                         .thenCompose(body
                             -> scope.<ArtworkObject>call(
@@ -106,9 +106,9 @@ public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPre
                                 var id = "lotus_ring.effects.bokeh." + ordinal;
                                 var sphere = schema.sphere(measurements, row);
                                 var mesh = artwork.getSolids().uvSphere(new UVSphereSpec(sphere.getRadius(), origin,
-                                    sphere.getSegments(), sphere.getRings(), sphere.getMethod()));
+                                    sphere.getSegments(), sphere.getRings(), sphere.getMethod(), null));
                                 return new PartSpec(new PartId(id), mesh,
-                                    new PlacementSpec.TranslationOnly(sphere.getLocation()), null,
+                                    new PlacementSpec.TranslationOnly(sphere.getLocation(), LargeSequence.empty()), null,
                                     LargeSequence.empty(), ArtistValues.INSTANCE.literal("Bokeh Highlight " + ordinal),
                                     originalIdentity(id));
                             });
@@ -130,8 +130,8 @@ public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPre
                                     -> scope
                                         .call((artist, continuation)
                                                   -> artist.getAppearance().assign(highlights, bokehMaterial,
-                                                      aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model
-                                                          .ModelSelection.Declared.INSTANCE,
+                                                      aurora.dreamiverse.sarga.libraries.blender.appearance.materials.model
+                                                          .MaterialAssignmentSpec.AllChildrenOneSlot.INSTANCE,
                                                       continuation))
                                         .thenCompose(assigned
                                             -> scope.call((artist, continuation)

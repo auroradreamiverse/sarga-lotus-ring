@@ -56,9 +56,9 @@ public final class PhotoshootCameras extends ArtistBlenderComponent<PhotoshootCa
         cameraOutput("component", bodies, getSchema().cameraRows,
             new EntityRoleMember.Data(new RoleSelection.Rows(nativeData), DataKind.CAMERA, getSchema().cameraRows),
             new EntityRoleMember.Native(new RoleSelection.Rows(targets), NativeKind.OBJECT,
-                EntityRoleVisibility.Closure, getSchema().cameraRows),
+                EntityRoleVisibility.Closure, getSchema().cameraRows, null, null),
             new EntityRoleMember.Native(new RoleSelection.Rows(focus), NativeKind.OBJECT, EntityRoleVisibility.Closure,
-                getSchema().cameraRows));
+                getSchema().cameraRows, null, null));
     private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> collection =
         collectionOutput("collection", root);
 
@@ -113,7 +113,7 @@ public final class PhotoshootCameras extends ArtistBlenderComponent<PhotoshootCa
      */
     private RoleFamily family(String family, String title, String idPrefix, String suffix) {
         var schema = getSchema();
-        return roleFamily(family, schema.views, rowBindings(schema.viewRecord, row -> {
+        return aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.RoleFamiliesKt.roleFamily(family, schema.views, rowBindings(schema.viewRecord, row -> {
             var source = row.getSchema();
             var id = joinText(constant(""), constant("lotus_ring.photoshoot." + idPrefix + "."), row.fromRow(source.id),
                 constant(suffix));
@@ -123,7 +123,8 @@ public final class PhotoshootCameras extends ArtistBlenderComponent<PhotoshootCa
                       property("aurora_view_id", NativeMetadataType.Text.INSTANCE, row.fromRow(source.id)),
                       property("aurora_view_title", NativeMetadataType.Text.INSTANCE, row.fromRow(source.title))))
                 : identity;
-            return roleRow(id, joinText(constant(""), constant(title), row.fromRow(source.title)), metadata);
+            return aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.RoleFamiliesKt.roleRow(
+                id, joinText(constant(""), constant(title), row.fromRow(source.title)), metadata, null);
         }));
     }
 

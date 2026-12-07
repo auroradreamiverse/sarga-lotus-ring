@@ -10,7 +10,7 @@ import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey;
 import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension;
 import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder;
 
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistComponentRegistrationKt.registerComponentAuthor;
 
 /**

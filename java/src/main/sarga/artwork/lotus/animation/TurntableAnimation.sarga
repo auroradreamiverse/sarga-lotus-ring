@@ -1,5 +1,6 @@
 package artwork.lotus.animation;
 
+import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -72,7 +73,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BoundBlenderArtistLibrariesKt.providedFacetedArtistProfile;
+import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtworkKt.artistBuildJava;
 import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.property;
 import static aurora.dreamiverse.sarga.libraries.components.blender.authoring.RolePropertyDeclarationsKt.roleProperties;
@@ -99,11 +100,11 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
     private final ArtworkOutputKey<BlenderObjectAsset, ArtworkModel> animated = modelOutput("rotation", rotor);
     private final ArtworkOutputKey<BlenderCollectionAsset, ArtworkCollection> component =
         collectionOutput("component", root);
-    private final OutputPortKey<BlenderActionAsset, ?> motionOutput = getPorts().output("turntable-motion",
+    private final OutputPortKey<aurora.dreamiverse.sarga.libraries.components.definition.model.SchemaComponentDefinition, BlenderActionAsset> motionOutput = getPorts().output("turntable-motion",
         new PortContract<>(PortCategory.ASSET,
             FoundationParameterContracts.registered(BlenderAssetTypes.actions, BlenderAssetTypes.actions.getId(), 1),
             null, null),
-        0L, new CardinalityMax.Finite(1), null);
+        0L, new CardinalityMax.Finite(1));
 
     /**
      * Connects the motion slot to the exact action role produced by the staged ring.
@@ -111,7 +112,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
      */
     public TurntableAnimation() {
         super(TurntableAnimationSchema.class);
-        roleMembers(motionOutput, new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export));
+        roleMembers(motionOutput, java.util.List.of(new EntityRoleMember.Native(action, NativeKind.ACTION, EntityRoleVisibility.Export)));
     }
 
     /**
@@ -120,7 +121,8 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
      */
     @Override
     protected ArtistBuildChoice buildChoice() {
-        return artistBuildJava(scope -> {
+        return artistBuildJava(scope -> scope.<ArtworkInput<ArtworkCollection>>call(
+            (artist, continuation) -> artist.input(stage, continuation)).thenCompose(stageInput -> {
             var artwork = scope.getArtwork();
 
             // Bind the current measurement view to the saved stage occurrence before selecting rotatable
@@ -130,7 +132,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
 
             // Use authored metadata as identity because Blender may allocate different physical display names.
             var members = new LinkedHashMap<String, ArtworkObject>();
-            for (var view : artwork.input(stage).single().getObjects()) {
+            for (var view : stageInput.single().getObjects()) {
                 String id = null;
                 for (var property : view.getDescriptor().getProperties().getProperties()) {
                     if (property.getName().equals("aurora_entity_id")) {
@@ -185,7 +187,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
             // Move only the selected ring members under this pivot and preserve their saved world transforms.
             var placement = new PlacementId("turntable-pivot");
             var placements = new PlacementSetSpec(LargeSequence.of(new PlacementSetEntry(placement,
-                new PlacementSpec.At(ArtistValues.INSTANCE.literal(frame, Types.frame, registry, context)))));
+                new PlacementSpec.At(ArtistValues.INSTANCE.literal(frame, Types.frame, registry, context), LargeSequence.empty()), null)));
             var staging = new StagingSpec(new ModelInput.Port(stage), rotor,
                 new ModelSelection.Members(LargeSequence.inline(selected)), placements, placement,
                 StagingCopy.PrivateCopy, AssemblyTransforms.PreserveSavedWorld, AssemblyReuse.PrivateCopy);
@@ -210,7 +212,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
                     2.0 * Math.PI * measurements.get(fields.getTurns()).getValue().getValue(), registry, context));
             var axis = Axis.valueOf(measurements.get(fields.getAxis()).getValue());
             var track = new KeyTrackSpec<>(new MotionTarget(rotor, new TransformChannel.EulerAngle(axis)), keys, domain,
-                new InterpolationRule.Channel(KeyInterpolation.Linear), ActionExtrapolation.Hold);
+                new InterpolationRule.Channel(KeyInterpolation.Linear.INSTANCE), ActionExtrapolation.Hold.INSTANCE);
 
             // The action must finish before the collection can publish the animated ring.
             return scope.<StagedArtwork>call((artist, continuation) -> artist.getScenes().stage(staging, continuation))
@@ -221,7 +223,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
                             artwork.output(animated, product);
                             artwork.output(component, collection);
                         }));
-        });
+        }));
     }
 
     /**
@@ -231,7 +233,7 @@ public final class TurntableAnimation extends ArtistBlenderComponent<TurntableAn
     private static MotionKeySpec<Angle> rotationKey(
         TimeSpan time, double radians, CreativeRegistry registry, ValueCodecContext context) {
         return new MotionKeySpec<>(ArtistValues.INSTANCE.literal(time, Types.timeSpan, registry, context),
-            ArtistValues.INSTANCE.literal(Angle.radians(radians), Types.angle, registry, context));
+            ArtistValues.INSTANCE.literal(Angle.radians(radians), Types.angle, registry, context), null);
     }
 
     /**
