@@ -130,6 +130,11 @@ if [[ ! -x "$launcher" || ! -x "$pinned_launcher" || ! -f "$sdk/local-install.js
     print -u2 'The selected launcher does not match an SDK installation receipt.'
     exit 2
 fi
+# Workspace installations can carry their own account registry beside the SDK directory.
+sdk_account=${sdk:h}
+if [[ -f "$sdk_account/.local/share/sarga/installed-tools.json" ]]; then
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Duser.home=\"$sdk_account\""
+fi
 readonly selection=${1:-all}
 case "$selection" in
     all|ring|failing|assembly|component) ;;
