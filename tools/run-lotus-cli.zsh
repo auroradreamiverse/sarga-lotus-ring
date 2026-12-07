@@ -82,7 +82,7 @@ if [[ "${1:-}" == kotlin || "${1:-}" == java ]]; then
     shift
 fi
 usage() {
-    print -u2 'Usage: run-lotus-cli.zsh [kotlin|java] [--print-project|all [--skip-pipelines]|ring|failing|assembly|component <name>]'
+    print -u2 'Usage: run-lotus-cli.zsh [kotlin|java] --sdk <SDK directory or launcher> [all [--skip-pipelines]|ring|failing|assembly|component <name>]'
 }
 project_base=${SARGA_REPLAY_LOTUS_PROJECT:-$repo_dir}
 if [[ -d "$project_base/$syntax" ]]; then
@@ -100,6 +100,35 @@ fi
 if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
     usage
     exit 0
+fi
+if [[ "${1:-}" != --sdk || -z "${2:-}" ]]; then
+    usage
+    exit 2
+fi
+readonly sdk_argument=${2:a}
+shift 2
+if [[ -d "$sdk_argument" ]]; then
+    sdk_selection="$sdk_argument"
+    launcher="$sdk_selection/bin/sarga"
+elif [[ -x "$sdk_argument" ]]; then
+    launcher="$sdk_argument"
+    native_launcher=${launcher:A}
+    if [[ "$native_launcher" == */Sarga.app/Contents/MacOS/Sarga ]]; then
+        sdk_selection=${native_launcher%/Sarga.app/Contents/MacOS/Sarga}
+    else
+        sdk_selection=${launcher:h:h}
+    fi
+else
+    print -u2 "No SDK directory or executable launcher at $sdk_argument"
+    exit 2
+fi
+readonly sdk_selection launcher
+readonly sdk=${sdk_selection:A}
+readonly pinned_launcher="$sdk/bin/sarga"
+readonly launcher_target=${pinned_launcher:A}
+if [[ ! -x "$launcher" || ! -x "$pinned_launcher" || ! -f "$sdk/local-install.json" || "${launcher:A}" != "$launcher_target" ]]; then
+    print -u2 'The selected launcher does not match an SDK installation receipt.'
+    exit 2
 fi
 readonly selection=${1:-all}
 case "$selection" in
@@ -131,16 +160,6 @@ if [[ "$selection" == component ]]; then
     esac
 fi
 readonly project_identity=${SARGA_REPLAY_PROJECT_IDENTITY:-}
-readonly sdk_link="$HOME/.local/lib/sarga/current"
-readonly sdk_selection=${SARGA_REPLAY_SDK:-$sdk_link}
-readonly sdk=${sdk_selection:A}
-readonly pinned_launcher="$sdk/bin/sarga"
-if [[ -n "${SARGA_REPLAY_SDK:-}" ]]; then
-    readonly launcher=${SARGA_REPLAY_LAUNCHER:-$pinned_launcher}
-else
-    readonly launcher=${SARGA_REPLAY_LAUNCHER:-$HOME/.local/bin/sarga}
-fi
-readonly launcher_target=${pinned_launcher:A}
 readonly timestamp=$(date '+%Y%m%dT%H%M%S%z')
 report_home=$reports
 if [[ "$syntax" == java ]]; then report_home="$reports/java"; fi
@@ -214,10 +233,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if [[ ! -x "$launcher" || ! -x "$pinned_launcher" || ! -f "$sdk/local-install.json" || "${launcher:A}" != "$launcher_target" ]]; then
-    print -u2 'The selected launcher does not match the selected user SDK receipt.'
-    exit 1
-fi
 {
     printf 'Observed at: %s\nProject: %s\nSyntax: %s\nLauncher: %s\nSDK: %s\n\n' "$timestamp" "$project" "$syntax" "$launcher" "$sdk"
     cat "$sdk/local-install.json"
@@ -283,7 +298,7 @@ cache_pair() {
 
 require_sdk() {
     if [[ "${sdk_selection:A}" != "$sdk" || ! -x "$launcher" || "${launcher:A}" != "$launcher_target" ]]; then
-        print -u2 'The selected user SDK changed or became unavailable. The partial report is retained.'
+        print -u2 'The selected SDK changed or became unavailable. The partial report is retained.'
         exit 2
     fi
 }

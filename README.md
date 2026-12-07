@@ -46,8 +46,8 @@ The YAML and Sarga sources in `kotlin/src/main/pipelines/` declare the same outp
 ## Replay
 
 ```sh
-zsh tools/run-lotus-cli.zsh kotlin
-zsh tools/run-lotus-cli.zsh java
+zsh tools/run-lotus-cli.zsh kotlin --sdk "$HOME/.local/bin/sarga"
+zsh tools/run-lotus-cli.zsh java --sdk "$HOME/.local/bin/sarga"
 ```
 
 The replay selects the requested dialect, compiles its sources, and exercises the saved plans, plan archives, and ring and studio pipelines. Add `--print-project` after the syntax name to see the selected project root. Repository-local reports go under `build/cli-replay/`.
