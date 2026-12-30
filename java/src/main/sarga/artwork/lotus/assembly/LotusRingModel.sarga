@@ -293,10 +293,6 @@ public class LotusRingModel implements CreativeModelProvider {
     private BlenderWorkspaceScene scene(CreativeContext context, CreativeModelBuilder model) {
         Path root = context.getInvocationRoot();
         return switch (selection) {
-            case "product-studio" -> {
-                model.resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE);
-                yield lotusProductStudioScene(context.getRegistry(), root.resolve(LOTUS_PRODUCT_RENDER_SETTINGS));
-            }
             case "photoshoot" -> {
                 model.resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE);
                 yield lotusPhotoshootScene(context.getRegistry(), root.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
@@ -381,8 +377,6 @@ public class LotusRingModel implements CreativeModelProvider {
         var required = new LinkedHashSet<String>();
         var roots = switch (selection) {
             case "ring" -> List.of("assembly");
-            case "product-studio" ->
-                List.of("materials", "presentation", "product-lighting", "studio-world", "product-camera");
             case "photoshoot" ->
                 List.of("velvet-pedestal", "presentation", "photoshoot-lighting", "studio-world", "photoshoot-cameras");
             case "slow-turntable" ->

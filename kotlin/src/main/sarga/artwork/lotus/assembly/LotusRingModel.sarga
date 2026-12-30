@@ -151,16 +151,6 @@ private fun selectedRingParts(selection: String): List<Part> {
             include("assembly")
         }
 
-        "product-studio" -> {
-            listOf(
-                "materials",
-                "presentation",
-                "product-lighting",
-                "studio-world",
-                "product-camera",
-            ).forEach(::include)
-        }
-
         "photoshoot" -> {
             listOf(
                 "velvet-pedestal",
@@ -399,14 +389,6 @@ open class LotusRingModel(
                 // Only studio variants attach render settings. The base ring and component variants publish geometry.
                 val scene =
                     when (selection) {
-                        "product-studio" -> {
-                            resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusProductStudioScene(
-                                context.registry,
-                                context.invocationRoot.resolve(LOTUS_PRODUCT_RENDER_SETTINGS),
-                            )
-                        }
-
                         "photoshoot" -> {
                             resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE)
                             lotusPhotoshootScene(
@@ -479,8 +461,6 @@ class LotusCupModel : LotusRingModel("cup")
 /**
  * Selects the product studio and its declared predecessors in the shared Lotus workspace model.
  */
-class LotusProductStudioModel : LotusRingModel("product-studio")
-
 /**
  * Selects the photoshoot and its declared predecessors in the shared Lotus workspace model.
  */

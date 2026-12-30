@@ -1,0 +1,26 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptOperatorExecution;
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingResult;
+import aurora.dreamiverse.sarga.contracts.core.SargaResult;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import java.util.List;
+import java.util.Map;
+
+@SourcePlan(id = "lotus-product-still", outputs = {"image"})
+public final class LotusProductStill implements PlanEntry {
+    @Override
+    public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {
+        var studio = new LotusStudioScript("LotusProductStill.sarga");
+        studio.plan.callApiOperator(studio.origin, studio.name("wm"), studio.name("open_mainfile"),
+            new BlenderScriptApiArguments(List.of(), Map.of(studio.name("filepath"),
+                studio.ref(studio.plan.artifactPath("studio"))), List.of(), List.of()),
+            new BlenderScriptOperatorExecution());
+        var scene = studio.plan.readApi(studio.origin, studio.bpy("context", "scene"));
+        studio.plan.renderStill(studio.origin, scene, null, 1, 0.0, null, List.of());
+        return studio.record(request, "image", "renders/photoshoots/lotus_diamond_ring_product_visualization.png");
+    }
+}

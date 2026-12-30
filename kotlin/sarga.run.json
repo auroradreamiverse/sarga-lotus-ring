@@ -996,6 +996,46 @@
           "maxOutputs": "256"
         }
       }
+    },
+    {
+      "role": "assembly",
+      "planInputs": [
+        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-product-scene"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "blend"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-product-still"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "image"
+          }
+        ]
+      }
     }
   ],
   "workers": 8,

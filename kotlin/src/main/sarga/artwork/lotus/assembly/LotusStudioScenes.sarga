@@ -44,9 +44,6 @@ import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeSpan
 import java.nio.file.Files
 import java.nio.file.Path
 
-internal const val LOTUS_PRODUCT_RENDER_SETTINGS =
-    "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
-internal const val LOTUS_PRODUCT_STILL = "lotus_diamond_ring_product_visualization.png"
 internal const val LOTUS_TURNTABLE_MOVIE = "lotus_ring_slow_turntable.mp4"
 internal const val LOTUS_TURNTABLE_RENDER_SETTINGS =
     "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json"
@@ -202,45 +199,6 @@ private fun measuredParameters(source: Path): Map<*, *> {
     val record = JsonDocuments.decodeObject(Files.readAllBytes(source), 64 * 1024)
     val values = record.getValue("values") as Map<*, *>
     return values["parameters"] as Map<*, *>
-}
-
-/**
- * Builds the original product scene and schedules its one still from the product camera.
- *
- * The product camera is selected explicitly. The scene also carries its world, lighting, materials, and
- * presentation collection into the same native workspace before requesting the still.
- */
-internal fun lotusProductStudioScene(
-    registry: CreativeRegistry,
-    source: Path,
-): BlenderWorkspaceScene {
-    val settings = MeasuredRender(source).settings(registry)
-    val frame = FrameIndex(1)
-    val domain = TimeDomainId("lotus-product-studio")
-    val mapping = FrameMapping(domain, FrameRate.of(24), TimePoint(domain, TimeSpan.seconds(0)))
-
-    // Express the frame boundary through the scene clock before scheduling any native render.
-    val clock = SceneClock(mapping, TimeRange(mapping.timeAt(frame), mapping.timeAt(FrameIndex(2))), PreviewWindow.Off)
-
-    // Bind the product ring, stage, camera and lighting by their exact workspace output ports.
-    val collections =
-        listOf(
-            BlenderPlanOutput("materials", "component"),
-            BlenderPlanOutput("presentation", "component"),
-            BlenderPlanOutput("product-lighting", "component"),
-            BlenderPlanOutput("product-camera", "collection"),
-        )
-    return BlenderWorkspaceScene(
-        NativeId("lotus-product"),
-        NativeName("Lotus Diamond Ring Product"),
-        Acceleration3(CoordinateSpaceId("world"), Vec3(0.0, 0.0, -9.81)),
-        clock,
-        settings,
-        collections,
-        BlenderWorkspaceCamera(BlenderPlanOutput("product-camera", "component")),
-        BlenderPlanOutput("studio-world", "component"),
-        listOf(BlenderWorkspaceStill(frame, PortableRelativePath(LOTUS_PRODUCT_STILL))),
-    )
 }
 
 /**

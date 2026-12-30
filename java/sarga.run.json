@@ -29,7 +29,6 @@
       "src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusDiamondModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusPhotoshootModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusProductStudioModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
@@ -1023,6 +1022,46 @@
           "maxInputs": "256",
           "maxOutputs": "256"
         }
+      }
+    },
+    {
+      "role": "assembly",
+      "planInputs": [
+        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-product-scene"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "blend"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-product-still"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "image"
+          }
+        ]
       }
     }
   ],

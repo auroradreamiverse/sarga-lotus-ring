@@ -65,9 +65,6 @@ import java.util.Objects;
  * exact workspace outputs. The scene and its render schedule share the same camera, world, and clock bindings.
  */
 public final class LotusStudioScenes {
-    public static final String LOTUS_PRODUCT_RENDER_SETTINGS =
-        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json";
-    public static final String LOTUS_PRODUCT_STILL = "lotus_diamond_ring_product_visualization.png";
     public static final String LOTUS_TURNTABLE_MOVIE = "lotus_ring_slow_turntable.mp4";
     public static final String LOTUS_TURNTABLE_RENDER_SETTINGS =
         "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json";
@@ -89,33 +86,6 @@ public final class LotusStudioScenes {
      * Keeps the scene factory stateless. All render settings are supplied by the selected measurements.
      */
     private LotusStudioScenes() {
-    }
-
-    /**
-     * Builds the single-frame studio scene from the materialized ring, presentation, lighting, product camera,
-     * and world. The one-frame clock and authored output name define the still.
-     */
-    public static BlenderWorkspaceScene lotusProductStudioScene(CreativeRegistry registry, Path source) {
-        var settings = new MeasuredRender(source).settings(registry);
-
-        // A single frame and its following boundary define the still scene’s clock.
-        var frame = new FrameIndex(1);
-        var domain = new TimeDomainId("lotus-product-studio");
-
-        var mapping = new FrameMapping(domain, FrameRate.of(24, 1), new TimePoint(domain, TimeSpan.seconds(0L)));
-        var clock = new SceneClock(mapping, new TimeRange(mapping.timeAt(frame), mapping.timeAt(new FrameIndex(2))),
-            PreviewWindow.Off.INSTANCE);
-
-        // Bind the scene to the exact owned ring, presentation, light, and camera contributions.
-        var collections = List.of(new BlenderPlanOutput("materials", "component"),
-            new BlenderPlanOutput("presentation", "component"), new BlenderPlanOutput("product-lighting", "component"),
-            new BlenderPlanOutput("product-camera", "collection"));
-        return new BlenderWorkspaceScene(new NativeId("lotus-product"), new NativeName("Lotus Diamond Ring Product"),
-            new Acceleration3(new CoordinateSpaceId("world"), new Vec3(0, 0, -9.81)), clock, settings, collections,
-            new BlenderWorkspaceCamera(new BlenderPlanOutput("product-camera", "component"), null),
-            new BlenderPlanOutput("studio-world", "component"),
-            List.of(new BlenderWorkspaceStill(frame, new PortableRelativePath(LOTUS_PRODUCT_STILL), null, null)),
-            List.of(), List.of(), List.of(), null);
     }
 
     /**
