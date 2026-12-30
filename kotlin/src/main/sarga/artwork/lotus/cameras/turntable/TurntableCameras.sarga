@@ -7,9 +7,6 @@ import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.Artis
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
 import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameEndRule
 import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.FrameRangeSpec
 import aurora.dreamiverse.sarga.libraries.blender.animation.animation.motion.model.HandleSpec
@@ -48,9 +45,6 @@ import aurora.dreamiverse.sarga.libraries.foundation.artist.model.ScalarStationS
 import aurora.dreamiverse.sarga.libraries.foundation.artist.model.SpecList
 import aurora.dreamiverse.sarga.libraries.foundation.artist.model.StationFieldSpec
 import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValues
-import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimePoint
@@ -269,42 +263,4 @@ internal fun RegistryBuilder.registerLotusTurntableCameras(
         1,
         ComponentAuthorDefaults(profile.reference, PublicationPolicy.Contribution(MetadataPolicy.None)),
     )
-}
-
-/**
- * Registers the turntable cameras for the standalone camera plan.
- */
-private class TurntableCameraLibrary : CreativeExtension {
-    /**
-     * Registers this contributor using the exact types and versions supplied to the project registry.
-     */
-    override fun register(registry: RegistryBuilder) = registry.registerLotusTurntableCameras()
-}
-
-/**
- * Builds the measured camera rig as a standalone workspace plan.
- */
-@SourcePlan("lotus-turntable-cameras", outputs = ["blend"], inputs = [cameraMeasurements])
-class TurntableCameraPlan : CompiledPlanEntry {
-    /**
-     * Creates the ordered native plan from the declared measurements and selected component owners.
-     *
-     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
-     * to the project so the emitted plan can retain the original sources.
-     */
-    override fun plan(context: PlanEntryContext) =
-        context.blenderWorkspacePlan(
-            "turntable-cameras",
-            "lotus-turntable-cameras",
-            listOf(TurntableCameraLibrary()),
-            listOf(
-                BlenderPlanMember(
-                    "cameras",
-                    TurntableCameras.ID,
-                    ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
-                    cameraMeasurements,
-                ),
-            ),
-            sceneRoot = BlenderPlanOutput("cameras", "component"),
-        ) { it.providedFacetedArtistProfile() }
 }

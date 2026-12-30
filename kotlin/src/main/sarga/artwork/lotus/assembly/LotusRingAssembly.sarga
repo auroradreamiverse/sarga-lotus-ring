@@ -1,5 +1,6 @@
 package artwork.lotus.assembly
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
@@ -49,7 +50,6 @@ import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authorin
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.settings
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
 import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec
-import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
@@ -68,6 +68,7 @@ import kotlin.math.max
  * mirrored contact operations retain enough identity and metadata for downstream materials to target the exact
  * ring members.
  */
+@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema::class)
 class LotusRingAssembly : ArtistBlenderComponent<LotusRingAssemblySchema>(LotusRingAssemblySchema::class) {
     private val millimetres =
         NativeMetadataType.physicalLength(
@@ -452,21 +453,3 @@ class LotusRingAssembly : ArtistBlenderComponent<LotusRingAssemblySchema>(LotusR
         const val LEFT = "lotus_ring.shoulder_petal.left"
     }
 }
-
-@SourcePlan(
-    "lotus-ring-assembly-direct",
-    outputs = ["blend"],
-    inputs = [
-        "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
-        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
-        "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json",
-        "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json",
-        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json",
-        "src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json",
-    ],
-)
-/**
- * Declares the direct complete-ring source plan with its original component and assembly measurements.
- * The published blend uses the same component closure as the configured ring workspace.
- */
-class LotusRingSourcePlan : LotusPlanEntry("assembly")

@@ -861,14 +861,6 @@
           "origin": {
             "kind": "projectOutput"
           }
-        },
-        {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
         }
       ]
     },
@@ -992,14 +984,6 @@
           "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
           "extensionId": "artwork.lotus.studio-lighting",
           "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
           "origin": {
             "kind": "projectOutput"
           }
@@ -1127,14 +1111,6 @@
           "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
           "extensionId": "artwork.lotus.studio-lighting",
           "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
           "origin": {
             "kind": "projectOutput"
           }
@@ -1272,14 +1248,6 @@
           "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
           "extensionId": "artwork.lotus.studio-lighting",
           "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
           "origin": {
             "kind": "projectOutput"
           }

@@ -1,5 +1,6 @@
 package artwork.lotus.assembly;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.JavaBlenderArtwork;
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
@@ -87,6 +88,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * The copy and fit preserve component identities and source geometry so the studio can assign materials to exact
  * observed members.
  */
+@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema.class)
 public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAssemblySchema> {
     public static final String ID = "lotus-ring-assembly";
     public static final int SCHEMA_REVISION = 1;

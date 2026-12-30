@@ -51,7 +51,6 @@
       "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga",
       "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga",
       "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/pipeline/LotusRingPipeline.sarga",
       "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
       "src/main/sarga/artwork/lotus/registration/LotusLibrary.sarga",
       "src/main/sarga/artwork/lotus/worlds/studio/StudioWorld.sarga",
@@ -62,13 +61,7 @@
     {
       "role": "assembly",
       "class": "artwork.lotus.assembly.LotusRingAssembly",
-      "planEntry": "artwork.lotus.assembly.LotusPlanEntry",
       "planInputs": [
-        "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
-        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
-        "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json",
-        "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json",
-        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json",
         "src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json"
       ],
       "declaration": {
@@ -108,10 +101,63 @@
           },
           "addons": []
         },
-        "inputs": [],
+        "inputs": [
+          {
+            "slotId": "band",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "band"
+                },
+                "outputKey": "component"
+              }
+            }
+          },
+          {
+            "slotId": "cup",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "cup"
+                },
+                "outputKey": "component"
+              }
+            }
+          },
+          {
+            "slotId": "shoulder_petal",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "shoulder-petal"
+                },
+                "outputKey": "component"
+              }
+            }
+          },
+          {
+            "slotId": "diamond",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "center-diamond"
+                },
+                "outputKey": "component"
+              }
+            }
+          }
+        ],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -134,7 +180,6 @@
     {
       "role": "component",
       "class": "artwork.lotus.models.band.RingBand",
-      "planEntry": "artwork.lotus.assembly.LotusBandPlan",
       "planInputs": [
         "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json"
       ],
@@ -178,7 +223,7 @@
         "inputs": [],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -201,7 +246,6 @@
     {
       "role": "component",
       "class": "artwork.lotus.models.cuppetal.CupPetal",
-      "planEntry": "artwork.lotus.assembly.LotusCupPetalPlan",
       "planInputs": [
         "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"
       ],
@@ -245,7 +289,7 @@
         "inputs": [],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -268,7 +312,6 @@
     {
       "role": "component",
       "class": "artwork.lotus.models.shoulderpetal.ShoulderPetal",
-      "planEntry": "artwork.lotus.assembly.LotusShoulderPetalPlan",
       "planInputs": [
         "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json"
       ],
@@ -312,7 +355,7 @@
         "inputs": [],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -335,7 +378,6 @@
     {
       "role": "component",
       "class": "artwork.lotus.models.diamond.CenterDiamond",
-      "planEntry": "artwork.lotus.assembly.LotusDiamondPlan",
       "planInputs": [
         "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
       ],
@@ -379,7 +421,7 @@
         "inputs": [],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -400,11 +442,9 @@
       }
     },
     {
-      "role": "component",
+      "role": "assembly",
       "class": "artwork.lotus.models.cup.LotusCup",
-      "planEntry": "artwork.lotus.assembly.LotusCupPlan",
       "planInputs": [
-        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
         "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json"
       ],
       "declaration": {
@@ -444,10 +484,500 @@
           },
           "addons": []
         },
+        "inputs": [
+          {
+            "slotId": "cup_petal",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "cup-petal"
+                },
+                "outputKey": "component"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "outputKey": "component",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.lighting.studio.v100.StudioLightingV100",
+      "planInputs": [
+        "src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "product-lighting"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "product-lighting",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
         "inputs": [],
         "outputs": [
           {
-            "outputKey": "blend",
+            "outputKey": "component",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.lighting.studio.v110.StudioLightingV110",
+      "planInputs": [
+        "src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "photoshoot-lighting"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "photoshoot-lighting",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "outputKey": "component",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.cameras.product.ProductCamera",
+      "planInputs": [
+        "src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "product-camera"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "product-camera",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "outputKey": "collection",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.cameras.photoshoot.PhotoshootCameras",
+      "planInputs": [
+        "src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "photoshoot-cameras"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "photoshoot-cameras",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "outputKey": "collection",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.worlds.studio.StudioWorld",
+      "planInputs": [
+        "src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "studio-world"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "studio-world",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "outputKey": "component",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "component",
+      "class": "artwork.lotus.effects.presentation.JewelryPresentation",
+      "planInputs": [
+        "src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "jewelry-presentation"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "jewelry-presentation",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "outputKey": "component",
+            "contract": {
+              "id": "sarga.blender.workspace-blend",
+              "version": 2,
+              "shape": "DIRECTORY"
+            }
+          }
+        ],
+        "limits": {
+          "maxFileBytes": "8589934592",
+          "maxInputBytes": "17179869184",
+          "maxOutputBytes": "17179869184",
+          "maxWorkspaceBytes": "68719476736",
+          "maxArtifactFiles": "100000",
+          "maxRealizedMembers": "100000",
+          "maxInputs": "256",
+          "maxOutputs": "256"
+        }
+      }
+    },
+    {
+      "role": "assembly",
+      "class": "artwork.lotus.materials.ring.RingMaterials",
+      "planInputs": [
+        "src/main/resources/measurement-sets/ring-materials/gold-and-diamond/ring-material-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "ring-materials"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "instance": {
+          "modelId": "lotus-ring-materials",
+          "instanceId": "ring-workspace"
+        },
+        "operation": {
+          "executorId": "sarga.blender.native",
+          "executorVersion": "0.1.0-SNAPSHOT",
+          "operationId": "workspace.workspace-plan.build",
+          "operationVersion": 1
+        },
+        "contributors": [],
+        "optionsDefinition": null,
+        "toolProfile": {
+          "contract": {
+            "toolId": "sarga.blender.tool",
+            "contractVersion": 2
+          },
+          "selection": {
+            "kind": "projectPackage",
+            "properties": "blender-package.local.properties"
+          },
+          "settingsDefinition": null,
+          "versionExpectation": {
+            "kind": "exact",
+            "value": "5.2.3"
+          },
+          "addons": []
+        },
+        "inputs": [
+          {
+            "slotId": "assembly",
+            "source": {
+              "kind": "executionArtifact",
+              "ref": {
+                "producer": {
+                  "projectPath": ":",
+                  "localId": "lotus-ring-assembly-direct"
+                },
+                "outputKey": "component"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "outputKey": "component",
             "contract": {
               "id": "sarga.blender.workspace-blend",
               "version": 2,
@@ -553,215 +1083,23 @@
     },
     {
       "id": ":lotus-m1-ring",
-      "resultsRoot": "build/results",
-      "template": {
-        "kind": "extension",
-        "extension": {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        "template": {
-          "templateId": "artwork.lotus.ring",
-          "templateVersion": 1
-        }
-      },
-      "codeTarget": ":direct-ring",
-      "models": {
-        "ring": ":direct-ring"
-      },
-      "bindings": [
-        {
-          "kind": "component",
-          "formalId": "assembly",
-          "modelSlot": "ring",
-          "instanceId": "ring-workspace"
-        },
-        {
-          "kind": "tool",
-          "formalId": "blender",
-          "modelSlot": "ring",
-          "profile": {
-            "contract": {
-              "toolId": "sarga.blender.tool",
-              "contractVersion": 2
-            },
-            "selection": {
-              "kind": "projectPackage",
-              "properties": "blender-package.local.properties"
-            },
-            "settingsDefinition": null,
-            "versionExpectation": {
-              "kind": "exact",
-              "value": "5.2.3"
-            },
-            "addons": []
-          }
-        }
-      ],
-      "planningTimeoutSeconds": 1800
+      "source": "src/main/pipelines/lotus-m1-ring.yaml",
+      "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-product-studio",
-      "resultsRoot": "build/results",
-      "template": {
-        "kind": "extension",
-        "extension": {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        "template": {
-          "templateId": "artwork.lotus.product-studio",
-          "templateVersion": 1
-        }
-      },
-      "codeTarget": ":product-studio",
-      "models": {
-        "studio": ":product-studio"
-      },
-      "bindings": [
-        {
-          "kind": "component",
-          "formalId": "studio",
-          "modelSlot": "studio",
-          "instanceId": "ring-workspace"
-        },
-        {
-          "kind": "tool",
-          "formalId": "blender",
-          "modelSlot": "studio",
-          "profile": {
-            "contract": {
-              "toolId": "sarga.blender.tool",
-              "contractVersion": 2
-            },
-            "selection": {
-              "kind": "projectPackage",
-              "properties": "blender-package.local.properties"
-            },
-            "settingsDefinition": null,
-            "versionExpectation": {
-              "kind": "exact",
-              "value": "5.2.3"
-            },
-            "addons": []
-          }
-        }
-      ],
-      "planningTimeoutSeconds": 1800
+      "source": "src/main/pipelines/lotus-ring-product-visualization/definition.yaml",
+      "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-photoshoot",
-      "resultsRoot": "build/results",
-      "template": {
-        "kind": "extension",
-        "extension": {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        "template": {
-          "templateId": "artwork.lotus.photoshoot",
-          "templateVersion": 1
-        }
-      },
-      "codeTarget": ":photoshoot",
-      "models": {
-        "studio": ":photoshoot"
-      },
-      "bindings": [
-        {
-          "kind": "component",
-          "formalId": "studio",
-          "modelSlot": "studio",
-          "instanceId": "ring-workspace"
-        },
-        {
-          "kind": "tool",
-          "formalId": "blender",
-          "modelSlot": "studio",
-          "profile": {
-            "contract": {
-              "toolId": "sarga.blender.tool",
-              "contractVersion": 2
-            },
-            "selection": {
-              "kind": "projectPackage",
-              "properties": "blender-package.local.properties"
-            },
-            "settingsDefinition": null,
-            "versionExpectation": {
-              "kind": "exact",
-              "value": "5.2.3"
-            },
-            "addons": []
-          }
-        }
-      ],
-      "planningTimeoutSeconds": 1800
+      "source": "src/main/pipelines/lotus-ring-photoshoot/definition.yaml",
+      "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-slow-turntable",
-      "resultsRoot": "build/results",
-      "template": {
-        "kind": "extension",
-        "extension": {
-          "className": "artwork.lotus.pipeline.LotusRingPipeline",
-          "extensionId": "artwork.lotus.ring-pipeline",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        "template": {
-          "templateId": "artwork.lotus.slow-turntable",
-          "templateVersion": 1
-        }
-      },
-      "codeTarget": ":slow-turntable",
-      "models": {
-        "studio": ":slow-turntable"
-      },
-      "bindings": [
-        {
-          "kind": "component",
-          "formalId": "studio",
-          "modelSlot": "studio",
-          "instanceId": "ring-workspace"
-        },
-        {
-          "kind": "tool",
-          "formalId": "blender",
-          "modelSlot": "studio",
-          "profile": {
-            "contract": {
-              "toolId": "sarga.blender.tool",
-              "contractVersion": 2
-            },
-            "selection": {
-              "kind": "projectPackage",
-              "properties": "blender-package.local.properties"
-            },
-            "settingsDefinition": null,
-            "versionExpectation": {
-              "kind": "exact",
-              "value": "5.2.3"
-            },
-            "addons": []
-          }
-        }
-      ],
-      "planningTimeoutSeconds": 1800
+      "source": "src/main/pipelines/lotus-ring-slow-turntable/definition.yaml",
+      "resultsRoot": "build/results"
     }
   ]
 }

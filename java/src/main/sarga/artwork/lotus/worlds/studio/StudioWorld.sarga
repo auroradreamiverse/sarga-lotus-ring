@@ -1,5 +1,7 @@
 package artwork.lotus.worlds.studio;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkWorld;
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
@@ -25,6 +27,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Publishes the measured camera background and studio illumination as a typed world. Its collection is
  * separate from the light rigs and geometry grouped by the studio scene.
  */
+@SargaComponent(id = "studio-world", schema = StudioWorldSchema.class)
 public final class StudioWorld extends ArtistBlenderComponent<StudioWorldSchema> {
     public static final String ID = "lotus-ring-world";
     public static final String VERSION = "1.0.0";

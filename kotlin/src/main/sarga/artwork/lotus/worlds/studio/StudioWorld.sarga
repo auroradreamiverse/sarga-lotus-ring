@@ -1,5 +1,7 @@
 package artwork.lotus.worlds.studio
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
@@ -15,6 +17,7 @@ import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authorin
  * The named role owns the world data. A separate collection records the model contribution without duplicating
  * that world or substituting a generic studio default.
  */
+@SargaComponent(id = "studio-world", schema = StudioWorldSchema::class)
 class StudioWorld : ArtistBlenderComponent<StudioWorldSchema>(StudioWorldSchema::class) {
     private val root = componentRoot("AURORA_STUDIO_WORLD", originalIdentity("$ID.collection"))
     private val studio =

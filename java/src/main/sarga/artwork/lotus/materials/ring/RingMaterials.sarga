@@ -7,6 +7,7 @@ import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObjec
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.MaterialSet;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.AssemblySpec;
 import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyExistingMembers;
@@ -58,6 +59,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * The source ring remains independently reusable and the copy retains its saved world transforms and identifiable
  * members.
  */
+@SargaComponent(id = "ring-materials", schema = RingMaterialsSchema.class)
 public final class RingMaterials extends ArtistBlenderComponent<RingMaterialsSchema> {
     public static final String ID = "lotus-ring-materials";
     public static final int SCHEMA_REVISION = 1;

@@ -1,5 +1,6 @@
 package artwork.lotus.models.shoulderpetal;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -36,6 +37,7 @@ import static aurora.dreamiverse.sarga.libraries.foundation.artist.operation.Rec
  * The model and collection outputs retain a single native prototype so the ring assembly can select it for mirrored
  * shoulder contact.
  */
+@SargaComponent(id = "shoulder-petal", schema = ShoulderPetalSchema.class)
 public final class ShoulderPetal extends ArtistBlenderComponent<ShoulderPetalSchema> {
     public static final String ID = "lotus-shoulder-petal";
     public static final int SCHEMA_REVISION = 1;

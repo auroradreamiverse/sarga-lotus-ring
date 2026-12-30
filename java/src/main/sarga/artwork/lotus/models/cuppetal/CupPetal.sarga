@@ -1,5 +1,6 @@
 package artwork.lotus.models.cuppetal;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -36,6 +37,7 @@ import static aurora.dreamiverse.sarga.libraries.foundation.artist.operation.Rec
  * The model and collection outputs retain a single native prototype so the cup layout can privately copy it around the
  * ring.
  */
+@SargaComponent(id = "cup-petal", schema = CupPetalSchema.class)
 public final class CupPetal extends ArtistBlenderComponent<CupPetalSchema> {
     public static final String ID = "lotus-cup-petal";
     public static final int SCHEMA_REVISION = 1;

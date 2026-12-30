@@ -1,5 +1,7 @@
 package artwork.lotus.effects.presentation
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
@@ -27,6 +29,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.artist.operation.ArtistValu
  * The floor and bokeh geometry use the supplied measurements and exact material recipes. Visibility remains
  * part of the exported studio contribution so later render scenes reuse the authored look.
  */
+@SargaComponent(id = "jewelry-presentation", schema = JewelryPresentationSchema::class)
 class JewelryPresentation : ArtistBlenderComponent<JewelryPresentationSchema>(JewelryPresentationSchema::class) {
     private val root = componentRoot("AURORA_JEWELRY_PRESENTATION", originalIdentity("$ID.collection"))
     private val floorId = "lotus_ring.effects.floor"

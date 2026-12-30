@@ -1,6 +1,6 @@
 package artwork.lotus.models.cup
 
-import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
@@ -29,7 +29,6 @@ import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authorin
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.valueRows
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
-import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length
@@ -42,6 +41,7 @@ import kotlin.math.tan
  * The ring and seat use the measured diameter and axial settings. Each petal starts from the same admitted
  * predecessor and receives its own placement and private mesh copy.
  */
+@SargaComponent(id = "cup", schema = LotusCupSchema::class)
 class LotusCup : ArtistBlenderComponent<LotusCupSchema>(LotusCupSchema::class) {
     private val millimetres =
         NativeMetadataType.physicalLength(
@@ -271,17 +271,3 @@ class LotusCup : ArtistBlenderComponent<LotusCupSchema>(LotusCupSchema::class) {
         const val SCHEMA_REVISION = 1
     }
 }
-
-@SourcePlan(
-    "cup",
-    outputs = ["blend"],
-    inputs = [
-        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json",
-        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json",
-    ],
-)
-/**
- * Declares a standalone cup plan with the two ordered measurement inputs required for the source petal and cup.
- * The cup is the published collection while the petal remains its admitted predecessor.
- */
-class LotusCupSourcePlan : LotusPlanEntry("cup")

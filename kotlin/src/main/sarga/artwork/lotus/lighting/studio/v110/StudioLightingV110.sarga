@@ -1,5 +1,7 @@
 package artwork.lotus.lighting.studio.v110
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
@@ -20,6 +22,7 @@ import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
  * The measured rows determine the exact rig rather than using fixed product-light values. Observed light
  * members are collected while each native operation is still current.
  */
+@SargaComponent(id = "photoshoot-lighting", schema = StudioLightingV110Schema::class)
 class StudioLightingV110 : ArtistBlenderComponent<StudioLightingV110Schema>(StudioLightingV110Schema::class) {
     private val root = componentRoot("AURORA_STUDIO_LIGHTING", originalIdentity("$ID.collection"))
     private val targetId = "lotus_ring.lighting.target"

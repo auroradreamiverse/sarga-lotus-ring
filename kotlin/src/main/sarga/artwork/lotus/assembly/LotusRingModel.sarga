@@ -12,11 +12,9 @@ import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWo
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocument
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
 import aurora.dreamiverse.sarga.kernel.contracts.identity.model.ProductInfoResult
 import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService
 import aurora.dreamiverse.sarga.libraries.components.component.model.BoundComponentRef
@@ -40,8 +38,6 @@ import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentC
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
 import java.io.InputStream
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -489,61 +485,3 @@ class LotusProductStudioModel : LotusRingModel("product-studio")
  * Selects the photoshoot and its declared predecessors in the shared Lotus workspace model.
  */
 class LotusPhotoshootModel : LotusRingModel("photoshoot")
-
-/**
- * The same measured parts and artist callbacks are available directly to the compile planner.
- *
- * The plan uses the same ordered component inventory and publication root as the configured workspace.
- * Resource paths name original measurements so the compiled plan can bind their exact revisions.
- */
-open class LotusPlanEntry(
-    private val selection: String = "assembly",
-) : CompiledPlanEntry {
-    /**
-     * Creates the ordered native plan from the declared measurements and selected component owners.
-     *
-     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
-     * to the project so the emitted plan can retain the original sources.
-     */
-    override fun plan(context: PlanEntryContext) =
-        context.blenderWorkspacePlan(
-            "ring-workspace",
-            if (selection == "ring") "lotus-complete-ring" else "lotus-$selection",
-            listOf(LotusLibrary(), LotusPhotoshootLighting()),
-            selectedRingParts(selection).map { part ->
-                BlenderPlanMember(
-                    part.name,
-                    part.id,
-                    part.owner,
-                    "src/main/resources/measurement-sets/${part.measurement}.json",
-                    part.inputs.mapValues { (_, producer) -> BlenderPlanOutput(producer, "component") },
-                )
-            },
-            sceneRoot = publishedOutputRoot(selection),
-        ) { it.providedFacetedArtistProfile() }
-}
-
-/**
- * Selects the ring band in the shared workspace plan without changing its measured inputs.
- */
-class LotusBandPlan : LotusPlanEntry("band")
-
-/**
- * Selects the cup petal in the shared workspace plan without changing its measured inputs.
- */
-class LotusCupPetalPlan : LotusPlanEntry("cup-petal")
-
-/**
- * Selects the shoulder petal in the shared workspace plan without changing its measured inputs.
- */
-class LotusShoulderPetalPlan : LotusPlanEntry("shoulder-petal")
-
-/**
- * Selects the center diamond in the shared workspace plan without changing its measured inputs.
- */
-class LotusDiamondPlan : LotusPlanEntry("center-diamond")
-
-/**
- * Selects the lotus cup in the shared workspace plan without changing its measured inputs.
- */
-class LotusCupPlan : LotusPlanEntry("cup")

@@ -1,5 +1,7 @@
 package artwork.lotus.cameras.photoshoot;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCameras;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
@@ -41,6 +43,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the authored photoshoot camera family with separate optical data, aim, and focus roles.
  * A scene can select one camera by its original view ID while the collection retains the full measured rig.
  */
+@SargaComponent(id = "photoshoot-cameras", schema = PhotoshootCamerasSchema.class)
 public final class PhotoshootCameras extends ArtistBlenderComponent<PhotoshootCamerasSchema> {
     public static final String ID = "lotus-ring-photoshoot-cameras";
     public static final int SCHEMA_REVISION = 1;

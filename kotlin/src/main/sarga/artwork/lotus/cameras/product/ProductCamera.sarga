@@ -1,5 +1,7 @@
 package artwork.lotus.cameras.product
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
@@ -22,6 +24,7 @@ import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
  * The camera contributes optical data and its separate aim and focus support objects. The world scene selects
  * the component port and keeps all support objects inside the camera collection.
  */
+@SargaComponent(id = "product-camera", schema = ProductCameraSchema::class)
 class ProductCamera : ArtistBlenderComponent<ProductCameraSchema>(ProductCameraSchema::class) {
     private val root = componentRoot("AURORA_PRODUCT_CAMERA", originalIdentity("$ID.collection"))
     private val camera =

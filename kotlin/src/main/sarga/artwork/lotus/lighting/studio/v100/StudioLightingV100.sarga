@@ -1,5 +1,7 @@
 package artwork.lotus.lighting.studio.v100
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
@@ -21,6 +23,7 @@ import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
  * The key, fill, rim, and front lights each retain a distinct output port. The aim target belongs to the key
  * light’s closure, and the group includes the observed native objects in source order.
  */
+@SargaComponent(id = "product-lighting", schema = StudioLightingV100Schema::class)
 class StudioLightingV100 : ArtistBlenderComponent<StudioLightingV100Schema>(StudioLightingV100Schema::class) {
     private val root = componentRoot("AURORA_STUDIO_LIGHTING", originalIdentity("$ID.collection"))
     private val targetId = "lotus_ring.lighting.target"

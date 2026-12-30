@@ -1,6 +1,6 @@
 package artwork.lotus.models.band
 
-import artwork.lotus.assembly.LotusPlanEntry
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
 import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
@@ -9,7 +9,6 @@ import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadat
 import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
 import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
-import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
 
 /**
  * Builds the authored superellipse shank, retains its editable edge bevel, and publishes the body and
@@ -18,6 +17,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
  * The mesh is created from the admitted contour recipe, followed by the declared editable bevel. Geometry and
  * collection are exported separately so consumers retain the exact original ring body.
  */
+@SargaComponent(id = "band", schema = RingBandSchema::class)
 class RingBand : ArtistBlenderComponent<RingBandSchema>(RingBandSchema::class) {
     private val root = componentRoot("AURORA_RING_BAND", originalIdentity("$ID.collection"))
     private val band =
@@ -81,16 +81,3 @@ class RingBand : ArtistBlenderComponent<RingBandSchema>(RingBandSchema::class) {
         const val SCHEMA_REVISION = 1
     }
 }
-
-@SourcePlan(
-    "band",
-    outputs = ["blend"],
-    inputs = [
-        "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json",
-    ],
-)
-/**
- * Declares the standalone band plan against the exact shank measurements.
- * The output retains the original mesh and construction edge modifier.
- */
-class LotusBandSourcePlan : LotusPlanEntry("band")
