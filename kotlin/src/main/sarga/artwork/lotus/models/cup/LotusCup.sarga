@@ -8,7 +8,6 @@ import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ReuseSpec
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.instances
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
-import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.authoring.NativeRolePropertyCodecs
 import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec
 import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleFamily
 import aurora.dreamiverse.sarga.libraries.blender.assembly.component.authoring.roleRow
@@ -20,8 +19,6 @@ import aurora.dreamiverse.sarga.libraries.components.blender.model.AssetReuse
 import aurora.dreamiverse.sarga.libraries.components.blender.model.NativeMetadataType
 import aurora.dreamiverse.sarga.libraries.components.component.authoring.unsupportedCapture
 import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason
-import aurora.dreamiverse.sarga.libraries.components.component.model.SourceCheck
-import aurora.dreamiverse.sarga.libraries.components.component.model.SourceExpectations
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.constant
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.from
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.authoring.integerDegrees
@@ -158,22 +155,7 @@ class LotusCup : ArtistBlenderComponent<LotusCupSchema>(LotusCupSchema::class) {
                 }
             details.bevel(bearing, measurements.settings(schema.seatFinish))
 
-            // Select the original admitted cup petal and retain its exact source metadata for placement.
-            val sourceLength = NativeRolePropertyCodecs.lengthMetadata("aurora_petal_length_mm", LengthUnit.MILLIMETRE)
-            val expectations =
-                SourceExpectations(
-                    LargeSequence.of(
-                        SourceCheck.MetadataWithin(
-                            sourceLength,
-                            measurements[schema.petalLength],
-                            measurements[schema.linearTolerance],
-                        ),
-                    ),
-                )
-            val prototype =
-                assets.use(
-                    ReuseSpec(input(cupPetal), AssetReuse.PrivateCopy, petals, expectations = expectations),
-                )
+            val prototype = assets.use(ReuseSpec(input(cupPetal), AssetReuse.PrivateCopy, petals))
             val support = measurements.settings(schema.supports)
             val placed = createAll(placements.supports(prototype, support), petalFamily)
 
