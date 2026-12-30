@@ -137,15 +137,17 @@ class StudioLightRow : ConfigurationSchema() {
 }
 
 /**
- * Decodes a numeric light-power field as watts and writes the same unit on capture.
+ * Preserves the authored studio exposure when Blender coordinates change from millimetres to metres.
  */
 private object WattNumber : SchemaType<PowerW> {
     private const val ID = "artwork.lotus.light-watts"
+    private const val METRE_SCENE_POWER_DIVISOR = 1_000_000.0
     override val identity =
         SchemaTypeIdentity(
             ID,
             1,
-            ContentPin(CanonicalJson.hash(ID, mapOf("representation" to "binary64", "unit" to "W"))),
+            ContentPin(CanonicalJson.hash(ID, mapOf("representation" to "binary64", "unit" to "W",
+                "metreScenePowerDivisor" to METRE_SCENE_POWER_DIVISOR))),
         )
     override val runtimeClass = PowerW::class.java
 
@@ -168,7 +170,7 @@ private object WattNumber : SchemaType<PowerW> {
         val watts =
             value.number().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
                 ?: located.fail("CONFIGURATION_RANGE", "Light power must be finite and nonnegative.")
-        return Presence.Present(PowerW(watts))
+        return Presence.Present(PowerW(watts / METRE_SCENE_POWER_DIVISOR))
     }
 
     /**
@@ -193,7 +195,7 @@ private object WattNumber : SchemaType<PowerW> {
         field: SchemaField<PowerW>,
         value: PowerW,
         context: SchemaWriteContext,
-    ) = output.attribute(field.path).number(value.watts.toString())
+    ) = output.attribute(field.path).number((value.watts * METRE_SCENE_POWER_DIVISOR).toString())
 }
 
 /**
