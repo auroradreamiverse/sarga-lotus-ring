@@ -68,7 +68,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.author
 
 /**
  * Builds the configured workspace from the selected component owners and original measurements.
- * The same dependency order and output identities drive the ring, studio, photoshoot, and turntable.
+ * The same dependency order and output identities drive the ring and turntable.
  */
 public class LotusRingModel implements CreativeModelProvider {
     private static final String RESOURCES = "src/main/resources";
@@ -99,8 +99,6 @@ public class LotusRingModel implements CreativeModelProvider {
         new Part("product-camera", "lotus-ring-camera", "product-camera/hero-framing/hero-camera-settings"),
         new Part("photoshoot-lighting", "lotus-ring-lighting",
             "studio-lighting/photoshoot-studio/photoshoot-studio-lights", Map.of(), PHOTOSHOOT_LIGHTING),
-        new Part("photoshoot-cameras", "lotus-ring-photoshoot-cameras",
-            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings"),
         new Part("turntable-motion", "lotus-ring-turntable-animation",
             "turntable-animation/rotation-and-timing/turntable-motion-settings", inputs("stage", "velvet-pedestal"),
             TURNTABLE),
@@ -293,11 +291,6 @@ public class LotusRingModel implements CreativeModelProvider {
     private BlenderWorkspaceScene scene(CreativeContext context, CreativeModelBuilder model) {
         Path root = context.getInvocationRoot();
         return switch (selection) {
-            case "photoshoot" -> {
-                model.resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE);
-                yield lotusPhotoshootScene(context.getRegistry(), root.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
-                    root.resolve(LOTUS_PEDESTAL_SETTINGS));
-            }
             case "slow-turntable" -> {
                 model.resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE);
                 yield lotusTurntableScene(context.getRegistry(), root);
@@ -377,8 +370,6 @@ public class LotusRingModel implements CreativeModelProvider {
         var required = new LinkedHashSet<String>();
         var roots = switch (selection) {
             case "ring" -> List.of("assembly");
-            case "photoshoot" ->
-                List.of("velvet-pedestal", "presentation", "photoshoot-lighting", "studio-world", "photoshoot-cameras");
             case "slow-turntable" ->
                 List.of("turntable-motion", "presentation", "photoshoot-lighting", "studio-world", "turntable-cameras");
             default -> List.of(selection);

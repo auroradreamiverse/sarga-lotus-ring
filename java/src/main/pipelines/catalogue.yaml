@@ -7,15 +7,6 @@ catalogue:
   - project: ":"
     target: main
   pipelines:
-  - id: lotus-ring-photoshoot
-    version: 1
-    definition:
-      path: src/main/pipelines/lotus-ring-photoshoot/definition.yaml
-      format: YAML
-    sarga:
-      symbol: artwork.lotus.pipelines.photoshootPipeline
-      source: src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.java
-    dependencies: []
   - id: lotus-ring-slow-turntable
     version: 1
     definition:

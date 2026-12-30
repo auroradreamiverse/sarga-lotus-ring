@@ -28,7 +28,6 @@
       "src/main/sarga/artwork/lotus/assembly/LotusCupModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusDiamondModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusPhotoshootModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
@@ -1060,6 +1059,92 @@
         "outputs": [
           {
             "outputKey": "image"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "velvet-pedestal"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "component"
+          }
+        ]
+      }
+    },
+    {
+      "role": "assembly",
+      "planInputs": [
+        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-photoshoot-scene"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "blend"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-photoshoot-stills"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "shot-01"
+          },
+          {
+            "outputKey": "shot-02"
+          },
+          {
+            "outputKey": "shot-03"
+          },
+          {
+            "outputKey": "shot-04"
+          },
+          {
+            "outputKey": "shot-05"
+          },
+          {
+            "outputKey": "shot-06"
+          },
+          {
+            "outputKey": "shot-07"
+          },
+          {
+            "outputKey": "shot-08"
           }
         ]
       }

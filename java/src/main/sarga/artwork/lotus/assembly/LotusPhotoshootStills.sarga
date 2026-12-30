@@ -1,0 +1,48 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptOperatorExecution;
+import aurora.dreamiverse.sarga.contracts.core.ArtifactKind;
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingResult;
+import aurora.dreamiverse.sarga.contracts.core.SargaResult;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@SourcePlan(id = "lotus-photoshoot-stills", outputs = {"shot-01", "shot-02", "shot-03", "shot-04", "shot-05",
+    "shot-06", "shot-07", "shot-08"}, inputs = {LotusPhotoMeasurements.RENDER, LotusPhotoMeasurements.PEDESTAL})
+public final class LotusPhotoshootStills implements PlanEntry {
+    @Override
+    public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {
+        var studio = new LotusStudioScript("LotusPhotoshootStills.sarga");
+        var rendering = studio.parameters(request, LotusPhotoMeasurements.RENDER);
+        var pedestal = studio.parameters(request, LotusPhotoMeasurements.PEDESTAL);
+        studio.plan.callApiOperator(studio.origin, studio.name("wm"), studio.name("open_mainfile"),
+            new BlenderScriptApiArguments(List.of(), Map.of(studio.name("filepath"),
+                studio.ref(studio.plan.artifactPath("studio"))), List.of(), List.of()),
+            new BlenderScriptOperatorExecution());
+        var scene = studio.plan.readApi(studio.origin, studio.bpy("context", "scene"));
+        var objects = studio.plan.readApi(studio.origin, studio.bpy("data", "objects"));
+        var ring = studio.plan.readApi(studio.origin,
+            new BlenderScriptApiTarget.Item(objects, studio.text(LotusPhotoMeasurements.PRODUCT_ROOT)));
+        var directory = (String) rendering.get("output_directory");
+        var outputs = new ArrayList<BlenderPlanOutput>();
+        var shots = LotusPhotoMeasurements.shots(rendering);
+        for (int index = 0; index < shots.size(); index++) {
+            var shot = shots.get(index);
+            var file = directory + "/" + shot.get("file");
+            LotusPhotoMeasurements.pose(studio, ring, pedestal, (String) shot.get("placement_id"));
+            studio.plan.renderFrame(studio.origin, scene, null, 1, 0.0, List.of(file.split("/")),
+                LotusPhotoMeasurements.camera(studio, objects, (String) shot.get("camera_id")), List.of(), false);
+            outputs.add(new BlenderPlanOutput("shot-0" + (index + 1), ArtifactKind.TOOL_OUTPUT,
+                new PortableRelativePath(file), null));
+        }
+        return studio.record(request, outputs);
+    }
+}

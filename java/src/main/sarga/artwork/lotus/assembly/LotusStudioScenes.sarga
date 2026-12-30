@@ -7,8 +7,6 @@ import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWo
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceCameraCut;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceMovie;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceScene;
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStill;
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStillPose;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.BlenderRenderSettings;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.CyclesDevice;
@@ -27,14 +25,8 @@ import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange;
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeId;
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeName;
 import aurora.dreamiverse.sarga.libraries.core.registry.CreativeRegistry;
-import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Rotation3;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.operation.Frames;
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameIndex;
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate;
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId;
@@ -48,20 +40,18 @@ import static aurora.dreamiverse.sarga.authoring.blender.core.rendering.authorin
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativePass;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.NativePassRequest;
 import aurora.dreamiverse.sarga.libraries.components.blender.model.PositiveDouble;
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Transform3;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Assembles the product still, multi-view photoshoot, and turntable movie from their measured settings and
+ * Assembles the turntable movie from its measured settings and
  * exact workspace outputs. The scene and its render schedule share the same camera, world, and clock bindings.
  */
 public final class LotusStudioScenes {
@@ -72,84 +62,10 @@ public final class LotusStudioScenes {
         "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json";
     private static final String LOTUS_TURNTABLE_CAMERAS =
         "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json";
-    public static final List<String> LOTUS_PHOTOSHOOT_STILLS =
-        List.of("01_wide_center_establishing.png", "02_wide_corner_editorial.png", "03_medium_center_hero.png",
-            "04_medium_corner_profile.png", "05_top_down_velvet_composition.png", "06_low_block_edge_hero.png",
-            "07_diamond_cup_macro.png", "08_lotus_shoulder_macro.png");
-
-    public static final String LOTUS_PHOTOSHOOT_RENDER_SETTINGS =
-        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json";
-    public static final String LOTUS_PEDESTAL_SETTINGS =
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
-
     /**
      * Keeps the scene factory stateless. All render settings are supplied by the selected measurements.
      */
     private LotusStudioScenes() {
-    }
-
-    /**
-     * The photoshoot's output names and per-shot ring placements come from the authored measurements.
-     */
-    public static BlenderWorkspaceScene lotusPhotoshootScene(
-        CreativeRegistry registry, Path renderSource, Path pedestalSource) {
-        var rendering = new MeasuredRender(renderSource);
-        var pedestal = measuredParameters(pedestalSource);
-        var space = new CoordinateSpaceId("world");
-
-        // Reconstruct the original named product poses from their measured coordinates and Euler rotations.
-        var placements = new LinkedHashMap<String, Transform3>();
-        for (Object value : (List<?>) pedestal.get("placements")) {
-            var row = (Map<?, ?>) value;
-            var xyz = (List<?>) row.get("location_xyz_mm");
-            var angles = (List<?>) row.get("rotation_xyz_degrees");
-            var axes = List.of(new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
-            var rotations = new ArrayList<Rotation3>(3);
-            for (int i = 0; i < Math.min(axes.size(), angles.size()); i++) {
-                rotations.add(Rotation3.axisAngle(
-                    Direction3.of(axes.get(i)), Angle.degrees(Double.parseDouble(angles.get(i).toString()))));
-            }
-
-            // Rotate the basis vectors in authored order before applying the translated center.
-            var basis = new ArrayList<Vec3>(3);
-            for (var axis : axes) {
-                for (var rotation : rotations) axis = rotation.rotate(axis);
-                basis.add(axis);
-            }
-            var center =
-                Point3.meters(space, millimetres(xyz.get(0)), millimetres(xyz.get(1)), millimetres(xyz.get(2)));
-            placements.put((String) row.get("id"),
-                Frames.INSTANCE.rigidTransform(new Frame(center, basis.get(0), basis.get(1), basis.get(2))));
-        }
-        var frame = new FrameIndex(1);
-
-        // Pair each output file with the exact camera and saved product pose selected by the render
-        // measurements.
-        var shots = new ArrayList<BlenderWorkspaceStill>();
-        for (Object value : (List<?>) rendering.parameters.get("views")) {
-            var view = (Map<?, ?>) value;
-            var camera = new BlenderWorkspaceCamera(new BlenderPlanOutput("photoshoot-cameras", "component"),
-                new NativeId("lotus_ring.photoshoot.camera." + view.get("camera_id")));
-            var placement = Objects.requireNonNull(placements.get(view.get("placement_id")));
-            shots.add(new BlenderWorkspaceStill(frame, new PortableRelativePath((String) view.get("file")), camera,
-                new BlenderWorkspaceStillPose(new BlenderPlanOutput("velvet-pedestal", "product-placement"), placement,
-                    new NativeId("lotus_ring.stage.product_root"))));
-        }
-
-        // Use one frame for the stills. Their view and pose bindings determine how each output differs.
-        var domain = new TimeDomainId("lotus-photoshoot");
-        var mapping = new FrameMapping(domain, FrameRate.of(24, 1), new TimePoint(domain, TimeSpan.seconds(0L)));
-        var clock = new SceneClock(mapping, new TimeRange(mapping.timeAt(frame), mapping.timeAt(new FrameIndex(2))),
-            PreviewWindow.Off.INSTANCE);
-        return new BlenderWorkspaceScene(new NativeId("lotus-photoshoot"),
-            new NativeName("Lotus Diamond Ring Photoshoot"), new Acceleration3(space, new Vec3(0, 0, -9.81)), clock,
-            rendering.settings(registry),
-            List.of(new BlenderPlanOutput("velvet-pedestal", "component"),
-                new BlenderPlanOutput("presentation", "component"),
-                new BlenderPlanOutput("photoshoot-lighting", "component"),
-                new BlenderPlanOutput("photoshoot-cameras", "collection")),
-            Objects.requireNonNull(shots.getFirst().getCamera()), new BlenderPlanOutput("studio-world", "component"),
-            shots, List.of(), List.of(), List.of(), null);
     }
 
     /**
@@ -202,14 +118,6 @@ public final class LotusStudioScenes {
             List.of(new BlenderPlanOutput("velvet-pedestal", "velvet-block")), actions, cuts,
             new BlenderWorkspaceMovie(
                 new PortableRelativePath(LOTUS_TURNTABLE_MOVIE), (int) render.count("video_crf")));
-    }
-
-    /**
-     * Converts one measured coordinate from millimetres to the metres expected by the world position
-     * constructor.
-     */
-    private static double millimetres(Object value) {
-        return Double.parseDouble(value.toString()) / 1000.0;
     }
 
     /**

@@ -105,11 +105,6 @@ private val ringParts =
             owner = ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0"),
         ),
         Part(
-            "photoshoot-cameras",
-            "lotus-ring-photoshoot-cameras",
-            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings",
-        ),
-        Part(
             "turntable-motion",
             "lotus-ring-turntable-animation",
             "turntable-animation/rotation-and-timing/turntable-motion-settings",
@@ -149,16 +144,6 @@ private fun selectedRingParts(selection: String): List<Part> {
     when (selection) {
         "ring" -> {
             include("assembly")
-        }
-
-        "photoshoot" -> {
-            listOf(
-                "velvet-pedestal",
-                "presentation",
-                "photoshoot-lighting",
-                "studio-world",
-                "photoshoot-cameras",
-            ).forEach(::include)
         }
 
         "slow-turntable" -> {
@@ -389,15 +374,6 @@ open class LotusRingModel(
                 // Only studio variants attach render settings. The base ring and component variants publish geometry.
                 val scene =
                     when (selection) {
-                        "photoshoot" -> {
-                            resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusPhotoshootScene(
-                                context.registry,
-                                context.invocationRoot.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
-                                context.invocationRoot.resolve(LOTUS_PEDESTAL_SETTINGS),
-                            )
-                        }
-
                         "slow-turntable" -> {
                             resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE)
                             lotusTurntableScene(context.registry, context.invocationRoot)
@@ -457,11 +433,3 @@ class LotusDiamondModel : LotusRingModel("center-diamond")
  * Selects the lotus cup and its declared predecessors in the shared Lotus workspace model.
  */
 class LotusCupModel : LotusRingModel("cup")
-
-/**
- * Selects the product studio and its declared predecessors in the shared Lotus workspace model.
- */
-/**
- * Selects the photoshoot and its declared predecessors in the shared Lotus workspace model.
- */
-class LotusPhotoshootModel : LotusRingModel("photoshoot")

@@ -8,8 +8,6 @@ import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWo
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceCameraCut
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceMovie
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceScene
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStill
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceStillPose
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.BlenderRenderSettings
 import aurora.dreamiverse.sarga.libraries.blender.artwork.evaluation.model.CyclesDevice
@@ -28,14 +26,8 @@ import aurora.dreamiverse.sarga.libraries.components.blender.model.TimeRange
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeId
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeName
 import aurora.dreamiverse.sarga.libraries.core.registry.CreativeRegistry
-import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Frame
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Point3
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Rotation3
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
-import aurora.dreamiverse.sarga.libraries.foundation.spatial.operation.Frames
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameIndex
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.FrameRate
 import aurora.dreamiverse.sarga.libraries.foundation.temporal.model.TimeDomainId
@@ -51,24 +43,6 @@ private const val LOTUS_TURNTABLE_MOTION =
     "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
 private const val LOTUS_TURNTABLE_CAMERAS =
     "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json"
-
-// The published output contracts use this same order for the eight render keys.
-internal val LOTUS_PHOTOSHOOT_STILLS =
-    listOf(
-        "01_wide_center_establishing.png",
-        "02_wide_corner_editorial.png",
-        "03_medium_center_hero.png",
-        "04_medium_corner_profile.png",
-        "05_top_down_velvet_composition.png",
-        "06_low_block_edge_hero.png",
-        "07_diamond_cup_macro.png",
-        "08_lotus_shoulder_macro.png",
-    )
-
-internal const val LOTUS_PHOTOSHOOT_RENDER_SETTINGS =
-    "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json"
-internal const val LOTUS_PEDESTAL_SETTINGS =
-    "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
 
 /**
  * Loads the measured render parameters and maps them to exact Cycles, color, image, and motion-blur settings.
@@ -199,79 +173,6 @@ private fun measuredParameters(source: Path): Map<*, *> {
     val record = JsonDocuments.decodeObject(Files.readAllBytes(source), 64 * 1024)
     val values = record.getValue("values") as Map<*, *>
     return values["parameters"] as Map<*, *>
-}
-
-/**
- * The photoshoot's output names and per-shot ring placements come from the authored measurements.
- *
- * Each item pairs one named camera with a measured ring pose at frame one. The pose targets the same published
- * pedestal occurrence so the render selects the exact ring object already in the scene.
- */
-internal fun lotusPhotoshootScene(
-    registry: CreativeRegistry,
-    renderSource: Path,
-    pedestalSource: Path,
-): BlenderWorkspaceScene {
-    val rendering = MeasuredRender(renderSource)
-    val pedestal = measuredParameters(pedestalSource)
-    val space = CoordinateSpaceId("world")
-
-    // Build a pose per measurement ID so later camera views can select the exact original placement.
-    val placements =
-        (pedestal["placements"] as List<*>).map { it as Map<*, *> }.associate { row ->
-            val xyz = (row["location_xyz_mm"] as List<*>).map { it.toString().toDouble() / 1000.0 }
-            val angles = (row["rotation_xyz_degrees"] as List<*>).map { Angle.degrees(it.toString().toDouble()) }
-            val axes = listOf(Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0), Vec3(0.0, 0.0, 1.0))
-
-            // Apply the authored X, Y, and Z rotations in order to each vector of the original basis.
-            val rotations = axes.zip(angles) { axis, angle -> Rotation3.axisAngle(Direction3.of(axis), angle) }
-
-            // Use the rotations to rebuild the original scene-space vectors for the selected pose.
-            val basis = axes.map { axis -> rotations.fold(axis) { value, rotation -> rotation.rotate(value) } }
-            val center = Point3.meters(space, xyz[0], xyz[1], xyz[2])
-            (row["id"] as String) to Frames.rigidTransform(Frame(center, basis[0], basis[1], basis[2]))
-        }
-    val frame = FrameIndex(1)
-
-    // Each view names the camera and ring pose independently and publishes a specific PNG.
-    val shots =
-        (rendering.parameters["views"] as List<*>).map { value ->
-            val view = value as Map<*, *>
-            val camera =
-                BlenderWorkspaceCamera(
-                    BlenderPlanOutput("photoshoot-cameras", "component"),
-                    NativeId("lotus_ring.photoshoot.camera.${view["camera_id"]}"),
-                )
-            BlenderWorkspaceStill(
-                frame,
-                PortableRelativePath(view["file"] as String),
-                camera,
-                BlenderWorkspaceStillPose(
-                    BlenderPlanOutput("velvet-pedestal", "product-placement"),
-                    placements.getValue(view["placement_id"] as String),
-                    NativeId("lotus_ring.stage.product_root"),
-                ),
-            )
-        }
-    val domain = TimeDomainId("lotus-photoshoot")
-    val mapping = FrameMapping(domain, FrameRate.of(24), TimePoint(domain, TimeSpan.seconds(0)))
-    val clock = SceneClock(mapping, TimeRange(mapping.timeAt(frame), mapping.timeAt(FrameIndex(2))), PreviewWindow.Off)
-    return BlenderWorkspaceScene(
-        NativeId("lotus-photoshoot"),
-        NativeName("Lotus Diamond Ring Photoshoot"),
-        Acceleration3(space, Vec3(0.0, 0.0, -9.81)),
-        clock,
-        rendering.settings(registry),
-        listOf(
-            BlenderPlanOutput("velvet-pedestal", "component"),
-            BlenderPlanOutput("presentation", "component"),
-            BlenderPlanOutput("photoshoot-lighting", "component"),
-            BlenderPlanOutput("photoshoot-cameras", "collection"),
-        ),
-        requireNotNull(shots.first().camera),
-        BlenderPlanOutput("studio-world", "component"),
-        shots,
-    )
 }
 
 /**
