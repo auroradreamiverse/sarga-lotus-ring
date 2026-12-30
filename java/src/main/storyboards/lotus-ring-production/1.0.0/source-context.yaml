@@ -586,7 +586,7 @@ sequences:
   status: ready
   defaults:
     pipeline:
-      id: lotus-ring-slow-turntable
+      id: lotus-slow-turntable
       version: 1.0.0
     stage_measurements:
       ring_band: production
@@ -673,7 +673,7 @@ sequences:
       state: ready
     production:
       pipeline:
-        id: lotus-ring-slow-turntable
+        id: lotus-slow-turntable
         version: 1.0.0
       stage_measurements:
         ring_band: production
