@@ -106,8 +106,8 @@ case "$selection" in
     all|ring|failing|assembly|component) ;;
     *) usage; exit 2 ;;
 esac
-if [[ "$syntax" == java && "$selection" != all ]]; then
-    print -u2 'Use run-lotus-cli.zsh java for the compile, plan, archive, and pipeline replay.'
+if [[ "$syntax" == java && "$selection" != all && "$selection" != ring ]]; then
+    print -u2 'Use run-lotus-cli.zsh java all or run-lotus-cli.zsh java ring.'
     exit 2
 fi
 if [[ ! -f "$project/sarga.project.json" || ! -d "$project/src/main/sarga" ]]; then
@@ -234,7 +234,7 @@ print -r -- "$timings"
 copy_project() {
     local source="$1" destination="$2"
     mkdir -p "$destination/.sarga-local" || return 1
-    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude='.sarga-direct-*' --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output \
+    rsync -a --exclude=.git --exclude=.gradle --exclude=.sarga-local --exclude='.sarga-direct-*' --exclude=build --exclude=.DS_Store --exclude=/test --exclude=/results --exclude=/replay-output --exclude='/control/tool-runtime-*' \
         "$source/" "$destination/" || return 1
     if [[ -f "$source/.sarga-local/blender-package.properties" ]]; then
         cp "$source/.sarga-local/blender-package.properties" "$destination/.sarga-local/"
@@ -362,11 +362,12 @@ operation_class() {
 verify_blend_file() {
     local result="$1" cwd="$2" log="$3" expected="${4:-mesh}"
     [[ -s "$result" && ! -L "$result" && "$result" == "$cwd/"* ]] || return 1
-    local blender_root blender reopen_code evidence file_id
-    blender_root=$(sed -n 's/^root=//p' "$cwd/blender-package.local.properties") || return 1
-    blender="$blender_root/Contents/MacOS/Blender"
-    if [[ ! -x "$blender" ]]; then blender="$blender_root/Contents/MacOS/blender"; fi
-    [[ "$blender_root" == /* && -x "$blender" ]] || return 1
+    local blender reopen_code evidence file_id
+    blender=$(jq -er '
+        [.profileRegistrations[].tool | select(.tool == "blender" and (.aliases | index("blender"))) | .executable]
+        | if length == 1 then .[0] else error("Expected the registered Blender tool") end
+    ' "$HOME/.local/share/sarga/installed-tools.json") || return 1
+    [[ "$blender" == /* && -x "$blender" ]] || return 1
     reopen_code=$(cat <<'PYBLENDER'
 import bpy, json, sys
 from pathlib import Path
@@ -396,7 +397,7 @@ PYBLENDER
 }
 
 verify_run() {
-    local label="$1" cwd="$2" log="$3" result target
+    local label="$1" cwd="$2" log="$3" result
     local launches=$(grep -c $'^SARGA_BUILD_SPAN\tcli.run.compiled-native\t' "$log" || true)
     local hits=$(grep -c $'^SARGA_BUILD_SPAN\tcli.run.compiled-output-hit\t' "$log" || true)
     if (( launches > 0 && hits > 0 )); then publication=mixed
@@ -406,27 +407,43 @@ verify_run() {
     fi
     if [[ "$replay_phase" == cold && "$publication" != fresh ]]; then return 1; fi
     case "$label" in
-        'run -pipeline ring') verify_blend_file "$cwd/build/results/assets/lotus-ring.blend" "$cwd" "$log" ;;
-        'run -pipeline studio')
-            local asset expected
-            for asset in cup-petal-json cup-petal-yaml product-lighting photoshoot-lighting product-camera photoshoot-cameras studio-world jewelry-presentation; do
-                case "$asset" in
-                    *lighting) expected=LIGHT ;;
-                    *camera|*cameras) expected=CAMERA ;;
-                    *world) expected=world ;;
-                    *) expected=mesh ;;
-                esac
-                verify_blend_file "$cwd/build/results/studio/$asset.blend" "$cwd" "$log" "$expected" || return 1
-            done ;;
         'run -class assembly'|'run -class component'|'run -jar'|'run plan'|'run plan assembly')
-            case "$label" in
-                'run -class assembly'|'run plan assembly') target=$assembly_id ;;
-                'run -class component') target=${component:-$proof_component} ;;
-                *) target=$proof_component ;;
-            esac
-            result=$(awk -v prefix="$cwd/build/sarga/runs/$target/" 'index($0,prefix)==1 && /\/final[.]blend$/ { print }' "$log" | tail -1)
+            result=$(awk -v prefix="$cwd/" 'index($0,prefix)==1 && /[.]blend$/ { print }' "$log" | tail -1)
             verify_blend_file "$result" "$cwd" "$log" ;;
     esac
+}
+
+verify_pipeline() {
+    local label="$1" cwd="$2" log="$3" asset expected result
+    local -a assets
+    if [[ "$replay_phase" == warm || -n "$warm_from" ]]; then
+        local cold_log="$report_dir/logs/${label// /-}-cold.txt"
+        if [[ -n "$warm_from" ]]; then cold_log="$warm_report/logs/${label// /-}.txt"; fi
+        grep -q 'Requested output.*Reused' "$log" && diff -u \
+            <(awk '/^\// { print }' "$cold_log" | sort) \
+            <(awk '/^\// { print }' "$log" | sort) || return 1
+        publication=reused
+        return 0
+    fi
+    grep -q 'Requested output.*Done' "$log" || return 1
+    publication=fresh
+    if [[ "$label" == 'run -pipeline ring' ]]; then
+        assets=(lotus-ring)
+    else
+        assets=(cup-petal-json cup-petal-yaml product-lighting photoshoot-lighting
+            product-camera photoshoot-cameras studio-world jewelry-presentation)
+    fi
+    for asset in "${assets[@]}"; do
+        case "$asset" in
+            *lighting) expected=LIGHT ;;
+            *camera|*cameras) expected=CAMERA ;;
+            *world) expected=world ;;
+            *) expected=mesh ;;
+        esac
+        result=$(awk -v prefix="$cwd/" -v suffix="/$asset.blend" \
+            'index($0,prefix)==1 && substr($0,length($0)-length(suffix)+1)==suffix { print }' "$log" | tail -1)
+        verify_blend_file "$result" "$cwd" "$log" "$expected" || return 1
+    done
 }
 
 verify_result() {
@@ -451,20 +468,19 @@ verify_result() {
             unzip -Z1 "$archive" | grep -Fx "$plan_entry" >/dev/null &&
                 unzip -Z1 "$archive" | grep -Fx 'artwork/lotus/models/diamond/CenterDiamond.class' >/dev/null &&
                 unzip -Z1 "$archive" | grep -Fx 'artwork/lotus/models/diamond/LotusDiamondSourcePlan.class' >/dev/null ;;
-        'convert --pipeline') [[ -s "$cwd/replay-output/LotusStudioAssets.sarga" ]] ;;
-        'run plan'|'run plan assembly'|'run -class component'|'run -class assembly'|'run -jar'|'run -pipeline ring'|'run -pipeline studio')
+        'compile --target photoshoot')
+            local plan
+            plan=$(awk '/^\/.*[.]splan$/ { print }' "$log" | tail -1)
+            [[ -s "$plan" ]] ;;
+        'run -pipeline ring'|'run -pipeline studio')
+            verify_pipeline "$label" "$cwd" "$log" ;;
+        'run plan'|'run plan assembly'|'run -class component'|'run -class assembly'|'run -jar')
             verify_run "$label" "$cwd" "$log" ;;
         *) return 0 ;;
     esac
 }
 
 readonly starter="$work/lotus-sdk-starter-$timestamp"
-readonly pipeline_source=src/main/pipelines/lotus-m1-studio-assets.yaml
-pipeline_declaration=src/main/pipelines/lotus-ring-photoshoot/definition.sarga
-if [[ "$syntax" == java ]]; then
-    pipeline_declaration=src/main/pipelines/lotus-ring-photoshoot/PhotoshootPipeline.java
-fi
-readonly pipeline_declaration
 readonly prepared="$work/prepared"
 mkdir -p "$prepared" || exit 1
 
@@ -522,13 +538,6 @@ run_compile_plan_case() {
     fi
 }
 
-run_convert_case() {
-    local cwd="$2" output
-    output="$cwd/replay-output/LotusStudioAssets.sarga"
-    mkdir -p "$cwd/replay-output" || return 1
-    run_sarga "$@" convert --pipeline "$pipeline_source" --to sarga --output "$output"
-}
-
 finish_report() {
     if [[ "$keep_work" == true ]]; then printf '%s\t%s\t%s\n' "$work" "$sdk" "$syntax" > "$report_dir/cache-workspace.tsv"; fi
     print -r -- "Completed report: $timings"
@@ -574,9 +583,7 @@ else
 fi
 cache_pair 'compile source' run_compile_plan_case 'compile CenterDiamond.sarga to class files and a standalone plan'
 cache_pair 'compile source --jar' run_compile_plan_case 'package CenterDiamond.sarga classes and plan in a JAR'
-cache_pair 'convert --pipeline' run_convert_case 'convert Lotus studio source to Sarga'
-cache_pair 'compile --pipeline source' run_sarga 'compile the authored photoshoot workflow' compile --pipeline "$pipeline_declaration"
-cache_pair 'validate --pipeline' run_sarga 'validate the studio pipeline declaration' validate --pipeline "$pipeline_source"
+cache_pair 'compile --target photoshoot' run_sarga 'compile the photoshoot YAML pipeline' compile --target :lotus-photoshoot
 run_sarga 'run list' "$project_copy" 'list project operations' run list
 run_sarga 'run search' "$project_copy" 'find the center-diamond operation' run search center-diamond
 run_sarga 'run pipeline list' "$project_copy" 'list project pipelines' run pipeline list
