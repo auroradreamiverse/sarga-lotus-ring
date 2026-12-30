@@ -88,7 +88,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * The copy and fit preserve component identities and source geometry so the studio can assign materials to exact
  * observed members.
  */
-@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema.class)
+@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema.class, collectionMembers = {"component"})
 public final class LotusRingAssembly extends ArtistBlenderComponent<LotusRingAssemblySchema> {
     public static final String ID = "lotus-ring-assembly";
     public static final int SCHEMA_REVISION = 1;

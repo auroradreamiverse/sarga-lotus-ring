@@ -54,7 +54,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the two support bands and open diamond seat, then fits privately copied petals around the cup.
  * The checked prototype comes from the admitted predecessor and every native occurrence retains its authored identity.
  */
-@SargaComponent(id = "cup", schema = LotusCupSchema.class)
+@SargaComponent(id = "cup", schema = LotusCupSchema.class, collectionMembers = {"component"})
 public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
     public static final String ID = "lotus-ring-cup";
     public static final int SCHEMA_REVISION = 1;

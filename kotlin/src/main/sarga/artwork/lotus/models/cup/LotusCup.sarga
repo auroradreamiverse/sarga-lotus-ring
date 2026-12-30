@@ -38,7 +38,7 @@ import kotlin.math.tan
  * The ring and seat use the measured diameter and axial settings. Each petal starts from the same admitted
  * predecessor and receives its own placement and private mesh copy.
  */
-@SargaComponent(id = "cup", schema = LotusCupSchema::class)
+@SargaComponent(id = "cup", schema = LotusCupSchema::class, collectionMembers = ["component"])
 class LotusCup : ArtistBlenderComponent<LotusCupSchema>(LotusCupSchema::class) {
     private val millimetres =
         NativeMetadataType.physicalLength(

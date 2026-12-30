@@ -68,7 +68,7 @@ import kotlin.math.max
  * mirrored contact operations retain enough identity and metadata for downstream materials to target the exact
  * ring members.
  */
-@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema::class)
+@SargaComponent(id = "lotus-ring-assembly-direct", schema = LotusRingAssemblySchema::class, collectionMembers = ["component"])
 class LotusRingAssembly : ArtistBlenderComponent<LotusRingAssemblySchema>(LotusRingAssemblySchema::class) {
     private val millimetres =
         NativeMetadataType.physicalLength(
