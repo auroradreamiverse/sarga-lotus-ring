@@ -1,0 +1,158 @@
+package artwork.lotus.assembly
+
+import artwork.lotus.cameras.product.ProductCameraSchema
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderPlanOutput
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiBuiltin
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiModule
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiName
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiValue
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptOrigin
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptPlan
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptRef
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptValue
+import aurora.dreamiverse.sarga.contracts.core.ArtifactKind
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest
+import aurora.dreamiverse.sarga.contracts.core.PlanValue
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.JsonDocuments
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+
+private const val LOTUS_PRODUCT_RENDER_SETTINGS =
+    "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
+private const val PRODUCT_SCENE = "Lotus Diamond Ring Product"
+private const val PRODUCT_BLEND = "studio/lotus_diamond_ring_product.blend"
+private const val PRODUCT_PNG = "renders/photoshoots/lotus_diamond_ring_product_visualization.png"
+
+@SourcePlan(id = "lotus-product-scene", outputs = ["blend"], inputs = [LOTUS_PRODUCT_RENDER_SETTINGS])
+class LotusProductStudio : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusProductStudio.sarga").run {
+        val scene = plan.readApi(origin, bpy("context", "scene"))
+        set(scene, "name", text(PRODUCT_SCENE))
+        val root = get(scene, "collection")
+        val children = get(root, "children")
+        for ((slot, id) in listOf(
+            "ring" to "lotus-ring-materials.collection",
+            "presentation" to "lotus-ring-presentation-effects.collection",
+            "lighting" to "lotus-ring-lighting.collection",
+            "camera" to "lotus-ring-camera.collection",
+        )) {
+            call(member(children, "link"), ref(datablock(slot, "collections", id)))
+        }
+        val world = datablock("world", "worlds", "lotus_ring.world.studio")
+        val objects = plan.readApi(origin, bpy("data", "objects"))
+        val camera = plan.readApi(origin, BlenderScriptApiTarget.Item(objects, text(ProductCameraSchema.CAMERA_NAME)))
+        set(scene, "camera", ref(camera))
+        set(scene, "world", ref(world))
+        set(scene, "frame_start", BlenderScriptApiValue.Integer(1))
+        set(scene, "frame_end", BlenderScriptApiValue.Integer(1))
+        applyRenderMeasurements(scene, parameters(request, LOTUS_PRODUCT_RENDER_SETTINGS))
+        record(request, "blend", PRODUCT_BLEND)
+    }
+}
+
+@SourcePlan(id = "lotus-product-still", outputs = ["image"])
+class LotusProductStill : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusProductStudio.sarga").run {
+        plan.callApiOperator(origin, name("wm"), name("open_mainfile"), BlenderScriptApiArguments(
+            keywords = mapOf(name("filepath") to ref(plan.artifactPath("studio"))),
+        ))
+        val scene = plan.readApi(origin, bpy("context", "scene"))
+        plan.renderStill(origin, scene, null, 1, 0.0)
+        record(request, "image", PRODUCT_PNG)
+    }
+}
+
+internal typealias Native = BlenderScriptRef<BlenderScriptValue.Native>
+
+internal class LotusStudioScript(source: String) {
+    val origin = BlenderScriptOrigin("Lotus studio", "Compose the authored studio", source)
+    val plan = BlenderScriptPlan.Builder()
+
+    fun name(value: String) = BlenderScriptApiName(value)
+    fun bpy(vararg path: String) = BlenderScriptApiTarget.Qualified(BlenderScriptApiModule.Bpy, path.map(::name))
+    fun member(owner: Native, property: String) = BlenderScriptApiTarget.Member(owner, name(property))
+    fun ref(value: Native) = BlenderScriptApiValue.Ref(value)
+    fun text(value: String) = BlenderScriptApiValue.Text(value)
+    fun call(target: BlenderScriptApiTarget, vararg args: BlenderScriptApiValue): Native =
+        plan.callApi(origin, target, BlenderScriptApiArguments(positional = args.toList()))
+    fun get(owner: Native, property: String): Native = plan.readApi(origin, member(owner, property))
+    fun set(owner: Native, property: String, value: BlenderScriptApiValue) = plan.writeApi(origin, member(owner, property), value)
+
+    fun load(slot: String, family: String): Native {
+        val library = plan.callApi(origin, bpy("data", "libraries", "load"), BlenderScriptApiArguments(
+            positional = listOf(ref(plan.artifactPath(slot))),
+            keywords = mapOf(name("link") to BlenderScriptApiValue.Bool(true)),
+        ))
+        lateinit var target: Native
+        plan.withApiScope(origin, library) { pair ->
+            val source = readApi(origin, BlenderScriptApiTarget.Item(pair, BlenderScriptApiValue.Integer(0)))
+            target = readApi(origin, BlenderScriptApiTarget.Item(pair, BlenderScriptApiValue.Integer(1)))
+            set(target, family, ref(get(source, family)))
+        }
+        return get(target, family)
+    }
+
+    fun datablock(slot: String, family: String, entity: String): Native = select(load(slot, family), entity)
+
+    fun select(datablocks: Native, entity: String): Native {
+        val selected = call(BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List))
+        val wanted = call(BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List),
+            BlenderScriptApiValue.Sequence(BlenderScriptApiValue.Sequence.Kind.List, listOf(text(entity))))
+        plan.forEachApi(origin, datablocks) { candidate ->
+            val id = call(member(candidate, "get"), text("aurora_entity_id"))
+            val matches = call(member(wanted, "__contains__"), ref(id))
+            whenApi(origin, matches) { call(member(selected, "append"), ref(candidate)) }
+        }
+        return plan.readApi(origin, BlenderScriptApiTarget.Item(selected, BlenderScriptApiValue.Integer(0)))
+    }
+
+    fun parameters(request: PlanRecordingRequest, measurement: String): Map<*, *> {
+        val input = request.inputs.getValue(measurement).value as PlanValue.Text
+        val document = JsonDocuments.decodeObject(Files.readAllBytes(Path.of(URI.create(input.value))), 64 * 1024)
+        return (document.getValue("values") as Map<*, *>)["parameters"] as Map<*, *>
+    }
+
+    fun applyRenderMeasurements(scene: Native, values: Map<*, *>) {
+        fun setControls(owner: Native, vararg fields: Pair<String, String>) {
+            for ((property, key) in fields) {
+                val source = values[key] ?: continue
+                val value = when (source) {
+                    is Boolean -> BlenderScriptApiValue.Bool(source)
+                    is Number -> if (key == "adaptive_threshold" || key == "exposure")
+                        BlenderScriptApiValue.Decimal(source.toDouble()) else BlenderScriptApiValue.Integer(source.toLong())
+                    else -> text(source.toString())
+                }
+                set(owner, property, value)
+            }
+        }
+        val render = get(scene, "render")
+        setControls(render, "engine" to "engine", "resolution_x" to "resolution_x_px", "resolution_y" to "resolution_y_px",
+            "resolution_percentage" to "resolution_percentage", "film_transparent" to "transparent_background")
+        set(render, "fps", BlenderScriptApiValue.Integer(24))
+        val cycles = get(scene, "cycles")
+        set(cycles, "device", text("CPU"))
+        set(cycles, "denoiser", text("OPENIMAGEDENOISE"))
+        setControls(cycles, "samples" to "samples", "use_adaptive_sampling" to "adaptive_sampling",
+            "adaptive_threshold" to "adaptive_threshold", "use_denoising" to "denoising", "max_bounces" to "max_bounces",
+            "diffuse_bounces" to "diffuse_bounces", "glossy_bounces" to "glossy_bounces",
+            "transmission_bounces" to "transmission_bounces", "transparent_max_bounces" to "transparent_bounces",
+            "volume_bounces" to "volume_bounces")
+        val image = get(render, "image_settings")
+        setControls(image, "file_format" to "file_format", "color_depth" to "color_depth")
+        set(image, "color_mode", text(values["color_mode"]?.toString() ?: "RGB"))
+        setControls(get(scene, "view_settings"), "view_transform" to "view_transform", "look" to "look", "exposure" to "exposure")
+    }
+
+    fun record(request: PlanRecordingRequest, port: String, output: String) = record(request, listOf(
+        BlenderPlanOutput(port, ArtifactKind.TOOL_OUTPUT, PortableRelativePath(output)),
+    ))
+
+    fun record(request: PlanRecordingRequest, outputs: List<BlenderPlanOutput>) =
+        plan.build().asPlanEntry(outputs).record(request.copy(inputs = emptyMap()))
+}

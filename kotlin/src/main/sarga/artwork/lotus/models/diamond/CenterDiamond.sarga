@@ -1,13 +1,12 @@
 package artwork.lotus.models.diamond
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.providedFacetedArtistProfile
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.captures
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.registerComponentAuthor
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.PrecisionConversion
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
 import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.CaptureMapping
 import aurora.dreamiverse.sarga.libraries.components.blender.authoring.property
 import aurora.dreamiverse.sarga.libraries.components.blender.authoring.roleProperties
@@ -23,9 +22,6 @@ import aurora.dreamiverse.sarga.libraries.components.schema.model.ComponentOwner
 import aurora.dreamiverse.sarga.libraries.components.schema.model.MetadataKey
 import aurora.dreamiverse.sarga.libraries.core.registry.CreativeExtension
 import aurora.dreamiverse.sarga.libraries.core.registry.RegistryBuilder
-import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
 
 /* [DIAMOND-01] [DIAMOND-03] [DIAMOND-04] [DIAMOND-05] [DIAMOND-06]
@@ -35,6 +31,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit
  * flat shading and validation. Phase2/04 p12, /02 pp9-11.
  * Capture observes the tagged mesh and patches the exact supplied JSON/YAML.
  */
+@SargaComponent(id = "center-diamond", schema = CenterDiamondSchema::class)
 class CenterDiamond : ArtistBlenderComponent<CenterDiamondSchema>(CenterDiamondSchema::class) {
     private val name = "Center Diamond — 5.20 mm Round Brilliant"
 
@@ -162,41 +159,4 @@ internal fun RegistryBuilder.registerLotusCenterDiamond() {
         CenterDiamond.SCHEMA_REVISION,
         ComponentAuthorDefaults(profile.reference, publication),
     )
-}
-
-/**
- * Registers the brilliant cut for its standalone component plan.
- */
-private class DiamondSourceLibrary : CreativeExtension {
-    /**
-     * Registers this contributor using the exact types and versions supplied to the project registry.
-     */
-    override fun register(registry: RegistryBuilder) = registry.registerLotusCenterDiamond()
-}
-
-/**
- * Exposes the center diamond as a source plan with the measurement files declared by its annotation.
- */
-@SourcePlan("center-diamond", outputs = ["blend"], inputs = [diamondMeasurements])
-class LotusDiamondSourcePlan : CompiledPlanEntry {
-    /**
-     * Creates the ordered native plan from the declared measurements and selected component owners.
-     *
-     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
-     * to the project so the emitted plan can retain the original sources.
-     */
-    override fun plan(context: PlanEntryContext) =
-        context.blenderWorkspacePlan(
-            "ring-workspace",
-            "lotus-center-diamond",
-            listOf(DiamondSourceLibrary()),
-            listOf(
-                BlenderPlanMember(
-                    "center-diamond",
-                    CenterDiamond.ID,
-                    ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0"),
-                    diamondMeasurements,
-                ),
-            ),
-        ) { it.providedFacetedArtistProfile() }
 }

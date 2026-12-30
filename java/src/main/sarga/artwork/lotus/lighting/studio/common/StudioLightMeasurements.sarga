@@ -139,10 +139,13 @@ public abstract class StudioLightMeasurements extends ConfigurationSchema {
  */
 final class WattNumber implements SchemaType<PowerW> {
     private static final String ID = "artwork.lotus.light-watts";
+    // Preserve the authored studio exposure when Blender coordinates change from millimetres to metres.
+    private static final double METRE_SCENE_POWER_DIVISOR = 1_000_000.0;
     static final WattNumber INSTANCE = new WattNumber();
     private final SchemaTypeIdentity identity = new SchemaTypeIdentity(ID, 1,
         new ContentPin(
-            CanonicalJson.INSTANCE.hash(ID, Map.of("representation", "binary64", "unit", "W"), () -> Unit.INSTANCE)));
+            CanonicalJson.INSTANCE.hash(ID, Map.of("representation", "binary64", "unit", "W",
+                "metreScenePowerDivisor", METRE_SCENE_POWER_DIVISOR), () -> Unit.INSTANCE)));
 
     /**
      * Prevents a caller from substituting a differently identified watts descriptor.
@@ -193,7 +196,7 @@ final class WattNumber implements SchemaType<PowerW> {
                 List.of(located.diagnostic("CONFIGURATION_RANGE", "Light power must be finite and nonnegative.")),
                 null);
         }
-        return new Presence.Present<>(new PowerW(watts));
+        return new Presence.Present<>(new PowerW(watts / METRE_SCENE_POWER_DIVISOR));
     }
 
     /**
@@ -210,7 +213,7 @@ final class WattNumber implements SchemaType<PowerW> {
     @Override
     public void writeAttribute(
         StructuredOutput output, SchemaField<PowerW> field, PowerW value, SchemaWriteContext context) {
-        output.attribute(field.getPath()).number(Double.toString(value.getWatts()));
+        output.attribute(field.getPath()).number(Double.toString(value.getWatts() * METRE_SCENE_POWER_DIVISOR));
     }
 }
 

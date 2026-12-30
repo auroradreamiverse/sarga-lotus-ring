@@ -2,6 +2,7 @@ package artwork.lotus.materials.ring
 
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ModelInput
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.AssemblySpec
 import aurora.dreamiverse.sarga.execution.blender.assembly.artist.model.AssemblyExistingMembers
@@ -35,6 +36,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Vec3
  * The original assembly is privately copied with its world transforms. Gold and diamond are then assigned by
  * observed entity IDs, so material changes cannot mutate the admitted predecessor.
  */
+@SargaComponent(id = "ring-materials", schema = RingMaterialsSchema::class)
 class RingMaterials : ArtistBlenderComponent<RingMaterialsSchema>(RingMaterialsSchema::class) {
     private val root = componentRoot("AURORA_RING_MATERIALS", originalIdentity("$ID.collection"))
     private val goldRole =

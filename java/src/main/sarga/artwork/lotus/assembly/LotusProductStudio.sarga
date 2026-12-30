@@ -1,0 +1,197 @@
+package artwork.lotus.assembly;
+
+import artwork.lotus.cameras.product.ProductCameraSchema;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderPlanOutput;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiBuiltin;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiModule;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiName;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiValue;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptOrigin;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptPlan;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptRef;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptValue;
+import aurora.dreamiverse.sarga.contracts.core.ArtifactKind;
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingResult;
+import aurora.dreamiverse.sarga.contracts.core.PlanValue;
+import aurora.dreamiverse.sarga.contracts.core.SargaResult;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.JsonDocuments;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import kotlin.Unit;
+
+@SourcePlan(id = "lotus-product-scene", outputs = {"blend"}, inputs = {LotusProductStudio.SETTINGS})
+public final class LotusProductStudio implements PlanEntry {
+    static final String SETTINGS =
+        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json";
+
+    @Override
+    public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {
+        var studio = new LotusStudioScript("LotusProductStudio.sarga");
+        var scene = studio.plan.readApi(studio.origin, studio.bpy("context", "scene"));
+        studio.set(scene, "name", studio.text("Lotus Diamond Ring Product"));
+        var children = studio.get(studio.get(scene, "collection"), "children");
+        studio.attach(children, "ring", "lotus-ring-materials.collection");
+        studio.attach(children, "presentation", "lotus-ring-presentation-effects.collection");
+        studio.attach(children, "lighting", "lotus-ring-lighting.collection");
+        studio.attach(children, "camera", "lotus-ring-camera.collection");
+        var world = studio.datablock("world", "worlds", "lotus_ring.world.studio");
+        var objects = studio.plan.readApi(studio.origin, studio.bpy("data", "objects"));
+        var camera = studio.plan.readApi(studio.origin,
+            new BlenderScriptApiTarget.Item(objects, studio.text(ProductCameraSchema.CAMERA_NAME)));
+        studio.set(scene, "camera", studio.ref(camera));
+        studio.set(scene, "world", studio.ref(world));
+        studio.set(scene, "frame_start", new BlenderScriptApiValue.Integer(1));
+        studio.set(scene, "frame_end", new BlenderScriptApiValue.Integer(1));
+        studio.applyRenderMeasurements(scene, studio.parameters(request, SETTINGS));
+        return studio.record(request, "blend", "studio/lotus_diamond_ring_product.blend");
+    }
+}
+
+final class LotusStudioScript {
+    final BlenderScriptOrigin origin;
+    final BlenderScriptPlan.Builder plan = new BlenderScriptPlan.Builder();
+
+    LotusStudioScript(String source) {
+        origin = new BlenderScriptOrigin("Lotus studio", "Compose the authored studio", source);
+    }
+
+    BlenderScriptApiName name(String value) { return new BlenderScriptApiName(value); }
+    BlenderScriptApiTarget bpy(String... path) {
+        return new BlenderScriptApiTarget.Qualified(BlenderScriptApiModule.Bpy,
+            Arrays.stream(path).map(this::name).toList(), List.of());
+    }
+    BlenderScriptApiTarget member(BlenderScriptRef<?> parent, String property) {
+        return new BlenderScriptApiTarget.Member(parent, name(property));
+    }
+    BlenderScriptApiValue ref(BlenderScriptRef<?> value) { return new BlenderScriptApiValue.Ref(value); }
+    BlenderScriptApiValue text(String value) { return new BlenderScriptApiValue.Text(value); }
+    BlenderScriptRef<BlenderScriptValue.Native> call(BlenderScriptApiTarget target, BlenderScriptApiValue... args) {
+        return plan.callApi(origin, target, new BlenderScriptApiArguments(List.of(args), Map.of(), List.of(), List.of()));
+    }
+    BlenderScriptRef<BlenderScriptValue.Native> get(BlenderScriptRef<?> parent, String property) {
+        return plan.readApi(origin, member(parent, property));
+    }
+    void set(BlenderScriptRef<?> parent, String property, BlenderScriptApiValue value) {
+        plan.writeApi(origin, member(parent, property), value);
+    }
+
+    BlenderScriptRef<BlenderScriptValue.Native> load(String slot, String family) {
+        var library = plan.callApi(origin, bpy("data", "libraries", "load"), new BlenderScriptApiArguments(
+            List.of(ref(plan.artifactPath(slot))), Map.of(name("link"), new BlenderScriptApiValue.Bool(true)),
+            List.of(), List.of()));
+        var target = new java.util.ArrayList<BlenderScriptRef<BlenderScriptValue.Native>>(1);
+        plan.withApiScope(origin, library, (scope, pair) -> {
+            var source = scope.readApi(origin,
+                new BlenderScriptApiTarget.Item(pair, new BlenderScriptApiValue.Integer(0)));
+            var destination = scope.readApi(origin,
+                new BlenderScriptApiTarget.Item(pair, new BlenderScriptApiValue.Integer(1)));
+            set(destination, family, ref(get(source, family)));
+            target.add(destination);
+            return Unit.INSTANCE;
+        });
+        return get(target.getFirst(), family);
+    }
+
+    void attach(BlenderScriptRef<?> children, String slot, String entity) {
+        call(member(children, "link"), ref(datablock(slot, "collections", entity)));
+    }
+
+    BlenderScriptRef<BlenderScriptValue.Native> datablock(String slot, String family, String entity) {
+        return select(load(slot, family), entity);
+    }
+
+    BlenderScriptRef<BlenderScriptValue.Native> select(BlenderScriptRef<?> datablocks, String entity) {
+        var list = new BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List);
+        var selected = call(list);
+        var wanted = call(list, new BlenderScriptApiValue.Sequence(BlenderScriptApiValue.Sequence.Kind.List,
+            List.of(text(entity))));
+        plan.forEachApi(origin, datablocks, (scope, candidate) -> {
+            var id = call(member(candidate, "get"), text("aurora_entity_id"));
+            var matches = call(member(wanted, "__contains__"), ref(id));
+            scope.whenApi(origin, matches, body -> {
+                call(member(selected, "append"), ref(candidate));
+                return Unit.INSTANCE;
+            });
+            return Unit.INSTANCE;
+        });
+        return plan.readApi(origin, new BlenderScriptApiTarget.Item(selected, new BlenderScriptApiValue.Integer(0)));
+    }
+
+    Map<?, ?> parameters(PlanRecordingRequest request, String measurement) {
+        var input = (PlanValue.Text) request.getInputs().get(measurement).getValue();
+        try {
+            var document = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(Path.of(URI.create(input.getValue()))),
+                64 * 1024, 64);
+            return (Map<?, ?>) ((Map<?, ?>) document.get("values")).get("parameters");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    void applyRenderMeasurements(BlenderScriptRef<?> scene, Map<?, ?> measurements) {
+        var render = get(scene, "render");
+        setControls(render, measurements, List.of(
+            "engine", "engine", "resolution_x", "resolution_x_px", "resolution_y", "resolution_y_px",
+            "resolution_percentage", "resolution_percentage", "film_transparent", "transparent_background"));
+        set(render, "fps", new BlenderScriptApiValue.Integer(24));
+        var cycles = get(scene, "cycles");
+        set(cycles, "device", text("CPU"));
+        set(cycles, "denoiser", text("OPENIMAGEDENOISE"));
+        setControls(cycles, measurements, List.of(
+            "samples", "samples", "use_adaptive_sampling", "adaptive_sampling", "adaptive_threshold", "adaptive_threshold",
+            "use_denoising", "denoising", "max_bounces", "max_bounces", "diffuse_bounces", "diffuse_bounces",
+            "glossy_bounces", "glossy_bounces", "transmission_bounces", "transmission_bounces",
+            "transparent_max_bounces", "transparent_bounces", "volume_bounces", "volume_bounces"));
+        var image = get(render, "image_settings");
+        setControls(image, measurements, List.of("file_format", "file_format", "color_depth", "color_depth"));
+        var mode = measurements.get("color_mode");
+        set(image, "color_mode", text(mode == null ? "RGB" : mode.toString()));
+        setControls(get(scene, "view_settings"), measurements, List.of(
+            "view_transform", "view_transform", "look", "look", "exposure", "exposure"));
+    }
+
+    private void setControls(BlenderScriptRef<?> owner, Map<?, ?> measurements, List<String> properties) {
+        for (int position = 0; position < properties.size(); position += 2) {
+            var key = properties.get(position + 1);
+            var input = measurements.get(key);
+            if (input == null) {
+                continue;
+            }
+            BlenderScriptApiValue value;
+            if (input instanceof Boolean flag) {
+                value = new BlenderScriptApiValue.Bool(flag);
+            } else if (input instanceof Number number) {
+                if (key.equals("adaptive_threshold") || key.equals("exposure")) {
+                    value = new BlenderScriptApiValue.Decimal(number.doubleValue());
+                } else {
+                    value = new BlenderScriptApiValue.Integer(number.longValue());
+                }
+            } else {
+                value = text(input.toString());
+            }
+            set(owner, properties.get(position), value);
+        }
+    }
+
+    SargaResult<PlanRecordingResult> record(PlanRecordingRequest request, String slot, String output) {
+        return record(request, List.of(new BlenderPlanOutput(slot, ArtifactKind.TOOL_OUTPUT,
+            new PortableRelativePath(output), null)));
+    }
+
+    SargaResult<PlanRecordingResult> record(PlanRecordingRequest request, List<BlenderPlanOutput> outputs) {
+        return plan.build().asPlanEntry(outputs).record(new PlanRecordingRequest(
+            request.getEntryId(), Map.of(), request.getPayloadDirectory()));
+    }
+}

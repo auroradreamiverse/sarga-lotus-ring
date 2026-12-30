@@ -11,7 +11,6 @@ import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWo
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceRole;
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceScene;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker;
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources;
@@ -60,7 +59,6 @@ import java.util.Set;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-import static artwork.lotus.assembly.LotusStudioScenes.*;
 import static aurora.dreamiverse.sarga.authoring.blender.core.artist.operation.BlenderArtistLibrariesKt.providedFacetedArtistProfile;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.InstanceConfigurationsKt.configure;
 import static aurora.dreamiverse.sarga.libraries.components.configuration.authoring.SchemaModelComponentsKt.configureComponent;
@@ -68,7 +66,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.author
 
 /**
  * Builds the configured workspace from the selected component owners and original measurements.
- * The same dependency order and output identities drive the ring, studio, photoshoot, and turntable.
+ * The same dependency order and output identities drive the ring and its components.
  */
 public class LotusRingModel implements CreativeModelProvider {
     private static final String RESOURCES = "src/main/resources";
@@ -76,8 +74,6 @@ public class LotusRingModel implements CreativeModelProvider {
         new ComponentOwner.ProjectLocal("artwork.lotus.components", "1.0.0");
     private static final ComponentOwner.ProjectLocal PHOTOSHOOT_LIGHTING =
         new ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0");
-    private static final ComponentOwner.ProjectLocal TURNTABLE =
-        new ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0");
 
     private static final List<Part> RING_PARTS = List.of(
         new Part("band", "lotus-ring-band", "ring-band/shank-geometry/ring-band-measurements"),
@@ -98,14 +94,7 @@ public class LotusRingModel implements CreativeModelProvider {
         new Part("studio-world", "lotus-ring-world", "studio-world/background-and-reflections/studio-world-settings"),
         new Part("product-camera", "lotus-ring-camera", "product-camera/hero-framing/hero-camera-settings"),
         new Part("photoshoot-lighting", "lotus-ring-lighting",
-            "studio-lighting/photoshoot-studio/photoshoot-studio-lights", Map.of(), PHOTOSHOOT_LIGHTING),
-        new Part("photoshoot-cameras", "lotus-ring-photoshoot-cameras",
-            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings"),
-        new Part("turntable-motion", "lotus-ring-turntable-animation",
-            "turntable-animation/rotation-and-timing/turntable-motion-settings", inputs("stage", "velvet-pedestal"),
-            TURNTABLE),
-        new Part("turntable-cameras", "lotus-ring-turntable-cameras",
-            "turntable-cameras/animated-framing/turntable-camera-settings", Map.of(), TURNTABLE));
+            "studio-lighting/photoshoot-studio/photoshoot-studio-lights", Map.of(), PHOTOSHOOT_LIGHTING));
 
     private final String selection;
     private final Set<Class<? extends CreativeExtension>> additionalAuthors;
@@ -229,10 +218,9 @@ public class LotusRingModel implements CreativeModelProvider {
                 .toList();
         var marker = configureComponent(model, id + "-owner-settings", markerInstance, markerSchema, null, null,
             LargeSequence.inline(dependencies), ignored -> Unit.INSTANCE);
-        var selectedScene = scene(context, model);
         var workspace = BlenderWorkspaceDocument.fromProfileDigest(id, marker, profile.getTarget(),
             profile.getProfilePin().getValue(), profile.getCoordinates(), LargeSequence.inline(members),
-            LargeSequence.empty(), publishedOutputRoot(selection), selectedScene);
+            LargeSequence.empty(), publishedOutputRoot(selection), null);
         var plan = model.define(id + "-definition", BlenderWorkspaceDocumentTypes.INSTANCE.getDefinition(),
             () -> new BlenderWorkspaceDefinition(workspace));
         configure(
@@ -285,29 +273,6 @@ public class LotusRingModel implements CreativeModelProvider {
     private static BoundComponentRef componentReference(SchemaConfiguredRef target) {
         return new BoundComponentRef(ComponentReference.Companion.from(target.getInstance()),
             new ComponentContractRef.SchemaBacked(target.getSchemaRef()));
-    }
-
-    /**
-     * Retains the exact authored settings for the requested scene variant.
-     */
-    private BlenderWorkspaceScene scene(CreativeContext context, CreativeModelBuilder model) {
-        Path root = context.getInvocationRoot();
-        return switch (selection) {
-            case "product-studio" -> {
-                model.resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE);
-                yield lotusProductStudioScene(context.getRegistry(), root.resolve(LOTUS_PRODUCT_RENDER_SETTINGS));
-            }
-            case "photoshoot" -> {
-                model.resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE);
-                yield lotusPhotoshootScene(context.getRegistry(), root.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
-                    root.resolve(LOTUS_PEDESTAL_SETTINGS));
-            }
-            case "slow-turntable" -> {
-                model.resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE);
-                yield lotusTurntableScene(context.getRegistry(), root);
-            }
-            default -> null;
-        };
     }
 
     // This typed cast follows lookup by the exact installed workspace definition type.
@@ -381,12 +346,6 @@ public class LotusRingModel implements CreativeModelProvider {
         var required = new LinkedHashSet<String>();
         var roots = switch (selection) {
             case "ring" -> List.of("assembly");
-            case "product-studio" ->
-                List.of("materials", "presentation", "product-lighting", "studio-world", "product-camera");
-            case "photoshoot" ->
-                List.of("velvet-pedestal", "presentation", "photoshoot-lighting", "studio-world", "photoshoot-cameras");
-            case "slow-turntable" ->
-                List.of("turntable-motion", "presentation", "photoshoot-lighting", "studio-world", "turntable-cameras");
             default -> List.of(selection);
         };
         for (var name : roots) include(name, byName, required);

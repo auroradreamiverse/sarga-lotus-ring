@@ -1,5 +1,7 @@
 package artwork.lotus.lighting.studio.v100;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkLights;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
@@ -41,6 +43,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the product studio rig from the authored measured lights in source order.
  * The key light owns the shared aim target; every light retains its individual port and native data role.
  */
+@SargaComponent(id = "product-lighting", schema = StudioLightingV100Schema.class)
 public final class StudioLightingV100 extends ArtistBlenderComponent<StudioLightingV100Schema> {
     public static final String ID = "lotus-ring-lighting";
     public static final String VERSION = "1.0.0";

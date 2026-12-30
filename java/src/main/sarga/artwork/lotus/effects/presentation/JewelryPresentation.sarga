@@ -1,5 +1,7 @@
 package artwork.lotus.effects.presentation;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
+
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent;
 import aurora.dreamiverse.sarga.contracts.core.buffers.model.LargeSequence;
@@ -41,6 +43,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the reflective studio sweep and the separately placed warm bokeh accents.
  * The contributions share an owning collection but retain their own material and model outputs for the studio scene.
  */
+@SargaComponent(id = "jewelry-presentation", schema = JewelryPresentationSchema.class)
 public final class JewelryPresentation extends ArtistBlenderComponent<JewelryPresentationSchema> {
     public static final String ID = "lotus-ring-presentation-effects";
     public static final int SCHEMA_REVISION = 1;

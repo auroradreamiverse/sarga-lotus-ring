@@ -10,4 +10,6 @@ build/
 /results/
 /kotlin/results/
 /java/results/
+/kotlin/control/tool-runtime-*/
+/java/control/tool-runtime-*/
 blender-package.local.properties

@@ -1,0 +1,91 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiValue;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptRef;
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingResult;
+import aurora.dreamiverse.sarga.contracts.core.SargaResult;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
+
+@SourcePlan(id = "lotus-photoshoot-scene", outputs = {"blend"},
+    inputs = {LotusPhotoMeasurements.RENDER, LotusPhotoMeasurements.PEDESTAL})
+public final class LotusPhotoshootStudio implements PlanEntry {
+    @Override
+    public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {
+        var studio = new LotusStudioScript("LotusPhotoshootStudio.sarga");
+        var rendering = studio.parameters(request, LotusPhotoMeasurements.RENDER);
+        var pedestal = studio.parameters(request, LotusPhotoMeasurements.PEDESTAL);
+        var scene = studio.plan.readApi(studio.origin, studio.bpy("context", "scene"));
+        studio.set(scene, "name", studio.text("Lotus Diamond Ring Photoshoot"));
+        var root = studio.get(scene, "collection");
+        var children = studio.get(root, "children");
+        studio.attach(children, "pedestal", "lotus-ring-velvet-pedestal.collection");
+        studio.attach(children, "presentation", "lotus-ring-presentation-effects.collection");
+        studio.attach(children, "lighting", "lotus-ring-lighting.collection");
+        studio.attach(children, "cameras", "lotus-ring-photoshoot-cameras.collection");
+        var collection = studio.datablock("ring", "collections", "lotus-ring-materials.collection");
+        var ring = studio.call(studio.bpy("data", "objects", "new"), studio.text(LotusPhotoMeasurements.PRODUCT_ROOT),
+            BlenderScriptApiValue.None.INSTANCE);
+        studio.set(ring, "instance_type", studio.text("COLLECTION"));
+        studio.set(ring, "instance_collection", studio.ref(collection));
+        studio.call(studio.member(studio.get(root, "objects"), "link"), studio.ref(ring));
+        var defaultPlacement = (String) pedestal.get("default_placement_id");
+        LotusPhotoMeasurements.property(studio, ring, "aurora_entity_id", "lotus_ring.stage.product_root");
+        LotusPhotoMeasurements.property(studio, ring, "aurora_default_placement_id", defaultPlacement);
+        LotusPhotoMeasurements.property(studio, ring, "aurora_placements_json", new String(
+            CanonicalJson.INSTANCE.encode(pedestal.get("placements")), StandardCharsets.UTF_8));
+        LotusPhotoMeasurements.pose(studio, ring, pedestal, defaultPlacement);
+        var objects = studio.plan.readApi(studio.origin, studio.bpy("data", "objects"));
+        studio.set(scene, "camera", studio.ref(LotusPhotoMeasurements.camera(studio, objects,
+            (String) LotusPhotoMeasurements.shots(rendering).getFirst().get("camera_id"))));
+        studio.set(scene, "world", studio.ref(studio.datablock("world", "worlds", "lotus_ring.world.studio")));
+        studio.set(scene, "frame_start", new BlenderScriptApiValue.Integer(1));
+        studio.set(scene, "frame_end", new BlenderScriptApiValue.Integer(1));
+        studio.applyRenderMeasurements(scene, rendering);
+        return studio.record(request, "blend", "studio/lotus_diamond_ring_photoshoot.blend");
+    }
+}
+
+final class LotusPhotoMeasurements {
+    static final String RENDER =
+        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json";
+    static final String PEDESTAL =
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
+    static final String PRODUCT_ROOT = "Lotus Ring Product Placement Root";
+
+    private LotusPhotoMeasurements() {}
+
+    static List<Map<?, ?>> shots(Map<?, ?> rendering) {
+        return ((List<?>) rendering.get("views")).stream().<Map<?, ?>>map(row -> (Map<?, ?>) row).toList();
+    }
+
+    static BlenderScriptRef<?> camera(LotusStudioScript studio, BlenderScriptRef<?> objects, String id) {
+        return studio.select(objects, "lotus_ring.photoshoot.camera." + id);
+    }
+
+    static void property(LotusStudioScript studio, BlenderScriptRef<?> ring, String key, String value) {
+        studio.plan.writeApi(studio.origin, new BlenderScriptApiTarget.Item(ring, studio.text(key)), studio.text(value));
+    }
+
+    static void pose(LotusStudioScript studio, BlenderScriptRef<?> ring, Map<?, ?> pedestal, String id) {
+        var placement = ((List<?>) pedestal.get("placements")).stream().map(row -> (Map<?, ?>) row)
+            .filter(row -> id.equals(row.get("id"))).findFirst().orElseThrow();
+        studio.set(ring, "location", components(placement, "location_xyz_mm", value -> value / 1000.0));
+        studio.set(ring, "rotation_mode", studio.text("XYZ"));
+        studio.set(ring, "rotation_euler", components(placement, "rotation_xyz_degrees", Math::toRadians));
+        property(studio, ring, "aurora_active_placement_id", id);
+    }
+
+    private static BlenderScriptApiValue components(Map<?, ?> placement, String key, DoubleUnaryOperator convert) {
+        var values = ((List<?>) placement.get(key)).stream().<BlenderScriptApiValue>map(value ->
+            new BlenderScriptApiValue.Decimal(convert.applyAsDouble(((Number) value).doubleValue()))).toList();
+        return new BlenderScriptApiValue.Sequence(BlenderScriptApiValue.Sequence.Kind.Tuple, values);
+    }
+}

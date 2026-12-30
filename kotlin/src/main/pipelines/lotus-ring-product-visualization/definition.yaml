@@ -1,31 +1,35 @@
-schema_version: 1
-pipeline:
-  id: lotus-ring-product-visualization
-  version: 1
-  inputs:
-    studio:
-      kind: component
-      contract:
-        kind: concrete
-        type: {id: sarga.blender.workspace-plan, version: 2}
-  tools:
-    blender:
-      contract: {id: sarga.blender.tool, version: 2}
-  steps:
-    scene:
-      uses: {id: sarga.blender.assembly.build, version: 1}
-      bindings:
-        subject: {input: studio}
-        blender: {input: blender}
-  outputs:
-    blend:
-      binding: {step: scene, output: blend}
-      destination: studio/lotus_diamond_ring_product.blend
-    render-1:
-      binding: {step: scene, output: blend}
-      publication:
-        member: lotus_diamond_ring_product_visualization.png
-        destination: renders/photoshoots/lotus_diamond_ring_product_visualization.png
-        kind: File
-        replace: true
-        removeAfter: null
+pipeline: lotus-product-studio
+steps:
+  - id: ring
+    pipeline: lotus-m1-ring
+    outputs:
+      assembly.component: {path: build/results/assets/lotus-ring.blend}
+  - id: materials
+    assembly: ring-materials
+    inputs:
+      assembly: {step: ring, output: assembly.component}
+    outputs:
+      component: {path: build/results/studio/lotus-ring-materials.blend}
+  - id: studio-assets
+    pipeline: lotus-m1-studio-assets
+    outputs:
+      product-lighting.component: {path: build/results/studio/product-lighting.blend}
+      product-camera.collection: {path: build/results/studio/product-camera.blend}
+      studio-world.component: {path: build/results/studio/studio-world.blend}
+      jewelry-presentation.component: {path: build/results/studio/jewelry-presentation.blend}
+  - id: studio
+    assembly: lotus-product-scene
+    inputs:
+      ring: {step: materials, output: component}
+      lighting: {step: studio-assets, output: product-lighting.component}
+      camera: {step: studio-assets, output: product-camera.collection}
+      world: {step: studio-assets, output: studio-world.component}
+      presentation: {step: studio-assets, output: jewelry-presentation.component}
+    outputs:
+      blend: {path: build/results/studio/lotus_diamond_ring_product.blend}
+  - id: still
+    component: lotus-product-still
+    inputs:
+      studio: {step: studio, output: blend}
+    outputs:
+      image: {path: build/results/renders/photoshoots/lotus_diamond_ring_product_visualization.png}

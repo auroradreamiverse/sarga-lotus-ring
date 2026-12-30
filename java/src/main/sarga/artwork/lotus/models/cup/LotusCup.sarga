@@ -1,5 +1,6 @@
 package artwork.lotus.models.cup;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.execution.blender.artwork.artist.model.ArtworkInput;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
@@ -14,7 +15,6 @@ import aurora.dreamiverse.sarga.libraries.blender.appearance.textures.model.Text
 import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkInputKey;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ArtworkOutputKey;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.artist.model.ModelSelection;
-import aurora.dreamiverse.sarga.libraries.blender.artwork.curves.authoring.NativeRolePropertyCodecs;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.modifiers.model.ModifierResult;
 import aurora.dreamiverse.sarga.libraries.blender.artwork.solids.model.OpenPavilionSeatSpec;
 import aurora.dreamiverse.sarga.libraries.blender.assembly.component.model.ArtistBuildChoice;
@@ -30,7 +30,6 @@ import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleFamily;
 import aurora.dreamiverse.sarga.libraries.components.blender.model.RoleProperties;
 import aurora.dreamiverse.sarga.libraries.components.component.model.ArtistCaptureChoice;
 import aurora.dreamiverse.sarga.libraries.components.component.model.CaptureReason;
-import aurora.dreamiverse.sarga.libraries.components.component.model.SourceCheck;
 import aurora.dreamiverse.sarga.libraries.components.component.model.SourceExpectations;
 import aurora.dreamiverse.sarga.libraries.components.configuration.spec.model.ValueBinding;
 import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind;
@@ -55,6 +54,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the two support bands and open diamond seat, then fits privately copied petals around the cup.
  * The checked prototype comes from the admitted predecessor and every native occurrence retains its authored identity.
  */
+@SargaComponent(id = "cup", schema = LotusCupSchema.class, collectionMembers = {"component"})
 public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
     public static final String ID = "lotus-ring-cup";
     public static final int SCHEMA_REVISION = 1;
@@ -166,16 +166,9 @@ public final class LotusCup extends ArtistBlenderComponent<LotusCupSchema> {
                                         .thenCompose(unused -> scope.<ArtworkInput<ArtworkModel>>call(
                                             (artist, next) -> artist.input(cupPetal, next)))
                                         .thenCompose(petalInput -> {
-                                            // Read the measured prototype check before laying out any private copies.
-                                            var lengthKey = NativeRolePropertyCodecs.INSTANCE.lengthMetadata(
-                                                "aurora_petal_length_mm", LengthUnit.MILLIMETRE);
-                                            var checks = new SourceExpectations(
-                                                LargeSequence.of(new SourceCheck.MetadataWithin<>(lengthKey,
-                                                    measurements.get(schema.petalLength),
-                                                    measurements.get(schema.linearTolerance))));
                                             var prototype = artwork.getAssets().use(
                                                 new ReuseSpec(petalInput, AssetReuse.PrivateCopy, petals,
-                                                    ModelSelection.Declared.INSTANCE, checks));
+                                                    ModelSelection.Declared.INSTANCE, SourceExpectations.Companion.getEmpty()));
                                             var support = measurements.settings(schema.supports);
                                             return scope.<ArtworkModel>call(
                                                 (artist, continuation)

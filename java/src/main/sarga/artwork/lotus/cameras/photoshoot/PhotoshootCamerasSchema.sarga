@@ -31,6 +31,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.artist.model.PlacementSpec;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthRange;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
@@ -94,7 +95,7 @@ public final class PhotoshootCamerasSchema extends ConfigurationSchema {
                 constant(Angle.degrees(8.0)), constant(new FiniteScalar(1.0)));
             return CameraSpecsKt.bind(CameraSpec.Companion,
                 joinText(constant(""), constant("Photoshoot Camera — "), row.fromRow(fields.title)), projection,
-                placement, aim, focus, null);
+                placement, aim, focus, constant(new LengthRange(Length.meters(0.001), Length.meters(1000.0))));
         }));
 
     /**

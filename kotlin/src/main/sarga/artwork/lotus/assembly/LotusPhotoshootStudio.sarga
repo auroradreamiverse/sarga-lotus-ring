@@ -1,0 +1,100 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderPlanOutput
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiValue
+import aurora.dreamiverse.sarga.contracts.core.ArtifactKind
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.CanonicalJson
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+
+private const val PHOTO_RENDER =
+    "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json"
+private const val PHOTO_PEDESTAL =
+    "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+private const val PHOTO_BLEND = "studio/lotus_diamond_ring_photoshoot.blend"
+private const val PRODUCT_ROOT = "Lotus Ring Product Placement Root"
+
+@SourcePlan(id = "lotus-photoshoot-scene", outputs = ["blend"], inputs = [PHOTO_RENDER, PHOTO_PEDESTAL])
+class LotusPhotoshootStudio : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusPhotoshootStudio.sarga").run {
+        val rendering = parameters(request, PHOTO_RENDER)
+        val pedestal = parameters(request, PHOTO_PEDESTAL)
+        val scene = plan.readApi(origin, bpy("context", "scene"))
+        set(scene, "name", text("Lotus Diamond Ring Photoshoot"))
+        val root = get(scene, "collection")
+        val children = get(root, "children")
+        for ((slot, id) in listOf(
+            "pedestal" to "lotus-ring-velvet-pedestal.collection",
+            "presentation" to "lotus-ring-presentation-effects.collection",
+            "lighting" to "lotus-ring-lighting.collection",
+            "cameras" to "lotus-ring-photoshoot-cameras.collection",
+        )) {
+            call(member(children, "link"), ref(datablock(slot, "collections", id)))
+        }
+        val ringCollection = datablock("ring", "collections", "lotus-ring-materials.collection")
+        val ring = call(bpy("data", "objects", "new"), text(PRODUCT_ROOT), BlenderScriptApiValue.None)
+        set(ring, "instance_type", text("COLLECTION"))
+        set(ring, "instance_collection", ref(ringCollection))
+        call(member(get(root, "objects"), "link"), ref(ring))
+        val default = pedestal["default_placement_id"] as String
+        productProperty(ring, "aurora_entity_id", "lotus_ring.stage.product_root")
+        productProperty(ring, "aurora_default_placement_id", default)
+        productProperty(ring, "aurora_placements_json", CanonicalJson.encode(pedestal["placements"]).decodeToString())
+        pose(ring, pedestal, default)
+        val objects = plan.readApi(origin, bpy("data", "objects"))
+        set(scene, "camera", ref(camera(objects, shots(rendering).first()["camera_id"] as String)))
+        set(scene, "world", ref(datablock("world", "worlds", "lotus_ring.world.studio")))
+        set(scene, "frame_start", BlenderScriptApiValue.Integer(1))
+        set(scene, "frame_end", BlenderScriptApiValue.Integer(1))
+        applyRenderMeasurements(scene, rendering)
+        record(request, "blend", PHOTO_BLEND)
+    }
+}
+
+@SourcePlan(id = "lotus-photoshoot-stills", outputs = ["shot-01", "shot-02", "shot-03", "shot-04", "shot-05",
+    "shot-06", "shot-07", "shot-08"], inputs = [PHOTO_RENDER, PHOTO_PEDESTAL])
+class LotusPhotoshootStills : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusPhotoshootStudio.sarga").run {
+        val rendering = parameters(request, PHOTO_RENDER)
+        val pedestal = parameters(request, PHOTO_PEDESTAL)
+        plan.callApiOperator(origin, name("wm"), name("open_mainfile"), BlenderScriptApiArguments(
+            keywords = mapOf(name("filepath") to ref(plan.artifactPath("studio"))),
+        ))
+        val scene = plan.readApi(origin, bpy("context", "scene"))
+        val objects = plan.readApi(origin, bpy("data", "objects"))
+        val ring = plan.readApi(origin, BlenderScriptApiTarget.Item(objects, text(PRODUCT_ROOT)))
+        val directory = rendering["output_directory"] as String
+        val outputs = shots(rendering).mapIndexed { index, shot ->
+            val file = "$directory/${shot["file"]}"
+            pose(ring, pedestal, shot["placement_id"] as String)
+            plan.renderFrame(origin, scene, null, 1, 0.0, file.split('/'), camera(objects, shot["camera_id"] as String))
+            BlenderPlanOutput("shot-${(index + 1).toString().padStart(2, '0')}", ArtifactKind.TOOL_OUTPUT,
+                PortableRelativePath(file))
+        }
+        record(request, outputs)
+    }
+}
+
+private fun shots(parameters: Map<*, *>) = (parameters["views"] as List<*>).map { it as Map<*, *> }
+
+private fun LotusStudioScript.camera(objects: Native, id: String) =
+    select(objects, "lotus_ring.photoshoot.camera.$id")
+
+private fun LotusStudioScript.productProperty(ring: Native, key: String, value: String) =
+    plan.writeApi(origin, BlenderScriptApiTarget.Item(ring, text(key)), text(value))
+
+private fun LotusStudioScript.pose(ring: Native, pedestal: Map<*, *>, id: String) {
+    val placement = (pedestal["placements"] as List<*>).map { it as Map<*, *> }.single { it["id"] == id }
+    fun components(key: String, convert: (Double) -> Double) = BlenderScriptApiValue.Sequence(
+        BlenderScriptApiValue.Sequence.Kind.Tuple,
+        (placement[key] as List<*>).map { BlenderScriptApiValue.Decimal(convert((it as Number).toDouble())) },
+    )
+    set(ring, "location", components("location_xyz_mm") { it / 1000.0 })
+    set(ring, "rotation_mode", text("XYZ"))
+    set(ring, "rotation_euler", components("rotation_xyz_degrees", Math::toRadians))
+    productProperty(ring, "aurora_active_placement_id", id)
+}

@@ -1,5 +1,6 @@
 package artwork.lotus.models.band;
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkCollection;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkModel;
 import aurora.dreamiverse.sarga.authoring.blender.core.artist.model.ArtworkObject;
@@ -26,6 +27,7 @@ import static aurora.dreamiverse.sarga.libraries.components.configuration.spec.a
  * Builds the authored superellipse shank, retains its editable edge bevel, and publishes the body and collection.
  * The object carries the same component, role, and mesh names used by the assembly and material authors.
  */
+@SargaComponent(id = "band", schema = RingBandSchema.class)
 public final class RingBand extends ArtistBlenderComponent<RingBandSchema> {
     public static final String ID = "lotus-ring-band";
     public static final int SCHEMA_REVISION = 1;

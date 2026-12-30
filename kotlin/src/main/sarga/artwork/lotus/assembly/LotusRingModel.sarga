@@ -12,11 +12,9 @@ import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWo
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocument
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentMember
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.model.BlenderWorkspaceDocumentTypes
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanMember
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderPlanOutput
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceMarker
 import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.BlenderWorkspaceSources
-import aurora.dreamiverse.sarga.execution.blender.core.workspace.operation.blenderWorkspacePlan
 import aurora.dreamiverse.sarga.kernel.contracts.identity.model.ProductInfoResult
 import aurora.dreamiverse.sarga.kernel.core.identity.operation.ProductInfoService
 import aurora.dreamiverse.sarga.libraries.components.component.model.BoundComponentRef
@@ -40,8 +38,6 @@ import aurora.dreamiverse.sarga.libraries.components.schema.operation.ComponentC
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
 import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
-import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
 import java.io.InputStream
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -108,24 +104,6 @@ private val ringParts =
             "studio-lighting/photoshoot-studio/photoshoot-studio-lights",
             owner = ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0"),
         ),
-        Part(
-            "photoshoot-cameras",
-            "lotus-ring-photoshoot-cameras",
-            "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings",
-        ),
-        Part(
-            "turntable-motion",
-            "lotus-ring-turntable-animation",
-            "turntable-animation/rotation-and-timing/turntable-motion-settings",
-            mapOf("stage" to "velvet-pedestal"),
-            ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
-        ),
-        Part(
-            "turntable-cameras",
-            "lotus-ring-turntable-cameras",
-            "turntable-cameras/animated-framing/turntable-camera-settings",
-            owner = ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
-        ),
     )
 
 /**
@@ -153,36 +131,6 @@ private fun selectedRingParts(selection: String): List<Part> {
     when (selection) {
         "ring" -> {
             include("assembly")
-        }
-
-        "product-studio" -> {
-            listOf(
-                "materials",
-                "presentation",
-                "product-lighting",
-                "studio-world",
-                "product-camera",
-            ).forEach(::include)
-        }
-
-        "photoshoot" -> {
-            listOf(
-                "velvet-pedestal",
-                "presentation",
-                "photoshoot-lighting",
-                "studio-world",
-                "photoshoot-cameras",
-            ).forEach(::include)
-        }
-
-        "slow-turntable" -> {
-            listOf(
-                "turntable-motion",
-                "presentation",
-                "photoshoot-lighting",
-                "studio-world",
-                "turntable-cameras",
-            ).forEach(::include)
         }
 
         else -> {
@@ -400,37 +348,6 @@ open class LotusRingModel(
                             ),
                     )
 
-                // Only studio variants attach render settings. The base ring and component variants publish geometry.
-                val scene =
-                    when (selection) {
-                        "product-studio" -> {
-                            resource("product-render-settings", LOTUS_PRODUCT_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusProductStudioScene(
-                                context.registry,
-                                context.invocationRoot.resolve(LOTUS_PRODUCT_RENDER_SETTINGS),
-                            )
-                        }
-
-                        "photoshoot" -> {
-                            resource("photoshoot-render-settings", LOTUS_PHOTOSHOOT_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusPhotoshootScene(
-                                context.registry,
-                                context.invocationRoot.resolve(LOTUS_PHOTOSHOOT_RENDER_SETTINGS),
-                                context.invocationRoot.resolve(LOTUS_PEDESTAL_SETTINGS),
-                            )
-                        }
-
-                        "slow-turntable" -> {
-                            resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusTurntableScene(context.registry, context.invocationRoot)
-                        }
-
-                        else -> {
-                            null
-                        }
-                    }
-
-                // Combine the configured marker, members, and optional studio scene into one workspace declaration.
                 val workspace =
                     BlenderWorkspaceDocument(
                         id,
@@ -441,7 +358,6 @@ open class LotusRingModel(
                         LargeSequence.inline(members),
                         LargeSequence.empty(),
                         sceneRoot = publishedOutputRoot(selection),
-                        scene = scene,
                     )
                 val plan =
                     define(
@@ -479,71 +395,3 @@ class LotusDiamondModel : LotusRingModel("center-diamond")
  * Selects the lotus cup and its declared predecessors in the shared Lotus workspace model.
  */
 class LotusCupModel : LotusRingModel("cup")
-
-/**
- * Selects the product studio and its declared predecessors in the shared Lotus workspace model.
- */
-class LotusProductStudioModel : LotusRingModel("product-studio")
-
-/**
- * Selects the photoshoot and its declared predecessors in the shared Lotus workspace model.
- */
-class LotusPhotoshootModel : LotusRingModel("photoshoot")
-
-/**
- * The same measured parts and artist callbacks are available directly to the compile planner.
- *
- * The plan uses the same ordered component inventory and publication root as the configured workspace.
- * Resource paths name original measurements so the compiled plan can bind their exact revisions.
- */
-open class LotusPlanEntry(
-    private val selection: String = "assembly",
-) : CompiledPlanEntry {
-    /**
-     * Creates the ordered native plan from the declared measurements and selected component owners.
-     *
-     * The list is ordered so predecessor outputs are available to later members. Input paths remain relative
-     * to the project so the emitted plan can retain the original sources.
-     */
-    override fun plan(context: PlanEntryContext) =
-        context.blenderWorkspacePlan(
-            "ring-workspace",
-            if (selection == "ring") "lotus-complete-ring" else "lotus-$selection",
-            listOf(LotusLibrary(), LotusPhotoshootLighting()),
-            selectedRingParts(selection).map { part ->
-                BlenderPlanMember(
-                    part.name,
-                    part.id,
-                    part.owner,
-                    "src/main/resources/measurement-sets/${part.measurement}.json",
-                    part.inputs.mapValues { (_, producer) -> BlenderPlanOutput(producer, "component") },
-                )
-            },
-            sceneRoot = publishedOutputRoot(selection),
-        ) { it.providedFacetedArtistProfile() }
-}
-
-/**
- * Selects the ring band in the shared workspace plan without changing its measured inputs.
- */
-class LotusBandPlan : LotusPlanEntry("band")
-
-/**
- * Selects the cup petal in the shared workspace plan without changing its measured inputs.
- */
-class LotusCupPetalPlan : LotusPlanEntry("cup-petal")
-
-/**
- * Selects the shoulder petal in the shared workspace plan without changing its measured inputs.
- */
-class LotusShoulderPetalPlan : LotusPlanEntry("shoulder-petal")
-
-/**
- * Selects the center diamond in the shared workspace plan without changing its measured inputs.
- */
-class LotusDiamondPlan : LotusPlanEntry("center-diamond")
-
-/**
- * Selects the lotus cup in the shared workspace plan without changing its measured inputs.
- */
-class LotusCupPlan : LotusPlanEntry("cup")

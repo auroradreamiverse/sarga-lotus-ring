@@ -1,0 +1,43 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.contracts.core.plan.model.CompiledPlanEmission;
+import aurora.dreamiverse.sarga.contracts.core.plan.operation.PlanRequest;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.JsonDocuments;
+import aurora.dreamiverse.sarga.execution.video.delivery.operation.authoring.RenderedPngMoviePlanKt;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext;
+import aurora.dreamiverse.sarga.libraries.video.timeline.signal.model.H264Level;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.LongStream;
+
+public final class LotusTurntableMovie implements CompiledPlanEntry {
+    @Override
+    public PlanRequest<?, ?, CompiledPlanEmission> plan(PlanEntryContext context) {
+        var rendering = parameters(context, LotusTurntableStudio.RENDER);
+        var motion = parameters(context, LotusTurntableStudio.MOTION);
+        long first = LotusTurntableStudio.integer(motion, "frame_start");
+        long last = LotusTurntableStudio.integer(motion, "frame_end");
+        var images = LongStream.rangeClosed(first, last).mapToObj(frame ->
+            new PortableRelativePath(String.format(Locale.ROOT, "frame-f-p%06d.png", frame))).toList();
+        return RenderedPngMoviePlanKt.renderedPngMovie(context,
+            LotusTurntableStudio.integer(rendering, "resolution_x_px"),
+            LotusTurntableStudio.integer(rendering, "resolution_y_px"),
+            Math.toIntExact(LotusTurntableStudio.integer(motion, "fps")), new H264Level("3.1"),
+            Math.toIntExact(LotusTurntableStudio.integer(rendering, "video_crf")), images,
+            Math.min(2, context.getPlanningWorkers()));
+    }
+
+    private static Map<?, ?> parameters(PlanEntryContext context, String path) {
+        try {
+            var measurement = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(context.input(path)), 64 * 1024, 64);
+            return (Map<?, ?>) ((Map<?, ?>) measurement.get("values")).get("parameters");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+}

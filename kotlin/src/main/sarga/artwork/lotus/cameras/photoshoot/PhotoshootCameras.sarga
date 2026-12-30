@@ -1,5 +1,7 @@
 package artwork.lotus.cameras.photoshoot
 
+import aurora.dreamiverse.sarga.libraries.components.component.authoring.SargaComponent
+
 import aurora.dreamiverse.sarga.authoring.blender.core.component.authoring.ArtistBlenderComponent
 import aurora.dreamiverse.sarga.authoring.blender.core.component.model.EntityRoleMember
 import aurora.dreamiverse.sarga.execution.blender.core.artist.operation.artistBuild
@@ -29,6 +31,7 @@ import aurora.dreamiverse.sarga.libraries.contracts.blender.NativeKind
  * The role family binds original IDs and names to the authored views. The scene later selects a precise family
  * member for each PNG and applies a separate measured pose.
  */
+@SargaComponent(id = "photoshoot-cameras", schema = PhotoshootCamerasSchema::class)
 class PhotoshootCameras : ArtistBlenderComponent<PhotoshootCamerasSchema>(PhotoshootCamerasSchema::class) {
     private val root = componentRoot("AURORA_PHOTOSHOOT_CAMERAS", originalIdentity(constant("$ID.collection")))
     private val bodies = family("camera", "Photoshoot Camera — ")
