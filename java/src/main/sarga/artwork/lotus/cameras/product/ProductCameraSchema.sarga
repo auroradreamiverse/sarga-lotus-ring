@@ -31,6 +31,7 @@ import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Angle;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.AngleUnit;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.FiniteScalar;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.Length;
+import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthRange;
 import aurora.dreamiverse.sarga.libraries.foundation.quantities.model.LengthUnit;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.CoordinateSpaceId;
 import aurora.dreamiverse.sarga.libraries.foundation.spatial.model.Direction3;
@@ -92,7 +93,8 @@ public final class ProductCameraSchema extends ConfigurationSchema {
             CameraSpecsKt.bind(FocusSpec.Companion, from(focusEnabled),
                 CameraSpecs.INSTANCE.point(point(focusPosition)), from(fStop), from(apertureBlades),
                 from(apertureRotation), from(apertureRatio))),
-        null);
+        // The ring is photographed at a working distance under 100 mm.
+        constant(new LengthRange(Length.meters(0.001), Length.meters(1000.0))));
 
     /**
      * Pins the document header to the exact original product camera component and revision.
