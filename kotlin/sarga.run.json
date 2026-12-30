@@ -1122,6 +1122,75 @@
           }
         ]
       }
+    },
+    {
+      "role": "assembly",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json",
+        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json",
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-scene"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "blend"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-frames"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "frames"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-movie"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "movie"
+          }
+        ]
+      },
+      "planEntry": "artwork.lotus.assembly.LotusTurntableMovie"
     }
   ],
   "workers": 8,

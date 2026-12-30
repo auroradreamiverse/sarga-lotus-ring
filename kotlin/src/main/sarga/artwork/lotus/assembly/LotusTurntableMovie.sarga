@@ -1,0 +1,31 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.contracts.core.serialization.operation.JsonDocuments
+import aurora.dreamiverse.sarga.execution.video.delivery.operation.authoring.renderedPngMovie
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.CompiledPlanEntry
+import aurora.dreamiverse.sarga.libraries.foundation.plan.operation.PlanEntryContext
+import aurora.dreamiverse.sarga.libraries.video.timeline.signal.model.H264Level
+import java.nio.file.Files
+
+class LotusTurntableMovie : CompiledPlanEntry {
+    override fun plan(context: PlanEntryContext) = with(context) {
+        val rendering = parameters(TURNTABLE_RENDER)
+        val motion = parameters(TURNTABLE_ROTATION)
+        val first = motion.integer("frame_start")
+        val last = motion.integer("frame_end")
+        val images = (first..last).map { frame ->
+            PortableRelativePath("frame-f-p${frame.toString().padStart(6, '0')}.png")
+        }
+        renderedPngMovie(rendering.integer("resolution_x_px"), rendering.integer("resolution_y_px"),
+            motion.integer("fps").toInt(), H264Level("3.1"), rendering.integer("video_crf").toInt(), images,
+            minOf(2, planningWorkers))
+    }
+
+    private fun PlanEntryContext.parameters(path: String): Map<*, *> {
+        val measurement = JsonDocuments.decodeObject(Files.readAllBytes(input(path)), 64 * 1024)
+        return (measurement["values"] as Map<*, *>)["parameters"] as Map<*, *>
+    }
+
+    private fun Map<*, *>.integer(key: String) = (this[key] as Number).toLong()
+}

@@ -104,19 +104,6 @@ private val ringParts =
             "studio-lighting/photoshoot-studio/photoshoot-studio-lights",
             owner = ComponentOwner.ProjectLocal("artwork.lotus.studio-lighting", "1.1.0"),
         ),
-        Part(
-            "turntable-motion",
-            "lotus-ring-turntable-animation",
-            "turntable-animation/rotation-and-timing/turntable-motion-settings",
-            mapOf("stage" to "velvet-pedestal"),
-            ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
-        ),
-        Part(
-            "turntable-cameras",
-            "lotus-ring-turntable-cameras",
-            "turntable-cameras/animated-framing/turntable-camera-settings",
-            owner = ComponentOwner.ProjectLocal("artwork.lotus.turntable", "1.0.0"),
-        ),
     )
 
 /**
@@ -144,16 +131,6 @@ private fun selectedRingParts(selection: String): List<Part> {
     when (selection) {
         "ring" -> {
             include("assembly")
-        }
-
-        "slow-turntable" -> {
-            listOf(
-                "turntable-motion",
-                "presentation",
-                "photoshoot-lighting",
-                "studio-world",
-                "turntable-cameras",
-            ).forEach(::include)
         }
 
         else -> {
@@ -371,20 +348,6 @@ open class LotusRingModel(
                             ),
                     )
 
-                // Only studio variants attach render settings. The base ring and component variants publish geometry.
-                val scene =
-                    when (selection) {
-                        "slow-turntable" -> {
-                            resource("turntable-render-settings", LOTUS_TURNTABLE_RENDER_SETTINGS, ResourceKind.FILE)
-                            lotusTurntableScene(context.registry, context.invocationRoot)
-                        }
-
-                        else -> {
-                            null
-                        }
-                    }
-
-                // Combine the configured marker, members, and optional studio scene into one workspace declaration.
                 val workspace =
                     BlenderWorkspaceDocument(
                         id,
@@ -395,7 +358,6 @@ open class LotusRingModel(
                         LargeSequence.inline(members),
                         LargeSequence.empty(),
                         sceneRoot = publishedOutputRoot(selection),
-                        scene = scene,
                     )
                 val plan =
                     define(
