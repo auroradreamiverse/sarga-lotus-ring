@@ -54,19 +54,8 @@ public final class LotusProductStudio implements PlanEntry {
         studio.set(scene, "world", studio.ref(world));
         studio.set(scene, "frame_start", new BlenderScriptApiValue.Integer(1));
         studio.set(scene, "frame_end", new BlenderScriptApiValue.Integer(1));
-        studio.applyRenderMeasurements(scene, parameters(request));
+        studio.applyRenderMeasurements(scene, studio.parameters(request, SETTINGS));
         return studio.record(request, "blend", "studio/lotus_diamond_ring_product.blend");
-    }
-
-    private static Map<?, ?> parameters(PlanRecordingRequest request) {
-        var input = (PlanValue.Text) request.getInputs().get(SETTINGS).getValue();
-        try {
-            var document = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(Path.of(URI.create(input.getValue()))),
-                64 * 1024, 64);
-            return (Map<?, ?>) ((Map<?, ?>) document.get("values")).get("parameters");
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
     }
 }
 
@@ -120,7 +109,10 @@ final class LotusStudioScript {
     }
 
     BlenderScriptRef<BlenderScriptValue.Native> datablock(String slot, String family, String entity) {
-        var datablocks = load(slot, family);
+        return select(load(slot, family), entity);
+    }
+
+    BlenderScriptRef<BlenderScriptValue.Native> select(BlenderScriptRef<?> datablocks, String entity) {
         var list = new BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List);
         var selected = call(list);
         var wanted = call(list, new BlenderScriptApiValue.Sequence(BlenderScriptApiValue.Sequence.Kind.List,
@@ -137,6 +129,17 @@ final class LotusStudioScript {
         return plan.readApi(origin, new BlenderScriptApiTarget.Item(selected, new BlenderScriptApiValue.Integer(0)));
     }
 
+    Map<?, ?> parameters(PlanRecordingRequest request, String measurement) {
+        var input = (PlanValue.Text) request.getInputs().get(measurement).getValue();
+        try {
+            var document = JsonDocuments.INSTANCE.decodeObject(Files.readAllBytes(Path.of(URI.create(input.getValue()))),
+                64 * 1024, 64);
+            return (Map<?, ?>) ((Map<?, ?>) document.get("values")).get("parameters");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
     void applyRenderMeasurements(BlenderScriptRef<?> scene, Map<?, ?> measurements) {
         var render = get(scene, "render");
         setControls(render, measurements, List.of(
@@ -151,8 +154,10 @@ final class LotusStudioScript {
             "use_denoising", "denoising", "max_bounces", "max_bounces", "diffuse_bounces", "diffuse_bounces",
             "glossy_bounces", "glossy_bounces", "transmission_bounces", "transmission_bounces",
             "transparent_max_bounces", "transparent_bounces", "volume_bounces", "volume_bounces"));
-        setControls(get(render, "image_settings"), measurements, List.of(
-            "file_format", "file_format", "color_mode", "color_mode", "color_depth", "color_depth"));
+        var image = get(render, "image_settings");
+        setControls(image, measurements, List.of("file_format", "file_format", "color_depth", "color_depth"));
+        var mode = measurements.get("color_mode");
+        set(image, "color_mode", text(mode == null ? "RGB" : mode.toString()));
         setControls(get(scene, "view_settings"), measurements, List.of(
             "view_transform", "view_transform", "look", "look", "exposure", "exposure"));
     }
@@ -161,6 +166,9 @@ final class LotusStudioScript {
         for (int position = 0; position < properties.size(); position += 2) {
             var key = properties.get(position + 1);
             var input = measurements.get(key);
+            if (input == null) {
+                continue;
+            }
             BlenderScriptApiValue value;
             if (input instanceof Boolean flag) {
                 value = new BlenderScriptApiValue.Bool(flag);
@@ -178,8 +186,12 @@ final class LotusStudioScript {
     }
 
     SargaResult<PlanRecordingResult> record(PlanRecordingRequest request, String slot, String output) {
-        return plan.build().asPlanEntry(List.of(new BlenderPlanOutput(slot, ArtifactKind.TOOL_OUTPUT,
-            new PortableRelativePath(output), null))).record(new PlanRecordingRequest(
-                request.getEntryId(), Map.of(), request.getPayloadDirectory()));
+        return record(request, List.of(new BlenderPlanOutput(slot, ArtifactKind.TOOL_OUTPUT,
+            new PortableRelativePath(output), null)));
+    }
+
+    SargaResult<PlanRecordingResult> record(PlanRecordingRequest request, List<BlenderPlanOutput> outputs) {
+        return plan.build().asPlanEntry(outputs).record(new PlanRecordingRequest(
+            request.getEntryId(), Map.of(), request.getPayloadDirectory()));
     }
 }

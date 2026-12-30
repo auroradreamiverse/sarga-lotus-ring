@@ -51,7 +51,7 @@ class LotusProductStudio : PlanEntry {
         set(scene, "world", ref(world))
         set(scene, "frame_start", BlenderScriptApiValue.Integer(1))
         set(scene, "frame_end", BlenderScriptApiValue.Integer(1))
-        applyRenderMeasurements(scene, parameters(request))
+        applyRenderMeasurements(scene, parameters(request, LOTUS_PRODUCT_RENDER_SETTINGS))
         record(request, "blend", PRODUCT_BLEND)
     }
 }
@@ -68,9 +68,9 @@ class LotusProductStill : PlanEntry {
     }
 }
 
-private typealias Native = BlenderScriptRef<BlenderScriptValue.Native>
+internal typealias Native = BlenderScriptRef<BlenderScriptValue.Native>
 
-private class LotusStudioScript(source: String) {
+internal class LotusStudioScript(source: String) {
     val origin = BlenderScriptOrigin("Lotus studio", "Compose the authored studio", source)
     val plan = BlenderScriptPlan.Builder()
 
@@ -98,8 +98,9 @@ private class LotusStudioScript(source: String) {
         return get(target, family)
     }
 
-    fun datablock(slot: String, family: String, entity: String): Native {
-        val datablocks = load(slot, family)
+    fun datablock(slot: String, family: String, entity: String): Native = select(load(slot, family), entity)
+
+    fun select(datablocks: Native, entity: String): Native {
         val selected = call(BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List))
         val wanted = call(BlenderScriptApiTarget.Builtin(BlenderScriptApiBuiltin.List),
             BlenderScriptApiValue.Sequence(BlenderScriptApiValue.Sequence.Kind.List, listOf(text(entity))))
@@ -111,8 +112,8 @@ private class LotusStudioScript(source: String) {
         return plan.readApi(origin, BlenderScriptApiTarget.Item(selected, BlenderScriptApiValue.Integer(0)))
     }
 
-    fun parameters(request: PlanRecordingRequest): Map<*, *> {
-        val input = request.inputs.getValue(LOTUS_PRODUCT_RENDER_SETTINGS).value as PlanValue.Text
+    fun parameters(request: PlanRecordingRequest, measurement: String): Map<*, *> {
+        val input = request.inputs.getValue(measurement).value as PlanValue.Text
         val document = JsonDocuments.decodeObject(Files.readAllBytes(Path.of(URI.create(input.value))), 64 * 1024)
         return (document.getValue("values") as Map<*, *>)["parameters"] as Map<*, *>
     }
@@ -120,11 +121,12 @@ private class LotusStudioScript(source: String) {
     fun applyRenderMeasurements(scene: Native, values: Map<*, *>) {
         fun setControls(owner: Native, vararg fields: Pair<String, String>) {
             for ((property, key) in fields) {
-                val value = when (val input = values[key]) {
-                    is Boolean -> BlenderScriptApiValue.Bool(input)
+                val source = values[key] ?: continue
+                val value = when (source) {
+                    is Boolean -> BlenderScriptApiValue.Bool(source)
                     is Number -> if (key == "adaptive_threshold" || key == "exposure")
-                        BlenderScriptApiValue.Decimal(input.toDouble()) else BlenderScriptApiValue.Integer(input.toLong())
-                    else -> text(input.toString())
+                        BlenderScriptApiValue.Decimal(source.toDouble()) else BlenderScriptApiValue.Integer(source.toLong())
+                    else -> text(source.toString())
                 }
                 set(owner, property, value)
             }
@@ -141,12 +143,16 @@ private class LotusStudioScript(source: String) {
             "diffuse_bounces" to "diffuse_bounces", "glossy_bounces" to "glossy_bounces",
             "transmission_bounces" to "transmission_bounces", "transparent_max_bounces" to "transparent_bounces",
             "volume_bounces" to "volume_bounces")
-        setControls(get(render, "image_settings"), "file_format" to "file_format", "color_mode" to "color_mode",
-            "color_depth" to "color_depth")
+        val image = get(render, "image_settings")
+        setControls(image, "file_format" to "file_format", "color_depth" to "color_depth")
+        set(image, "color_mode", text(values["color_mode"]?.toString() ?: "RGB"))
         setControls(get(scene, "view_settings"), "view_transform" to "view_transform", "look" to "look", "exposure" to "exposure")
     }
 
-    fun record(request: PlanRecordingRequest, port: String, output: String) = plan.build().asPlanEntry(listOf(
+    fun record(request: PlanRecordingRequest, port: String, output: String) = record(request, listOf(
         BlenderPlanOutput(port, ArtifactKind.TOOL_OUTPUT, PortableRelativePath(output)),
-    )).record(request.copy(inputs = emptyMap()))
+    ))
+
+    fun record(request: PlanRecordingRequest, outputs: List<BlenderPlanOutput>) =
+        plan.build().asPlanEntry(outputs).record(request.copy(inputs = emptyMap()))
 }
