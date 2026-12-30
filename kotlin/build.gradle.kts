@@ -5,12 +5,6 @@ import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleExtensions
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleInstalledExecutorOperationRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleInstanceSelector
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleModuleCoordinate
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineCatalogueRef
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceFormat
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceInput
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceRole
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineSourceSelection
-import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradlePipelineTemplates
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleRunRole
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolContractRef
 import aurora.dreamiverse.sarga.gradle.plugin.dsl.GradleToolProfileSelection
@@ -77,15 +71,6 @@ sarga {
         GradleToolContractRef("sarga.blender.tool", 2), blenderPackage, null,
         GradleToolVersionExpectation.Exact("5.2.3"), emptyList())
 
-    pipelines.register("lotus-m1-ring") {
-        codeTarget.set(components)
-        template.set(GradlePipelineTemplates.installed("sarga.pipelines.blender", "sarga.blender.assembly.build", 1))
-        planningTimeoutSeconds.set(1_800)
-        models.register("lotus") { target.set(components) }
-        bindings.component("subject", "lotus", ringWorkspace)
-        bindings.tool("blender", "lotus", blender)
-    }
-
     fun SargaExecutionSpec.blenderWorkspace(target: GradleBuildTargetRef, modelId: String, role: GradleRunRole) {
         runRole.set(role)
         modelTarget.set(target)
@@ -119,30 +104,5 @@ sarga {
         executions.register(part) {
             blenderWorkspace(GradleBuildTargetRef(modulePath, targetName), "lotus-$part", GradleRunRole.COMPONENT)
         }
-    }
-
-    pipelines.register("lotus-m1-studio-assets") {
-        planningTimeoutSeconds.set(1_800)
-        models.register("lotus") { target.set(components) }
-        bindings.tool("blender", "lotus", blender)
-        val configurations = mapOf(
-            "cup-petal-json" to "cup-petal/petal-geometry/cup-petal-measurements.json",
-            "cup-petal-yaml" to "cup-petal/petal-geometry/cup-petal-measurements.yaml",
-            "product-lighting" to "studio-lighting/product-studio/product-studio-lights.json",
-            "photoshoot-lighting" to "studio-lighting/photoshoot-studio/photoshoot-studio-lights.json",
-            "product-camera" to "product-camera/hero-framing/hero-camera-settings.json",
-            "photoshoot-cameras" to "photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json",
-            "studio-world" to "studio-world/background-and-reflections/studio-world-settings.json",
-            "jewelry-presentation" to "jewelry-presentation/floor-and-accent/presentation-settings.json",
-        )
-        source.set(GradlePipelineSourceSelection(
-            format = GradlePipelineSourceFormat.YAML,
-            projectRelativePath = "src/main/pipelines/lotus-m1-studio-assets.yaml",
-            catalogues = listOf(GradlePipelineCatalogueRef("sarga.pipelines.blender", "sarga.blender.standard", 1)),
-            inputs = configurations.map { (alias, path) ->
-                GradlePipelineSourceInput(alias, GradlePipelineSourceRole.CONFIGURATION,
-                    "src/main/resources/measurement-sets/$path")
-            },
-        ))
     }
 }
