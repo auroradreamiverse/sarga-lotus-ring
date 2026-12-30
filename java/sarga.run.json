@@ -20,10 +20,6 @@
       "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga"
     ],
     "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga": [
-      "src/main/sarga/artwork/lotus/animation/LotusTurntableLibrary.sarga",
-      "src/main/sarga/artwork/lotus/animation/LotusTurntableModel.sarga",
-      "src/main/sarga/artwork/lotus/animation/TurntableAnimation.sarga",
-      "src/main/sarga/artwork/lotus/animation/TurntableAnimationSchema.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusBandModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusCupModel.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
@@ -32,18 +28,12 @@
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
       "src/main/sarga/artwork/lotus/assembly/LotusShoulderPetalModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusStudioScenes.sarga",
       "src/main/sarga/artwork/lotus/assembly/Part.sarga",
       "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameraView.sarga",
       "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameras.sarga",
       "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCamerasSchema.sarga",
       "src/main/sarga/artwork/lotus/cameras/product/ProductCamera.sarga",
       "src/main/sarga/artwork/lotus/cameras/product/ProductCameraSchema.sarga",
-      "src/main/sarga/artwork/lotus/cameras/turntable/TurntableCameraLibrary.sarga",
-      "src/main/sarga/artwork/lotus/cameras/turntable/TurntableCameraShot.sarga",
-      "src/main/sarga/artwork/lotus/cameras/turntable/TurntableCameras.sarga",
-      "src/main/sarga/artwork/lotus/cameras/turntable/TurntableCamerasSchema.sarga",
-      "src/main/sarga/artwork/lotus/cameras/turntable/TurntableShotTiming.sarga",
       "src/main/sarga/artwork/lotus/effects/presentation/BokehSphere.sarga",
       "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentation.sarga",
       "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentationSchema.sarga",
@@ -1148,6 +1138,75 @@
           }
         ]
       }
+    },
+    {
+      "role": "assembly",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json",
+        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json",
+        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-scene"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "blend"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-frames"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "frames"
+          }
+        ]
+      }
+    },
+    {
+      "role": "component",
+      "planInputs": [
+        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+      ],
+      "declaration": {
+        "task": {
+          "projectPath": ":",
+          "localId": "lotus-turntable-movie"
+        },
+        "modelTarget": {
+          "projectPath": ":",
+          "localId": "studio-library"
+        },
+        "outputs": [
+          {
+            "outputKey": "movie"
+          }
+        ]
+      },
+      "planEntry": "artwork.lotus.assembly.LotusTurntableMovie"
     }
   ],
   "workers": 8,

@@ -1,0 +1,34 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptOperatorExecution;
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptRenderId;
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest;
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingResult;
+import aurora.dreamiverse.sarga.contracts.core.SargaResult;
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath;
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan;
+import java.util.List;
+import java.util.Map;
+
+@SourcePlan(id = "lotus-turntable-frames", outputs = {"frames"}, inputs = {LotusTurntableStudio.RENDER, LotusTurntableStudio.MOTION})
+public final class LotusTurntableFrames implements PlanEntry {
+    @Override
+    public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {
+        var studio = new LotusStudioScript("LotusTurntableFrames.sarga");
+        var rendering = studio.parameters(request, LotusTurntableStudio.RENDER);
+        var motion = studio.parameters(request, LotusTurntableStudio.MOTION);
+        studio.plan.callApiOperator(studio.origin, studio.name("wm"), studio.name("open_mainfile"),
+            new BlenderScriptApiArguments(List.of(), Map.of(studio.name("filepath"),
+                studio.ref(studio.plan.artifactPath("studio"))), List.of(), List.of()),
+            new BlenderScriptOperatorExecution());
+        var scene = studio.plan.renderSourceScene(studio.origin, new BlenderScriptRenderId(LotusTurntableStudio.SCENE, null));
+        var directory = (String) rendering.get("frames_directory");
+        studio.plan.renderAnimation(studio.origin, scene, null,
+            Math.toIntExact(LotusTurntableStudio.integer(motion, "frame_start")),
+            Math.toIntExact(LotusTurntableStudio.integer(motion, "frame_end")),
+            new PortableRelativePath(directory + "/frame-f-p######"), null);
+        return studio.record(request, "frames", directory);
+    }
+}
