@@ -1,0 +1,12 @@
+package artwork.lotus.registration;
+
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class LotusJavaSchemaModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("schema-support", model -> kotlin.Unit.INSTANCE);
+    }
+}

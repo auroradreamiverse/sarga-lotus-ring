@@ -1,0 +1,17 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class LotusBandModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("band", model -> {
+            model.resource("ring-band-ring-band-measurements", "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json", ResourceKind.FILE);
+            model.resource("alternate-band-ring-band-measurements", "src/main/resources/measurement-sets/alternate-band/shank-geometry/ring-band-measurements.json", ResourceKind.FILE);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+}

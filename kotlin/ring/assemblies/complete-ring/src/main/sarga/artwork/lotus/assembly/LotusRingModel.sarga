@@ -1,0 +1,12 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class LotusRingModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("complete-ring") {
+        resource("ring-assembly-ring-assembly-placement", "src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json", ResourceKind.FILE)
+    }
+}

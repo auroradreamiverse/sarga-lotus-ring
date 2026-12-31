@@ -1,84 +1,11 @@
 {
-  "application": "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
-  "sourceDependencies": {
-    "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/models/band/RingBand.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga": [
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusBandModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusCupModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusDiamondModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusShoulderPetalModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/Part.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameraView.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameras.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCamerasSchema.sarga",
-      "src/main/sarga/artwork/lotus/cameras/product/ProductCamera.sarga",
-      "src/main/sarga/artwork/lotus/cameras/product/ProductCameraSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/BokehSphere.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentation.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentationSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestal.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestalSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPlacement.sarga",
-      "src/main/sarga/artwork/lotus/geometry/PetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightMeasurements.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightRow.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100Schema.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/LotusPhotoshootLighting.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110Schema.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/PerMillimetreDensity.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/RingMaterials.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/RingMaterialsSchema.sarga",
-      "src/main/sarga/artwork/lotus/measurements/LinearRgbaArray.sarga",
-      "src/main/sarga/artwork/lotus/models/band/RingBand.sarga",
-      "src/main/sarga/artwork/lotus/models/band/RingBandSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga",
-      "src/main/sarga/artwork/lotus/models/cup/LotusCupSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga",
-      "src/main/sarga/artwork/lotus/models/cuppetal/CupPetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga",
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga",
-      "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusJavaSchema.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusLibrary.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusLibraryModel.sarga",
-      "src/main/sarga/artwork/lotus/worlds/studio/StudioWorld.sarga",
-      "src/main/sarga/artwork/lotus/worlds/studio/StudioWorldSchema.sarga"
-    ],
-    "src/main/sarga/artwork/lotus/production/LotusComponentApplication.sarga": [
-      "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga"
-    ]
-  },
+  "application": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
   "operations": [
     {
       "role": "assembly",
       "class": "artwork.lotus.assembly.LotusRingAssembly",
       "planInputs": [
-        "src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json"
+        "ring/assemblies/complete-ring/src/main/resources/measurement-sets/ring-assembly/component-placement/ring-assembly-placement.json"
       ],
       "declaration": {
         "task": {
@@ -86,8 +13,8 @@
           "localId": "lotus-ring-assembly-direct"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "direct-ring"
+          "projectPath": ":ring:assemblies:complete-ring",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-complete-ring",
@@ -197,7 +124,7 @@
       "role": "component",
       "class": "artwork.lotus.models.band.RingBand",
       "planInputs": [
-        "src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json"
+        "ring/components/band/src/main/resources/measurement-sets/ring-band/shank-geometry/ring-band-measurements.json"
       ],
       "declaration": {
         "task": {
@@ -205,8 +132,8 @@
           "localId": "band"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "component-band"
+          "projectPath": ":ring:components:band",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-band",
@@ -263,7 +190,7 @@
       "role": "component",
       "class": "artwork.lotus.models.cuppetal.CupPetal",
       "planInputs": [
-        "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"
+        "ring/components/cup-petal/src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"
       ],
       "declaration": {
         "task": {
@@ -271,8 +198,8 @@
           "localId": "cup-petal"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "component-cup-petal"
+          "projectPath": ":ring:components:cup-petal",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-cup-petal",
@@ -329,7 +256,7 @@
       "role": "component",
       "class": "artwork.lotus.models.shoulderpetal.ShoulderPetal",
       "planInputs": [
-        "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json"
+        "ring/components/shoulder-petal/src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json"
       ],
       "declaration": {
         "task": {
@@ -337,8 +264,8 @@
           "localId": "shoulder-petal"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "component-shoulder-petal"
+          "projectPath": ":ring:components:shoulder-petal",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-shoulder-petal",
@@ -395,7 +322,7 @@
       "role": "component",
       "class": "artwork.lotus.models.diamond.CenterDiamond",
       "planInputs": [
-        "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
+        "ring/components/center-diamond/src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
       ],
       "declaration": {
         "task": {
@@ -403,8 +330,8 @@
           "localId": "center-diamond"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "component-center-diamond"
+          "projectPath": ":ring:components:center-diamond",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-center-diamond",
@@ -461,7 +388,7 @@
       "role": "assembly",
       "class": "artwork.lotus.models.cup.LotusCup",
       "planInputs": [
-        "src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json"
+        "ring/assemblies/lotus-cup/src/main/resources/measurement-sets/lotus-cup/cup-construction/lotus-cup-measurements.json"
       ],
       "declaration": {
         "task": {
@@ -469,8 +396,8 @@
           "localId": "cup"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "component-cup"
+          "projectPath": ":ring:assemblies:lotus-cup",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-cup",
@@ -541,7 +468,7 @@
       "role": "component",
       "class": "artwork.lotus.lighting.studio.v100.StudioLightingV100",
       "planInputs": [
-        "src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json"
+        "studio-assets/lighting/studio/v100/src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json"
       ],
       "declaration": {
         "task": {
@@ -549,8 +476,8 @@
           "localId": "product-lighting"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:lighting:studio:v100",
+          "localId": "main"
         },
         "instance": {
           "modelId": "product-lighting",
@@ -607,7 +534,7 @@
       "role": "component",
       "class": "artwork.lotus.lighting.studio.v110.StudioLightingV110",
       "planInputs": [
-        "src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json"
+        "studio-assets/lighting/studio/v110/src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json"
       ],
       "declaration": {
         "task": {
@@ -615,8 +542,8 @@
           "localId": "photoshoot-lighting"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:lighting:studio:v110",
+          "localId": "main"
         },
         "instance": {
           "modelId": "photoshoot-lighting",
@@ -673,7 +600,7 @@
       "role": "component",
       "class": "artwork.lotus.cameras.product.ProductCamera",
       "planInputs": [
-        "src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json"
+        "studio-assets/cameras/product/src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json"
       ],
       "declaration": {
         "task": {
@@ -681,8 +608,8 @@
           "localId": "product-camera"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:cameras:product",
+          "localId": "main"
         },
         "instance": {
           "modelId": "product-camera",
@@ -739,7 +666,7 @@
       "role": "component",
       "class": "artwork.lotus.cameras.photoshoot.PhotoshootCameras",
       "planInputs": [
-        "src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json"
+        "studio-assets/cameras/photoshoot/src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json"
       ],
       "declaration": {
         "task": {
@@ -747,8 +674,8 @@
           "localId": "photoshoot-cameras"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:cameras:photoshoot",
+          "localId": "main"
         },
         "instance": {
           "modelId": "photoshoot-cameras",
@@ -805,7 +732,7 @@
       "role": "component",
       "class": "artwork.lotus.worlds.studio.StudioWorld",
       "planInputs": [
-        "src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json"
+        "studio-assets/worlds/studio/src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json"
       ],
       "declaration": {
         "task": {
@@ -813,8 +740,8 @@
           "localId": "studio-world"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:worlds:studio",
+          "localId": "main"
         },
         "instance": {
           "modelId": "studio-world",
@@ -871,7 +798,7 @@
       "role": "component",
       "class": "artwork.lotus.effects.presentation.JewelryPresentation",
       "planInputs": [
-        "src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json"
+        "studio-assets/props-and-effects/presentation/src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json"
       ],
       "declaration": {
         "task": {
@@ -879,8 +806,8 @@
           "localId": "jewelry-presentation"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:props-and-effects:presentation",
+          "localId": "main"
         },
         "instance": {
           "modelId": "jewelry-presentation",
@@ -937,7 +864,7 @@
       "role": "assembly",
       "class": "artwork.lotus.materials.ring.RingMaterials",
       "planInputs": [
-        "src/main/resources/measurement-sets/ring-materials/gold-and-diamond/ring-material-settings.json"
+        "ring/materials/src/main/resources/measurement-sets/ring-materials/gold-and-diamond/ring-material-settings.json"
       ],
       "declaration": {
         "task": {
@@ -945,8 +872,8 @@
           "localId": "ring-materials"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":ring:materials",
+          "localId": "main"
         },
         "instance": {
           "modelId": "lotus-ring-materials",
@@ -1016,7 +943,7 @@
     {
       "role": "assembly",
       "planInputs": [
-        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
+        "production/product-still/src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1024,8 +951,8 @@
           "localId": "lotus-product-scene"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:product-still",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1043,8 +970,8 @@
           "localId": "lotus-product-still"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:product-still",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1056,7 +983,7 @@
     {
       "role": "component",
       "planInputs": [
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1064,8 +991,8 @@
           "localId": "velvet-pedestal"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":studio-assets:props-and-effects:velvet",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1077,8 +1004,8 @@
     {
       "role": "assembly",
       "planInputs": [
-        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+        "production/photoshoot/src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1086,8 +1013,8 @@
           "localId": "lotus-photoshoot-scene"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:photoshoot",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1099,8 +1026,8 @@
     {
       "role": "component",
       "planInputs": [
-        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+        "production/photoshoot/src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json",
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1108,8 +1035,8 @@
           "localId": "lotus-photoshoot-stills"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:photoshoot",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1142,10 +1069,10 @@
     {
       "role": "assembly",
       "planInputs": [
-        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
-        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json",
-        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json",
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+        "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json",
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json",
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1153,8 +1080,8 @@
           "localId": "lotus-turntable-scene"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:slow-turntable",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1166,8 +1093,8 @@
     {
       "role": "component",
       "planInputs": [
-        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
-        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+        "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1175,8 +1102,8 @@
           "localId": "lotus-turntable-frames"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:slow-turntable",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1188,8 +1115,8 @@
     {
       "role": "component",
       "planInputs": [
-        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
-        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+        "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json",
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
       ],
       "declaration": {
         "task": {
@@ -1197,8 +1124,8 @@
           "localId": "lotus-turntable-movie"
         },
         "modelTarget": {
-          "projectPath": ":",
-          "localId": "studio-library"
+          "projectPath": ":production:slow-turntable",
+          "localId": "main"
         },
         "outputs": [
           {
@@ -1214,9 +1141,15 @@
     {
       "id": ":lotus-m1-studio-assets",
       "resultsRoot": "build/results",
-      "source": "src/main/pipelines/lotus-m1-studio-assets.yaml",
+      "source": "studio-assets/pipeline/lotus-m1-studio-assets.yaml",
       "libraries": [
-        ":studio-library"
+        ":ring:components:cup-petal:main",
+        ":studio-assets:lighting:studio:v100:main",
+        ":studio-assets:lighting:studio:v110:main",
+        ":studio-assets:cameras:product:main",
+        ":studio-assets:cameras:photoshoot:main",
+        ":studio-assets:worlds:studio:main",
+        ":studio-assets:props-and-effects:presentation:main"
       ],
       "catalogues": [
         {
@@ -1229,42 +1162,42 @@
         {
           "alias": "cup-petal-json",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"
+          "path": "ring/components/cup-petal/src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.json"
         },
         {
           "alias": "cup-petal-yaml",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.yaml"
+          "path": "ring/components/cup-petal/src/main/resources/measurement-sets/cup-petal/petal-geometry/cup-petal-measurements.yaml"
         },
         {
           "alias": "product-lighting",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json"
+          "path": "studio-assets/lighting/studio/v100/src/main/resources/measurement-sets/studio-lighting/product-studio/product-studio-lights.json"
         },
         {
           "alias": "photoshoot-lighting",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json"
+          "path": "studio-assets/lighting/studio/v110/src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json"
         },
         {
           "alias": "product-camera",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json"
+          "path": "studio-assets/cameras/product/src/main/resources/measurement-sets/product-camera/hero-framing/hero-camera-settings.json"
         },
         {
           "alias": "photoshoot-cameras",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json"
+          "path": "studio-assets/cameras/photoshoot/src/main/resources/measurement-sets/photoshoot-cameras/multi-shot-framing/photoshoot-camera-settings.json"
         },
         {
           "alias": "studio-world",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json"
+          "path": "studio-assets/worlds/studio/src/main/resources/measurement-sets/studio-world/background-and-reflections/studio-world-settings.json"
         },
         {
           "alias": "jewelry-presentation",
           "role": "CONFIGURATION",
-          "path": "src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json"
+          "path": "studio-assets/props-and-effects/presentation/src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json"
         }
       ],
       "bindings": [
@@ -1294,22 +1227,22 @@
     },
     {
       "id": ":lotus-m1-ring",
-      "source": "src/main/pipelines/lotus-m1-ring.yaml",
+      "source": "ring/assemblies/complete-ring/pipeline/lotus-m1-ring.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-product-studio",
-      "source": "src/main/pipelines/lotus-ring-product-visualization/definition.yaml",
+      "source": "production/product-still/pipeline/lotus-product-studio.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-photoshoot",
-      "source": "src/main/pipelines/lotus-ring-photoshoot/definition.yaml",
+      "source": "production/photoshoot/pipeline/lotus-photoshoot.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-slow-turntable",
-      "source": "src/main/pipelines/lotus-ring-slow-turntable/definition.yaml",
+      "source": "production/slow-turntable/pipeline/lotus-slow-turntable.yaml",
       "resultsRoot": "build/results"
     }
   ]

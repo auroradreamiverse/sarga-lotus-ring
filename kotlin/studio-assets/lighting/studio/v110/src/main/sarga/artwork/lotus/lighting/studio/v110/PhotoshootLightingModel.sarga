@@ -1,0 +1,12 @@
+package artwork.lotus.lighting.studio.v110
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class PhotoshootLightingModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("photoshoot-lighting") {
+        resource("studio-lighting-photoshoot-studio-lights", "src/main/resources/measurement-sets/studio-lighting/photoshoot-studio/photoshoot-studio-lights.json", ResourceKind.FILE)
+    }
+}

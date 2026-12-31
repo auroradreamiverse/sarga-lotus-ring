@@ -1,0 +1,16 @@
+package artwork.lotus.effects.presentation;
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class JewelryPresentationModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("presentation", model -> {
+            model.resource("jewelry-presentation-presentation-settings", "src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json", ResourceKind.FILE);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+}

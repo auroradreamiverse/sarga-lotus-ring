@@ -1,0 +1,12 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class LotusShoulderPetalModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("shoulder-petal") {
+        resource("shoulder-petal-shoulder-petal-measurements", "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json", ResourceKind.FILE)
+    }
+}

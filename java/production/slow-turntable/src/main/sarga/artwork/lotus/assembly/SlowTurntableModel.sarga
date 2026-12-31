@@ -1,0 +1,19 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class SlowTurntableModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("slow-turntable", model -> {
+            model.resource("turntable-scene-turntable-scene-settings", "src/main/resources/measurement-sets/turntable-scene/animated-scene/turntable-scene-settings.json", ResourceKind.FILE);
+            model.resource("turntable-animation-turntable-motion-settings", "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json", ResourceKind.FILE);
+            model.resource("turntable-cameras-turntable-camera-settings", "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json", ResourceKind.FILE);
+            model.resource("animation-rendering-animation-render-settings", "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json", ResourceKind.FILE);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+}

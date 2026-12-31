@@ -1,0 +1,191 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiArguments
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiTarget
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptApiValue
+import aurora.dreamiverse.sarga.authoring.blender.core.execution.BlenderScriptRenderId
+import aurora.dreamiverse.sarga.contracts.core.PlanEntry
+import aurora.dreamiverse.sarga.contracts.core.PlanRecordingRequest
+import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativePath
+import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
+
+internal const val TURNTABLE_RENDER =
+    "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json"
+internal const val TURNTABLE_ROTATION =
+    "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+private const val TURNTABLE_SHOTS =
+    "production/slow-turntable/src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json"
+private const val TURNTABLE_PEDESTAL =
+    "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+private const val TURNTABLE_SCENE = "Lotus Diamond Ring Slow Turntable"
+
+@SourcePlan(
+    id = "lotus-turntable-scene",
+    outputs = ["blend"],
+    inputs = [TURNTABLE_RENDER, TURNTABLE_ROTATION, TURNTABLE_SHOTS, TURNTABLE_PEDESTAL],
+)
+class LotusTurntableStudio : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusTurntableStudio.sarga").run {
+        val rendering = parameters(request, TURNTABLE_RENDER)
+        val motion = parameters(request, TURNTABLE_ROTATION)
+        val cameras = parameters(request, TURNTABLE_SHOTS)
+        val pedestal = parameters(request, TURNTABLE_PEDESTAL)
+        val scene = plan.readApi(origin, bpy("context", "scene"))
+        set(scene, "name", text(TURNTABLE_SCENE))
+        val root = get(scene, "collection")
+        val children = get(root, "children")
+        for ((slot, id) in listOf(
+            "pedestal" to "lotus-ring-velvet-pedestal.collection",
+            "presentation" to "lotus-ring-presentation-effects.collection",
+            "lighting" to "lotus-ring-lighting.collection",
+        )) {
+            call(member(children, "link"), ref(datablock(slot, "collections", id)))
+        }
+        set(scene, "world", ref(datablock("world", "worlds", "lotus_ring.world.studio")))
+        val objects = get(root, "objects")
+        animateRing(objects, motion, pedestal)
+        val markers = get(scene, "timeline_markers")
+        for ((index, shot) in records(cameras, "shots").withIndex()) {
+            val camera = makeCamera(objects, shot, cameras.number("sensor_width_mm"))
+            if (index == 0) set(scene, "camera", ref(camera))
+            val marker = namedCall(markers, "new", text(shot["title"] as String),
+                arguments = mapOf("frame" to number(shot.integer("frame_start"))))
+            set(marker, "camera", ref(camera))
+        }
+        set(scene, "frame_start", number(motion.integer("frame_start")))
+        set(scene, "frame_end", number(motion.integer("frame_end")))
+        applyRenderMeasurements(scene, rendering + mapOf(
+            "file_format" to rendering["frame_format"], "color_depth" to rendering["frame_color_depth"],
+        ))
+        val render = get(scene, "render")
+        set(render, "fps", number(motion.integer("fps")))
+        set(render, "use_motion_blur", BlenderScriptApiValue.Bool(rendering["motion_blur"] as Boolean))
+        set(render, "motion_blur_shutter", BlenderScriptApiValue.Decimal(rendering.number("motion_blur_shutter")))
+        call(member(scene, "frame_set"), number(motion.integer("frame_start")))
+        record(request, "blend", "studio/lotus_diamond_ring_slow_turntable.blend")
+    }
+}
+
+@SourcePlan(id = "lotus-turntable-frames", outputs = ["frames"], inputs = [TURNTABLE_RENDER, TURNTABLE_ROTATION])
+class LotusTurntableFrames : PlanEntry {
+    override fun record(request: PlanRecordingRequest) = LotusStudioScript("LotusTurntableStudio.sarga").run {
+        val rendering = parameters(request, TURNTABLE_RENDER)
+        val motion = parameters(request, TURNTABLE_ROTATION)
+        plan.callApiOperator(origin, name("wm"), name("open_mainfile"), BlenderScriptApiArguments(
+            keywords = mapOf(name("filepath") to ref(plan.artifactPath("studio"))),
+        ))
+        val scene = plan.renderSourceScene(origin, BlenderScriptRenderId(TURNTABLE_SCENE))
+        val directory = rendering["frames_directory"] as String
+        plan.renderAnimation(origin, scene, null, motion.integer("frame_start").toInt(),
+            motion.integer("frame_end").toInt(), PortableRelativePath("$directory/frame-f-p######"))
+        record(request, "frames", directory)
+    }
+}
+
+private fun LotusStudioScript.animateRing(objects: Native, motion: Map<*, *>, pedestal: Map<*, *>) {
+    val placement = records(pedestal, "placements").single { it["id"] == pedestal["default_placement_id"] }
+    val centre = dimensions(placement, "location_xyz_mm")
+    val pivot = dimensions(motion, "root_xyz_mm")
+    val rotor = objectIn(objects, "Lotus Ring Turntable Root")
+    property(rotor, "aurora_entity_id", "lotus_ring.animation.turntable_root")
+    set(rotor, "location", vector(centre.zip(pivot) { position, offset -> position + offset }))
+    set(rotor, "rotation_mode", text("XYZ"))
+    val ring = objectIn(objects, "Lotus Ring Product Placement Root")
+    set(ring, "parent", ref(rotor))
+    set(ring, "location", vector(pivot.map { -it }))
+    set(ring, "rotation_mode", text("XYZ"))
+    set(ring, "rotation_euler", vector(dimensions(placement, "rotation_xyz_degrees", Math::toRadians)))
+    set(ring, "instance_type", text("COLLECTION"))
+    set(ring, "instance_collection", ref(datablock("ring", "collections", "lotus-ring-materials.collection")))
+    val rotation = listOf("X", "Y", "Z").map { axis ->
+        if (axis == motion["rotation_axis"]) motion.number("turns") * 2 * Math.PI else 0.0
+    }
+    animate(rotor, "rotation_euler", motion, listOf(0.0, 0.0, 0.0), rotation,
+        "Lotus Ring Turntable Rotation", motion["interpolation"] as String)
+}
+
+private fun LotusStudioScript.makeCamera(objects: Native, shot: Map<*, *>, sensor: Double): Native {
+    val title = shot["title"] as String
+    val data = call(bpy("data", "cameras", "new"), text("Turntable Camera — $title"))
+    set(data, "lens", BlenderScriptApiValue.Decimal(shot.number("lens_mm")))
+    set(data, "sensor_width", BlenderScriptApiValue.Decimal(sensor))
+    set(data, "clip_start", BlenderScriptApiValue.Decimal(0.001))
+    val camera = objectIn(objects, "Turntable Camera — $title", ref(data))
+    property(camera, "aurora_view_id", shot["id"] as String)
+    property(camera, "aurora_view_title", title)
+    val target = objectIn(objects, "Turntable Target — $title")
+    set(target, "location", vector(dimensions(shot, "target_xyz_mm")))
+    val aim = call(member(get(camera, "constraints"), "new"), text("TRACK_TO"))
+    set(aim, "target", ref(target))
+    set(aim, "track_axis", text("TRACK_NEGATIVE_Z"))
+    set(aim, "up_axis", text("UP_Y"))
+    val focus = objectIn(objects, "Turntable Focus — $title")
+    set(focus, "location", vector(dimensions(shot, "focus_xyz_mm")))
+    val dof = get(data, "dof")
+    set(dof, "use_dof", BlenderScriptApiValue.Bool(true))
+    set(dof, "focus_object", ref(focus))
+    set(dof, "aperture_fstop", BlenderScriptApiValue.Decimal(shot.number("f_stop")))
+    animate(camera, "location", shot, dimensions(shot, "location_start_xyz_mm"),
+        dimensions(shot, "location_end_xyz_mm"), "Turntable Camera — $title Motion", "LINEAR")
+    return camera
+}
+
+private fun LotusStudioScript.animate(
+    target: Native,
+    channel: String,
+    interval: Map<*, *>,
+    first: List<Double>,
+    last: List<Double>,
+    actionName: String,
+    interpolation: String,
+) {
+    for ((frame, value) in listOf(interval.integer("frame_start") to first, interval.integer("frame_end") to last)) {
+        set(target, channel, vector(value))
+        namedCall(target, "keyframe_insert",
+            arguments = mapOf("data_path" to text(channel), "frame" to number(frame)))
+    }
+    val animation = get(target, "animation_data")
+    val action = get(animation, "action")
+    set(action, "name", text(actionName))
+    val layer = item(get(action, "layers"), 0)
+    val strip = item(get(layer, "strips"), 0)
+    val channels = call(member(strip, "channelbag"), ref(get(animation, "action_slot")))
+    plan.forEachApi(origin, get(channels, "fcurves")) { curve ->
+        forEachApi(origin, get(curve, "keyframe_points")) { point -> set(point, "interpolation", text(interpolation)) }
+    }
+}
+
+private fun LotusStudioScript.objectIn(
+    objects: Native,
+    label: String,
+    data: BlenderScriptApiValue = BlenderScriptApiValue.None,
+): Native {
+    val obj = call(bpy("data", "objects", "new"), text(label), data)
+    call(member(objects, "link"), ref(obj))
+    return obj
+}
+
+private fun LotusStudioScript.namedCall(
+    owner: Native,
+    function: String,
+    vararg positional: BlenderScriptApiValue,
+    arguments: Map<String, BlenderScriptApiValue>,
+): Native = plan.callApi(origin, member(owner, function), BlenderScriptApiArguments(
+    positional = positional.toList(), keywords = arguments.mapKeys { (key, _) -> name(key) },
+))
+
+private fun LotusStudioScript.property(owner: Native, key: String, value: String) =
+    plan.writeApi(origin, BlenderScriptApiTarget.Item(owner, text(key)), text(value))
+
+private fun LotusStudioScript.item(owner: Native, index: Long): Native =
+    plan.readApi(origin, BlenderScriptApiTarget.Item(owner, number(index)))
+
+private fun records(values: Map<*, *>, key: String) = (values[key] as List<*>).map { it as Map<*, *> }
+private fun Map<*, *>.integer(key: String) = (this[key] as Number).toLong()
+private fun Map<*, *>.number(key: String) = (this[key] as Number).toDouble()
+private fun number(value: Long) = BlenderScriptApiValue.Integer(value)
+private fun dimensions(values: Map<*, *>, key: String, convert: (Double) -> Double = { it / 1000 }) =
+    (values[key] as List<*>).map { convert((it as Number).toDouble()) }
+private fun vector(values: List<Double>) = BlenderScriptApiValue.Sequence(
+    BlenderScriptApiValue.Sequence.Kind.Tuple, values.map { BlenderScriptApiValue.Decimal(it) },
+)

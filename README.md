@@ -1,52 +1,57 @@
 # Lotus Diamond Ring
 
-`kotlin/` and `java/` are parallel single-module Gradle projects. Both apply the Sarga plugin at the project root and use the same layout for pipeline definitions, storyboard documents, and resources.
+The `kotlin/` and `java/` projects each have their own ring components, assemblies, studio assets, and production libraries. Each library keeps source in `src/main/sarga/` and its measurements in `src/main/resources/measurement-sets/`.
 
-| Path within each project | Source and resources |
+| Path within each dialect | Contents |
 | --- | --- |
-| `src/main/sarga` | Sarga sources written in the project's Kotlin or Java dialect. |
-| `src/main/storyboards` | Technical design and production storyboards, with each board’s YAML, panel images, and source context. |
-| `src/main/resources` | Ring measurements and other production inputs. |
-| `src/main/pipelines` | YAML pipeline declarations for the ring, studio assets, stills, and turntable. |
+| `ring/components/` | Ring band, cup petal, shoulder petal, centre diamond, and petal geometry. |
+| `ring/assemblies/` | Lotus cup and complete ring. The complete ring owns the ring pipeline and design storyboard. |
+| `ring/materials/` | Ring materials and their gold and diamond settings. |
+| `studio-assets/` | Cameras, product and photoshoot lighting, world, and presentation assets. |
+| `production/` | Product still, photoshoot, and slow turntable plans and YAML. The slow turntable owns the production storyboard. |
+| `java/schema-support/` | Java schema types used by the Java libraries. |
 
-Both projects use the same ring measurements, studio and animation inputs, and file-based storyboards. The Java project declares its source-root dialect in the Gradle configuration and the standalone project manifest. Storyboards open through the standalone Sarga Presentation host.
+## Compile and run
 
-## Build and run
-
-Use the installed Sarga SDK from either dialect root. The same selectors are available in both projects.
-
-```sh
-cd kotlin
-sarga compile --target :lotus-m1-ring
-sarga run -pipeline :lotus-m1-ring
-sarga run -pipeline :lotus-m1-studio-assets
-sarga run -pipeline :lotus-product-studio
-sarga run -pipeline :lotus-photoshoot
-sarga run -pipeline :lotus-slow-turntable
-```
-
-From the repository root, select the Java project with:
+Use the installed Sarga SDK and Blender 5.2.3. Commands select either dialect directly. Replace `kotlin` with `java` to use the Java libraries.
 
 ```sh
-sarga -C java compile --target :lotus-m1-ring
-sarga -C java run -pipeline :lotus-m1-ring
+sarga -C kotlin compile --target :center-diamond
+sarga -C kotlin run --component :center-diamond
+sarga -C kotlin compile --target :lotus-m1-ring
+sarga -C kotlin run -pipeline :lotus-m1-ring
 ```
 
-Native runs use Blender 5.2.3 registered with the active SDK. The turntable uses the SDK's Media encoder. Compile prints the saved `.splan` path. Run prints the exact paths of saved outputs. A warm run reuses those paths. Pass `--refresh` to rebuild from the selected inputs.
-
-| Production pipeline | Published outputs |
+| Pipeline | Published output |
 | --- | --- |
-| `:lotus-m1-ring` | `lotus-ring.blend` and the ring component assets |
-| `:lotus-m1-studio-assets` | Eight studio asset `.blend` files |
-| `:lotus-product-studio` | `studio/lotus_diamond_ring_product.blend` and `renders/photoshoots/lotus_diamond_ring_product_visualization.png` |
-| `:lotus-photoshoot` | `studio/lotus_diamond_ring_photoshoot.blend` and eight PNGs in `renders/photoshoots/lotus_ring/` |
-| `:lotus-slow-turntable` | `lotus_diamond_ring_slow_turntable.blend`, the cached PNG sequence, and a silent 12-second `lotus_ring_slow_turntable.mp4` |
+| `:lotus-m1-ring` | `build/results/assets/lotus-ring.blend` and the ring components. |
+| `:lotus-m1-studio-assets` | Eight studio asset files under `build/results/studio/`. |
+| `:lotus-product-studio` | The product scene and visualization PNG. |
+| `:lotus-photoshoot` | The photoshoot scene and eight PNGs. |
+| `:lotus-slow-turntable` | The turntable scene, frame sequence, and 12-second MP4. |
 
-## Replay
+Run the selected pipeline again to reuse its cache. Use `--refresh` as a global Sarga option for a fresh run.
+
+## Centre diamond library packaging
+
+The library JAR contains the centre diamond classes and its JSON and YAML measurement sets. The executable plan JAR carries the code and measurement configuration required to run the component from a separate directory. Both dialects were verified with Home SDK revision `1b86794d5095`.
+
+The declared package tasks and coordinates are:
 
 ```sh
-zsh tools/run-lotus-cli.zsh kotlin ring
-zsh tools/run-lotus-cli.zsh java ring
+./kotlin/gradlew -p kotlin :ring:components:center-diamond:sargaPackage__main
+./java/gradlew -p java :ring:components:center-diamond:sargaPackage__main
 ```
 
-The ring replay runs the YAML selector through the installed SDK and checks the published Blender file with the registered Blender tool. Add `--print-project` after the dialect to see the selected project root. Reports go under `build/cli-replay/`.
+The package output path is `ring/components/center-diamond/build/sarga/targets/main/library/library.jar` under each dialect. The coordinates are `artwork.lotus:lotus-ring-components-center-diamond-kotlin:1.0.0` and `artwork.lotus:lotus-ring-components-center-diamond-java:1.0.0`.
+
+
+To build and run the executable plan JAR outside the checkout:
+
+```sh
+out=$(mktemp -d)
+sarga -C kotlin compile --target :center-diamond --jar "$out/diamond-plan.jar"
+sarga -C "$out" run -jar "$out/diamond-plan.jar"
+```
+
+Use `-C java` in the compile command to build the Java plan JAR.
