@@ -1,76 +1,76 @@
 {
-  "application": "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
+  "application": "project/entrypoints/src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
   "sourceDependencies": {
-    "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
+    "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga": [
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
-    "src/main/sarga/artwork/lotus/models/band/RingBand.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
+    "ring/components/band/src/main/sarga/artwork/lotus/models/band/RingBand.sarga": [
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
-    "src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
+    "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga": [
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
-    "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
+    "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga": [
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
-    "src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
+    "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga": [
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga"
     ],
-    "src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga": [
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga"
+    "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga": [
+      "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga"
     ],
-    "src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga": [
-      "src/main/sarga/artwork/lotus/assembly/LotusBandModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusCupModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusDiamondModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
-      "src/main/sarga/artwork/lotus/assembly/LotusShoulderPetalModel.sarga",
-      "src/main/sarga/artwork/lotus/assembly/Part.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameraView.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameras.sarga",
-      "src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCamerasSchema.sarga",
-      "src/main/sarga/artwork/lotus/cameras/product/ProductCamera.sarga",
-      "src/main/sarga/artwork/lotus/cameras/product/ProductCameraSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/BokehSphere.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentation.sarga",
-      "src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentationSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestal.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestalSchema.sarga",
-      "src/main/sarga/artwork/lotus/effects/velvet/VelvetPlacement.sarga",
-      "src/main/sarga/artwork/lotus/geometry/PetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightMeasurements.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightRow.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100Schema.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/LotusPhotoshootLighting.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110.sarga",
-      "src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110Schema.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/PerMillimetreDensity.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/RingMaterials.sarga",
-      "src/main/sarga/artwork/lotus/materials/ring/RingMaterialsSchema.sarga",
-      "src/main/sarga/artwork/lotus/measurements/LinearRgbaArray.sarga",
-      "src/main/sarga/artwork/lotus/models/band/RingBand.sarga",
-      "src/main/sarga/artwork/lotus/models/band/RingBandSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga",
-      "src/main/sarga/artwork/lotus/models/cup/LotusCupSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga",
-      "src/main/sarga/artwork/lotus/models/cuppetal/CupPetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga",
-      "src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga",
-      "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga",
-      "src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetalSchema.sarga",
-      "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusJavaSchema.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusLibrary.sarga",
-      "src/main/sarga/artwork/lotus/registration/LotusLibraryModel.sarga",
-      "src/main/sarga/artwork/lotus/worlds/studio/StudioWorld.sarga",
-      "src/main/sarga/artwork/lotus/worlds/studio/StudioWorldSchema.sarga"
+    "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingModel.sarga": [
+      "ring/components/band/src/main/sarga/artwork/lotus/assembly/LotusBandModel.sarga",
+      "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly/LotusCupModel.sarga",
+      "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly/LotusCupPetalModel.sarga",
+      "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly/LotusDiamondModel.sarga",
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingAssembly.sarga",
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingAssemblyPart.sarga",
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/LotusRingAssemblySchema.sarga",
+      "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly/LotusShoulderPetalModel.sarga",
+      "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly/Part.sarga",
+      "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameraView.sarga",
+      "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCameras.sarga",
+      "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot/PhotoshootCamerasSchema.sarga",
+      "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product/ProductCamera.sarga",
+      "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product/ProductCameraSchema.sarga",
+      "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation/BokehSphere.sarga",
+      "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentation.sarga",
+      "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation/JewelryPresentationSchema.sarga",
+      "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestal.sarga",
+      "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet/VelvetPedestalSchema.sarga",
+      "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet/VelvetPlacement.sarga",
+      "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry/PetalSchema.sarga",
+      "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightMeasurements.sarga",
+      "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common/StudioLightRow.sarga",
+      "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100.sarga",
+      "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100/StudioLightingV100Schema.sarga",
+      "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110/LotusPhotoshootLighting.sarga",
+      "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110.sarga",
+      "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110/StudioLightingV110Schema.sarga",
+      "ring/materials/src/main/sarga/artwork/lotus/materials/ring/PerMillimetreDensity.sarga",
+      "ring/materials/src/main/sarga/artwork/lotus/materials/ring/RingMaterials.sarga",
+      "ring/materials/src/main/sarga/artwork/lotus/materials/ring/RingMaterialsSchema.sarga",
+      "studio-assets/colour/src/main/sarga/artwork/lotus/measurements/LinearRgbaArray.sarga",
+      "ring/components/band/src/main/sarga/artwork/lotus/models/band/RingBand.sarga",
+      "ring/components/band/src/main/sarga/artwork/lotus/models/band/RingBandSchema.sarga",
+      "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup/LotusCup.sarga",
+      "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup/LotusCupSchema.sarga",
+      "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal/CupPetal.sarga",
+      "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal/CupPetalSchema.sarga",
+      "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga",
+      "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond/CenterDiamondSchema.sarga",
+      "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetal.sarga",
+      "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal/ShoulderPetalSchema.sarga",
+      "project/entrypoints/src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga",
+      "project/registration/src/main/sarga/artwork/lotus/registration/LotusJavaSchema.sarga",
+      "project/registration/src/main/sarga/artwork/lotus/registration/LotusLibrary.sarga",
+      "project/registration/src/main/sarga/artwork/lotus/registration/LotusLibraryModel.sarga",
+      "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio/StudioWorld.sarga",
+      "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio/StudioWorldSchema.sarga"
     ],
-    "src/main/sarga/artwork/lotus/production/LotusComponentApplication.sarga": [
-      "src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga"
+    "project/entrypoints/src/main/sarga/artwork/lotus/production/LotusComponentApplication.sarga": [
+      "project/entrypoints/src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga"
     ]
   },
   "operations": [
