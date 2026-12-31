@@ -550,7 +550,7 @@ finish_report() {
 
 run_java_compile_case() {
     local label="$1" cwd="$2" description="$3"
-    run_sarga "$label" "$cwd" "$description" compile . --dialect java --output build/replay/java
+    run_sarga "$label" "$cwd" "$description" compile --target ":$assembly_id" --output "build/replay/java/$assembly_id.splan"
     if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
         cp -p "$cwd/build/replay/java/$assembly_id.splan" "$prepared/"
     fi
