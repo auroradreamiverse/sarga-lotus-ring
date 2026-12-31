@@ -1,0 +1,12 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class LotusDiamondModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("center-diamond") {
+        resource("center-diamond-diamond-cut-measurements", "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json", ResourceKind.FILE)
+    }
+}

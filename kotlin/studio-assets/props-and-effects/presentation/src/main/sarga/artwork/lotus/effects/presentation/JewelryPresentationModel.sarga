@@ -1,0 +1,12 @@
+package artwork.lotus.effects.presentation
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class JewelryPresentationModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("presentation") {
+        resource("jewelry-presentation-presentation-settings", "src/main/resources/measurement-sets/jewelry-presentation/floor-and-accent/presentation-settings.json", ResourceKind.FILE)
+    }
+}

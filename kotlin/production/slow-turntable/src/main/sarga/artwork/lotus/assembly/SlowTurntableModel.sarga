@@ -1,0 +1,15 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class SlowTurntableModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("slow-turntable") {
+        resource("turntable-scene-turntable-scene-settings", "src/main/resources/measurement-sets/turntable-scene/animated-scene/turntable-scene-settings.json", ResourceKind.FILE)
+        resource("turntable-animation-turntable-motion-settings", "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json", ResourceKind.FILE)
+        resource("turntable-cameras-turntable-camera-settings", "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json", ResourceKind.FILE)
+        resource("animation-rendering-animation-render-settings", "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json", ResourceKind.FILE)
+    }
+}

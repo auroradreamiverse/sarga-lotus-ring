@@ -1,0 +1,259 @@
+---
+schemaVersion: 3
+metadata:
+  id: art-a01-lotus-ring-design
+  title: ART A01 Lotus Ring Design
+  description: ART A01 design reference
+  revision: 1.0.0
+  subject:
+    namespace: artwork.lotus.product
+    id: lotus-diamond-ring
+    version: 1.0.0
+  specification:
+    type: sarga.storyboard.technical-design-spec@1
+    value:
+      views:
+      - id: view-07f76
+        entryId: entry-07f76
+        role: whole
+        partId:
+        variantId:
+      - id: view-78a82
+        entryId: entry-78a82
+        role: front
+        partId:
+        variantId:
+      - id: view-0f6f3
+        entryId: entry-0f6f3
+        role: profile
+        partId:
+        variantId:
+      - id: view-3fa19
+        entryId: entry-3fa19
+        role: orthographic
+        partId:
+        variantId:
+      - id: view-7be80
+        entryId: entry-7be80
+        role: detail
+        partId:
+        variantId:
+      - id: view-b3f9d
+        entryId: entry-b3f9d
+        role: detail
+        partId:
+        variantId:
+      - id: view-a4804
+        entryId: entry-a4804
+        role: whole
+        partId:
+        variantId:
+      - id: view-3d970
+        entryId: entry-3d970
+        role: front
+        partId:
+        variantId:
+      - id: view-9729b
+        entryId: entry-9729b
+        role: profile
+        partId:
+        variantId:
+      - id: view-52691
+        entryId: entry-52691
+        role: orthographic
+        partId:
+        variantId:
+      - id: view-4a555
+        entryId: entry-4a555
+        role: detail
+        partId:
+        variantId:
+      - id: view-78758
+        entryId: entry-78758
+        role: detail
+        partId:
+        variantId:
+      requiredViews:
+      - whole
+      - front
+      - profile
+      - orthographic
+      - detail
+      variants: []
+      dimensions: []
+      detailLinks: []
+      partLinks: []
+      interfaces: []
+      directionRefs: []
+groups:
+- id: design-reference
+  title: ART A01 design reference
+- id: definitive-assembly
+  title: Definitive dimensioned assembly
+  parent: design-reference
+  description: 'Master geometry: six-petal 360-degree lotus cup, one shoulder petal
+    per side, softened oval comfort-fit shank, resolved dimensional baseline.'
+- id: front-orthographic
+  title: Front orthographic
+  parent: design-reference
+  description: Front orthographic camera reprojection of the definitive assembly geometry.
+- id: right-side-orthographic
+  title: Right-side orthographic
+  parent: design-reference
+  description: Strict 90-degree right-side orthographic elevation. All six cup petals
+    and the single visible downward shoulder petal originate independently from the
+    common cup-bottom circumference; the shoulder uses the same sculpted lotus-petal
+    construction as the cup petals.
+- id: top-orthographic
+  title: Top orthographic
+  parent: design-reference
+  description: Strict overhead orthographic projection. Six equal cup petals originate
+    independently at 60-degree positions on the common cup-bottom circumference; two
+    mirrored shoulder petals use the same sculpted lotus construction.
+- id: light-path-section
+  title: Light-path section A-A
+  parent: design-reference
+  description: Longitudinal Section A-A through the stone, seat, lotus cup, open gallery,
+    shoulders, and comfort-fit shank, including section hatching, culet and metal
+    clearances, and optical light paths.
+- id: lotus-shoulder-detail
+  title: Lotus shoulder construction detail
+  parent: design-reference
+  description: Enlarged bilateral construction detail showing the shared cup-bottom
+    root circumference, six independent cup-petal roots, matching sculpted shoulder
+    petals, shoulder sections, spread, and R1.5 shoulder-to-shank blends.
+panels:
+- id: entry-07f76
+  group: definitive-assembly
+  image: media/art_a01_01_definitive_assembly.png
+  caption: Definitive dimensioned assembly
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-78a82
+  group: front-orthographic
+  image: media/art_a01_02_front_orthographic.png
+  caption: Front orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-0f6f3
+  group: right-side-orthographic
+  image: media/art_a01_03_right_side_orthographic.png
+  caption: Right-side orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-3fa19
+  group: top-orthographic
+  image: media/art_a01_04_top_orthographic.png
+  caption: Top orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-7be80
+  group: light-path-section
+  image: media/art_a01_05_light_path_section.png
+  caption: Light-path section A-A
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-b3f9d
+  group: lotus-shoulder-detail
+  image: media/art_a01_06_lotus_shoulder_detail.png
+  caption: Lotus shoulder construction detail
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-a4804
+  group: definitive-assembly
+  image: media/art_a01_01_definitive_assembly.png
+  caption: Definitive dimensioned assembly
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-3d970
+  group: front-orthographic
+  image: media/art_a01_02_front_orthographic.png
+  caption: Front orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-9729b
+  group: right-side-orthographic
+  image: media/art_a01_03_right_side_orthographic.png
+  caption: Right-side orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-52691
+  group: top-orthographic
+  image: media/art_a01_04_top_orthographic.png
+  caption: Top orthographic
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-4a555
+  group: light-path-section
+  image: media/art_a01_05_light_path_section.png
+  caption: Light-path section A-A
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+- id: entry-78758
+  group: lotus-shoulder-detail
+  image: media/art_a01_06_lotus_shoulder_detail.png
+  caption: Lotus shoulder construction detail
+  notes:
+    action: Preserve the source sketch exactly.
+  hold:
+    tag: duration
+    value:
+      numerator: '3'
+      denominator: '1'
+timing:
+  mode: static

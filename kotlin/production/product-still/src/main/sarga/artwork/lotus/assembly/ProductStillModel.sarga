@@ -1,0 +1,13 @@
+package artwork.lotus.assembly
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider
+
+class ProductStillModel : CreativeModelProvider {
+    override fun buildModel(context: CreativeContext): CreativeModel = context.model("product-still") {
+        resource("product-scene-product-scene-settings", "src/main/resources/measurement-sets/product-scene/hero-scene/product-scene-settings.json", ResourceKind.FILE)
+        resource("product-rendering-product-render-settings", "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json", ResourceKind.FILE)
+    }
+}

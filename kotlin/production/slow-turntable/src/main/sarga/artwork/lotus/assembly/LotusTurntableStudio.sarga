@@ -10,13 +10,13 @@ import aurora.dreamiverse.sarga.contracts.core.resources.model.PortableRelativeP
 import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
 
 internal const val TURNTABLE_RENDER =
-    "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json"
+    "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json"
 internal const val TURNTABLE_ROTATION =
-    "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
+    "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json"
 private const val TURNTABLE_SHOTS =
-    "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json"
+    "production/slow-turntable/src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json"
 private const val TURNTABLE_PEDESTAL =
-    "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+    "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
 private const val TURNTABLE_SCENE = "Lotus Diamond Ring Slow Turntable"
 
 @SourcePlan(

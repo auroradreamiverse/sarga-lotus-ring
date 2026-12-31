@@ -1,0 +1,212 @@
+---
+schemaVersion: 3
+metadata:
+  id: lotus-ring-production
+  title: Lotus Diamond Ring Production
+  description: ''
+  revision: 1.0.0
+  subject:
+    namespace: artwork.lotus.product
+    id: lotus-diamond-ring
+    version: 1.0.0
+  specification:
+    type: sarga.storyboard.narrative-sequence-spec@1
+    value:
+      views:
+      - id: view-16542
+        entryId: entry-16542
+        role: profile
+        partId:
+        variantId:
+      - id: view-96abf
+        entryId: entry-96abf
+        role: detail
+        partId:
+        variantId:
+      - id: view-81b1b
+        entryId: entry-81b1b
+        role: detail
+        partId:
+        variantId:
+      requiredViews: []
+      shotLinks: []
+      continuityLinks: []
+      directionRefs: []
+groups:
+- id: product-hero
+  title: Product visualization hero
+- id: product-010-hero
+  title: Lotus diamond ring product hero
+  parent: product-hero
+- id: photoshoot-coverage
+  title: Eight-view velvet photoshoot
+- id: studio-010-wide-center
+  title: Wide center establishing
+  parent: photoshoot-coverage
+- id: studio-020-wide-corner
+  title: Wide corner editorial
+  parent: photoshoot-coverage
+- id: studio-030-medium-hero
+  title: Medium center hero
+  parent: photoshoot-coverage
+- id: studio-040-corner-profile
+  title: Medium corner profile
+  parent: photoshoot-coverage
+- id: studio-050-top-down
+  title: Top-down velvet composition
+  parent: photoshoot-coverage
+- id: studio-060-low-edge
+  title: Low block-edge hero
+  parent: photoshoot-coverage
+- id: macro-070-diamond-cup
+  title: Diamond and cup macro
+  parent: photoshoot-coverage
+- id: macro-080-lotus-shoulder
+  title: Lotus shoulder macro
+  parent: photoshoot-coverage
+- id: slow-turntable
+  title: Slow turntable film
+- id: turntable-010-full-orbit
+  title: Full slow turntable orbit
+  parent: slow-turntable
+panels:
+- id: entry-c9a05
+  group: product-010-hero
+  image: media/product_hero_key.png
+  caption: Lotus diamond ring product hero
+  notes:
+    framing: Centered ring with readable lotus cup and diamond hierarchy.
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-af371
+  group: studio-010-wide-center
+  image: media/photoshoot_01_wide_center.png
+  caption: Wide center establishing
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-a3ba5
+  group: studio-020-wide-corner
+  image: media/photoshoot_02_wide_corner.png
+  caption: Wide corner editorial
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-5a7e2
+  group: studio-030-medium-hero
+  image: media/photoshoot_03_medium_hero.png
+  caption: Medium center hero
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-16542
+  group: studio-040-corner-profile
+  image: media/photoshoot_04_corner_profile.png
+  caption: Medium corner profile
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-7247c
+  group: studio-050-top-down
+  image: media/photoshoot_05_top_down.png
+  caption: Top-down velvet composition
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-dceb2
+  group: studio-060-low-edge
+  image: media/photoshoot_06_low_edge.png
+  caption: Low block-edge hero
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-96abf
+  group: macro-070-diamond-cup
+  image: media/photoshoot_07_diamond_cup.png
+  caption: Diamond and cup macro
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-81b1b
+  group: macro-080-lotus-shoulder
+  image: media/photoshoot_08_lotus_shoulder.png
+  caption: Lotus shoulder macro
+  hold:
+    tag: duration
+    value:
+      numerator: '21'
+      denominator: '500'
+- id: entry-f2305
+  group: turntable-010-full-orbit
+  image: media/turntable_01_wide.png
+  caption: Wide velvet establishing
+  notes:
+    camera: Four connected camera phases over frames 1 through 288.
+  hold:
+    tag: duration
+    value:
+      numerator: '12'
+      denominator: '5'
+- id: entry-08d0b
+  group: turntable-010-full-orbit
+  image: media/turntable_02_orbit.png
+  caption: Medium ring orbit
+  notes:
+    camera: Four connected camera phases over frames 1 through 288.
+  hold:
+    tag: duration
+    value:
+      numerator: '12'
+      denominator: '5'
+- id: entry-24057
+  group: turntable-010-full-orbit
+  image: media/turntable_03_macro.png
+  caption: Diamond macro
+  notes:
+    camera: Four connected camera phases over frames 1 through 288.
+  hold:
+    tag: duration
+    value:
+      numerator: '12'
+      denominator: '5'
+- id: entry-1ae95
+  group: turntable-010-full-orbit
+  image: media/turntable_04_finale.png
+  caption: Low block finale
+  notes:
+    camera: Four connected camera phases over frames 1 through 288.
+  hold:
+    tag: duration
+    value:
+      numerator: '12'
+      denominator: '5'
+- id: entry-fdd30
+  group: turntable-010-full-orbit
+  image: media/turntable_05_finale_end.png
+  caption: Low block finale end
+  notes:
+    camera: Four connected camera phases over frames 1 through 288.
+  hold:
+    tag: duration
+    value:
+      numerator: '12'
+      denominator: '5'
+timing:
+  mode: static

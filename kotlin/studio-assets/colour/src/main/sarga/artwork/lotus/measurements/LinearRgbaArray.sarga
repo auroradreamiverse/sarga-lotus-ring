@@ -21,7 +21,7 @@ import aurora.dreamiverse.sarga.libraries.contracts.blender.LinearRgba
  * The descriptor pins the red, green, blue, and alpha channel order. Invalid array length, nonnumeric
  * channels, and values beyond finite binary64 retain their exact source field in the diagnostic.
  */
-internal object LinearRgbaArray : SchemaType<LinearRgba> {
+object LinearRgbaArray : SchemaType<LinearRgba> {
     private const val ID = "artwork.lotus.linear-rgba-array"
     override val identity =
         SchemaTypeIdentity(

@@ -1,0 +1,108 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-assembly
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameter_revision: consume-component-outputs-shoulder-contact-v1
+  component:
+    id: lotus_ring_assembly
+    type: assemblies
+    builder: LotusRingAssemblyBuilder
+    design_id: ART_A01
+    output_file: assets/products/lotus_diamond_ring/lotus_diamond_ring_assembly.blend
+  components:
+  - builder: RingBandBuilder
+    component_id: lotus-ring-band
+    component_type: models
+    parameters: _aurora_platform/measurements/lotus-ring-band/1.0.0/production.json
+    output: assets/products/lotus_diamond_ring/components/ring_band.blend
+    entity_ids:
+    - lotus_ring.band
+  - builder: LotusCupBuilder
+    component_id: lotus-ring-cup
+    component_type: models
+    parameters: _aurora_platform/measurements/lotus-ring-cup/1.0.0/production.json
+    output: assets/products/lotus_diamond_ring/components/lotus_cup.blend
+    entity_ids:
+    - lotus_ring.cup.lower_ring
+    - lotus_ring.cup.upper_ring
+    - lotus_ring.cup.diamond_seat
+    - lotus_ring.cup_petal.030
+    - lotus_ring.cup_petal.090
+    - lotus_ring.cup_petal.150
+    - lotus_ring.cup_petal.210
+    - lotus_ring.cup_petal.270
+    - lotus_ring.cup_petal.330
+  - builder: PetalBuilder
+    component_id: lotus-shoulder-petal
+    component_type: models
+    parameters: _aurora_platform/measurements/lotus-shoulder-petal/1.0.0/production.json
+    output: assets/products/lotus_diamond_ring/components/shoulder_petal.blend
+    entity_ids:
+    - lotus_ring.petal.prototype.shoulder
+  - builder: CenterDiamondBuilder
+    component_id: lotus-center-diamond
+    component_type: models
+    parameters: _aurora_platform/measurements/lotus-center-diamond/1.0.0/production.json
+    output: assets/products/lotus_diamond_ring/components/center_diamond.blend
+    entity_ids:
+    - lotus_ring.center_stone
+  setting_placement:
+    band_entity_id: lotus_ring.band
+    lower_cup_ring_entity_id: lotus_ring.cup.lower_ring
+    translated_component_ids:
+    - lotus-ring-cup
+    - lotus-center-diamond
+    contact_y_mm: 0.0
+    contact_ray_start_z_mm: 100.0
+    attachment_rule: lower_cup_support_ring_bottom_tangent_to_band_upper_surface
+  shoulder_placement:
+    source_component_id: lotus-shoulder-petal
+    source_entity_id: lotus_ring.petal.prototype.shoulder
+    band_entity_id: lotus_ring.band
+    cup_root_entity_id: lotus_ring.cup.lower_ring
+    sides:
+    - right
+    - left
+    surface_facing_direction:
+    - 0.0
+    - 0.0
+    - 1.0
+    rotation_about_centerline_deg: 90.0
+    width_axis_rule: petal_lateral_axis_is_parallel_to_Y
+    surface_rule: decorated_petal_face_points_upward_toward_positive_Z
+    contact_y_mm: 0.0
+    contact_ray_start_z_mm: 100.0
+    contact_search_x_mm:
+    - 2.0
+    - 7.5
+    contact_search_samples: 2048
+    contact_refinement_steps: 20
+    maximum_contact_error_mm: 0.01
+    longitudinal_fit: preserve_consumed_curved_shoulder_petal_scale
+    root_rule: lower_cup_support_ring_centerline_at_positive_or_negative_X
+    tip_rule: nearest_band_upper_shoulder_surface_reached_by_the_unscaled_cup_petal
+    preserve_source_mesh: true
+    mirror_about_yz_plane: true
+  composition:
+    mode: consume_generated_blend_outputs
+    preserve_source_component_ids: true
+    rebuild_components_inside_assembly: false
+    materials: null
+    lighting: null
+    effects: null
+    camera: null
+    rendering: null
+  validation:
+    required_component_output_count: 4
+    expected_assembly_object_count: 13
+    shoulder_petal_count: 2
+    cup_attached_to_band: true
+    shoulder_matches_cup_petal_size: true
+    shoulder_curve_is_measurement_driven: true
+    linear_tolerance_mm: 0.01
+    contact_tolerance_mm: 0.01
+    source_outputs_are_immutable: true

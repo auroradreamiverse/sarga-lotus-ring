@@ -1,0 +1,35 @@
+pipeline: lotus-product-studio
+steps:
+  - id: ring
+    pipeline: lotus-m1-ring
+    outputs:
+      assembly.component: {path: build/results/assets/lotus-ring.blend}
+  - id: materials
+    assembly: ring-materials
+    inputs:
+      assembly: {step: ring, output: assembly.component}
+    outputs:
+      component: {path: build/results/studio/lotus-ring-materials.blend}
+  - id: studio-assets
+    pipeline: lotus-m1-studio-assets
+    outputs:
+      product-lighting.component: {path: build/results/studio/product-lighting.blend}
+      product-camera.collection: {path: build/results/studio/product-camera.blend}
+      studio-world.component: {path: build/results/studio/studio-world.blend}
+      jewelry-presentation.component: {path: build/results/studio/jewelry-presentation.blend}
+  - id: studio
+    assembly: lotus-product-scene
+    inputs:
+      ring: {step: materials, output: component}
+      lighting: {step: studio-assets, output: product-lighting.component}
+      camera: {step: studio-assets, output: product-camera.collection}
+      world: {step: studio-assets, output: studio-world.component}
+      presentation: {step: studio-assets, output: jewelry-presentation.component}
+    outputs:
+      blend: {path: build/results/studio/lotus_diamond_ring_product.blend}
+  - id: still
+    component: lotus-product-still
+    inputs:
+      studio: {step: studio, output: blend}
+    outputs:
+      image: {path: build/results/renders/photoshoots/lotus_diamond_ring_product_visualization.png}

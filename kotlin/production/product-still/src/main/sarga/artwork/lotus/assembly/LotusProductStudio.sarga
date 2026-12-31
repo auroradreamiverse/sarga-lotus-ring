@@ -24,7 +24,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 private const val LOTUS_PRODUCT_RENDER_SETTINGS =
-    "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
+    "production/product-still/src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json"
 private const val PRODUCT_SCENE = "Lotus Diamond Ring Product"
 private const val PRODUCT_BLEND = "studio/lotus_diamond_ring_product.blend"
 private const val PRODUCT_PNG = "renders/photoshoots/lotus_diamond_ring_product_visualization.png"
@@ -68,9 +68,9 @@ class LotusProductStill : PlanEntry {
     }
 }
 
-internal typealias Native = BlenderScriptRef<BlenderScriptValue.Native>
+typealias Native = BlenderScriptRef<BlenderScriptValue.Native>
 
-internal class LotusStudioScript(source: String) {
+class LotusStudioScript(source: String) {
     val origin = BlenderScriptOrigin("Lotus studio", "Compose the authored studio", source)
     val plan = BlenderScriptPlan.Builder()
 

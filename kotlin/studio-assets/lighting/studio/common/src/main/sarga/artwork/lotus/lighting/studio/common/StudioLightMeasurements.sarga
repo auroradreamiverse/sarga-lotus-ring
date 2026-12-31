@@ -61,7 +61,7 @@ abstract class StudioLightMeasurements(
     private val world = CoordinateSpaceId("world")
     private val xAxis = constant(Direction3.of(Vec3(1.0, 0.0, 0.0)))
     private val zAxis = constant(Direction3.of(Vec3(0.0, 0.0, 1.0)))
-    internal val lightRecord = RecordType(StudioLightRow::class)
+    val lightRecord = RecordType(StudioLightRow::class)
     val targetXyzMm = required("values.parameters.target_xyz_mm", ListType(millimetres, 3L, 3L))
     val lights = required("values.parameters.lights", ListType(lightRecord, 1L))
     private val targetPoint =

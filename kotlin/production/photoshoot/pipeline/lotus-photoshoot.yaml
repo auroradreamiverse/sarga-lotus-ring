@@ -1,0 +1,47 @@
+pipeline: lotus-photoshoot
+steps:
+  - id: ring
+    pipeline: lotus-m1-ring
+    outputs:
+      assembly.component: {path: build/results/assets/lotus-ring.blend}
+  - id: materials
+    assembly: ring-materials
+    inputs:
+      assembly: {step: ring, output: assembly.component}
+    outputs:
+      component: {path: build/results/studio/lotus-ring-materials.blend}
+  - id: pedestal
+    component: velvet-pedestal
+    outputs:
+      component: {path: build/results/studio/lotus-velvet-pedestal.blend}
+  - id: studio-assets
+    pipeline: lotus-m1-studio-assets
+    outputs:
+      photoshoot-lighting.component: {path: build/results/studio/photoshoot-lighting.blend}
+      photoshoot-cameras.collection: {path: build/results/studio/photoshoot-cameras.blend}
+      studio-world.component: {path: build/results/studio/studio-world.blend}
+      jewelry-presentation.component: {path: build/results/studio/jewelry-presentation.blend}
+  - id: studio
+    assembly: lotus-photoshoot-scene
+    inputs:
+      ring: {step: materials, output: component}
+      pedestal: {step: pedestal, output: component}
+      lighting: {step: studio-assets, output: photoshoot-lighting.component}
+      cameras: {step: studio-assets, output: photoshoot-cameras.collection}
+      world: {step: studio-assets, output: studio-world.component}
+      presentation: {step: studio-assets, output: jewelry-presentation.component}
+    outputs:
+      blend: {path: build/results/studio/lotus_diamond_ring_photoshoot.blend}
+  - id: stills
+    component: lotus-photoshoot-stills
+    inputs:
+      studio: {step: studio, output: blend}
+    outputs:
+      shot-01: {path: build/results/renders/photoshoots/lotus_ring/01_wide_center_establishing.png}
+      shot-02: {path: build/results/renders/photoshoots/lotus_ring/02_wide_corner_editorial.png}
+      shot-03: {path: build/results/renders/photoshoots/lotus_ring/03_medium_center_hero.png}
+      shot-04: {path: build/results/renders/photoshoots/lotus_ring/04_medium_corner_profile.png}
+      shot-05: {path: build/results/renders/photoshoots/lotus_ring/05_top_down_velvet_composition.png}
+      shot-06: {path: build/results/renders/photoshoots/lotus_ring/06_low_block_edge_hero.png}
+      shot-07: {path: build/results/renders/photoshoots/lotus_ring/07_diamond_cup_macro.png}
+      shot-08: {path: build/results/renders/photoshoots/lotus_ring/08_lotus_shoulder_macro.png}

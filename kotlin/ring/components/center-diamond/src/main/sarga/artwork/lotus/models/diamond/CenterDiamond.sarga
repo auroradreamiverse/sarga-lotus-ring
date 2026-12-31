@@ -136,7 +136,7 @@ class CenterDiamond : ArtistBlenderComponent<CenterDiamondSchema>(CenterDiamondS
     }
 }
 
-private const val diamondMeasurements = "src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
+private const val diamondMeasurements = "ring/components/center-diamond/src/main/resources/measurement-sets/center-diamond/faceted-stone/diamond-cut-measurements.json"
 
 /**
  * Registers the center-diamond author with its exact schema, version, and native metadata policy.

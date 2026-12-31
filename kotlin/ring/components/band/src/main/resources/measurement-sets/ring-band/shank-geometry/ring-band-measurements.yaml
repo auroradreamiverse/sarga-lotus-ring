@@ -1,0 +1,208 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-band
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  coordinate_system:
+    handedness: right_handed
+    length_unit: millimeter
+    angle_unit: degree
+    origin: center_of_inner_opening
+    axes:
+      x: ring left to right in front view
+      y: ring axial direction, positive toward front
+      z: ring bottom to setting in front view
+    ring_plane: XZ
+    angle_convention:
+      plane: XZ
+      zero_axis: +X
+      positive_direction: counterclockwise_toward_+Z
+      front: 90.0
+      left: 180.0
+      bottom: 270.0
+      right: 0.0
+  generation:
+    deterministic: true
+    random_seed: 0
+    apply_object_transforms: true
+    merge_distance_mm: 0.001
+    surface_tolerance_mm: 0.01
+    angular_tolerance_deg: 0.1
+    mesh_resolution:
+      band_path_segments: 256
+      band_section_segments: 32
+      cup_rim_segments: 192
+      petal_longitudinal_segments: 64
+      petal_transverse_segments: 32
+      stone_radial_segments: 128
+    symmetry:
+      mirror_x: true
+      mirror_y: true
+      cup_rotational_order: 6
+  component:
+    id: lotus_ring_band
+    type: models
+    builder: RingBandBuilder
+    design_id: ART_A01
+    output_file: assets/products/lotus_diamond_ring/components/ring_band.blend
+  parameters:
+    band:
+      style: softened_oval_comfort_fit
+      plane: XZ
+      inner_opening:
+        curve: superellipse
+        center_mm:
+        - 0.0
+        - 0.0
+        width_mm: 18.2
+        height_mm: 16.8
+        semi_axis_x_mm: 9.1
+        semi_axis_z_mm: 8.4
+        exponent: 2.35
+        parameterization: x=a*sign(cos(t))*abs(cos(t))^(2/n); z=b*sign(sin(t))*abs(sin(t))^(2/n)
+        parameter_range_deg:
+        - 0.0
+        - 360.0
+        exponent_status: derived_modeling_decision
+      outer_envelope:
+        curve: superellipse
+        center_mm:
+        - 0.0
+        - 0.0
+        width_mm: 21.5
+        height_mm: 19.9
+        semi_axis_x_mm: 10.75
+        semi_axis_z_mm: 9.95
+        exponent: 2.35
+        parameterization: x=a*sign(cos(t))*abs(cos(t))^(2/n); z=b*sign(sin(t))*abs(sin(t))^(2/n)
+        parameter_range_deg:
+        - 0.0
+        - 360.0
+        exponent_status: derived_modeling_decision
+      hard_boundary_rule: The generated band must match both superellipse boundaries in the XZ projection
+        before section rounding is applied.
+      proportion_basis:
+        center_stone_diameter_mm: 5.2
+        cup_upper_outer_diameter_mm: 7.4
+        side_radial_thickness_mm: 1.65
+        top_and_bottom_radial_thickness_mm: 1.55
+        side_thickness_to_stone_diameter_ratio: 0.3173076923
+        top_thickness_to_cup_diameter_ratio: 0.2094594595
+        maximum_axial_width_to_cup_diameter_ratio: 0.3783783784
+        rule: Keep the visible shank subordinate to the 5.2 mm stone and 7.4 mm cup while retaining a
+          practical jewelry section.
+      base_section:
+        axial_width_y_mm: 1.8
+        radial_thickness_mm: 1.55
+        profile: comfort_fit_rounded_rectangle
+        inside_radius_mm: 0.7
+        outer_crown_radius_mm: 0.45
+        edge_radius_mm: 0.18
+        outer_crown_radius_status: derived_modeling_decision
+        edge_radius_status: derived_modeling_decision
+        cross_section_superellipse_exponent: 4.5
+        cross_section_superellipse_exponent_status: derived_from_rounded_rectangle_profile
+      section_interpolation:
+        method: periodic_cubic_catmull_rom
+        tension: 0.0
+        preserve_station_values: true
+        mirror_about_xz_centerline: true
+        mirror_about_yz_centerline: true
+      section_stations:
+      - angle_deg: 0.0
+        region: right_side
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 30.0
+        region: right_transition
+        axial_width_y_mm: 2.1
+        nominal_radial_thickness_mm: 1.6
+      - angle_deg: 45.0
+        region: right_shoulder_max
+        axial_width_y_mm: 2.6
+        nominal_radial_thickness_mm: 1.7
+      - angle_deg: 60.0
+        region: right_setting_transition
+        axial_width_y_mm: 2.8
+        nominal_radial_thickness_mm: 1.75
+      - angle_deg: 90.0
+        region: top_bridge
+        axial_width_y_mm: 2.8
+        nominal_radial_thickness_mm: 1.75
+      - angle_deg: 120.0
+        region: left_setting_transition
+        axial_width_y_mm: 2.8
+        nominal_radial_thickness_mm: 1.75
+      - angle_deg: 135.0
+        region: left_shoulder_max
+        axial_width_y_mm: 2.6
+        nominal_radial_thickness_mm: 1.7
+      - angle_deg: 150.0
+        region: left_transition
+        axial_width_y_mm: 2.1
+        nominal_radial_thickness_mm: 1.6
+      - angle_deg: 180.0
+        region: left_side
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 210.0
+        region: left_lower_quarter
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 225.0
+        region: left_lower_transition
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 240.0
+        region: left_bottom_transition
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 270.0
+        region: bottom
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 300.0
+        region: right_bottom_transition
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 315.0
+        region: right_lower_transition
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      - angle_deg: 330.0
+        region: right_lower_quarter
+        axial_width_y_mm: 1.8
+        nominal_radial_thickness_mm: 1.55
+      shoulder_to_shank_blend:
+        minimum_radius_mm: 1.5
+        continuity: G2
+        no_visible_seam: true
+  construction_constraints:
+    contains_only:
+    - plain_softened_oval_shank
+    excludes:
+    - cup
+    - petals
+    - diamond
+    - materials
+    - lighting
+    - effects
+    - camera
+    - rendering
+    preserve_inner_and_outer_xz_envelopes: true
+  validation:
+    inner_opening_mm:
+    - 18.2
+    - 16.8
+    outer_envelope_mm:
+    - 21.5
+    - 19.9
+    base_section_mm:
+    - 1.8
+    - 1.55
+    shoulder_section_max_mm:
+    - 2.8
+    - 1.75

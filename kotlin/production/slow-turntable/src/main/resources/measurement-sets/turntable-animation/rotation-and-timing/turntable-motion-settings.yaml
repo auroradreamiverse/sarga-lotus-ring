@@ -1,0 +1,34 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-turntable-animation
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameters:
+    fps: 24
+    frame_start: 1
+    frame_end: 288
+    duration_seconds: 12.0
+    rotation_axis: Z
+    turns: 1.0
+    interpolation: LINEAR
+    root_xyz_mm:
+    - 0.0
+    - 0.0
+    - 0.0
+    animated_entities:
+    - lotus_ring.band
+    - lotus_ring.cup.lower_ring
+    - lotus_ring.cup.upper_ring
+    - lotus_ring.cup.diamond_seat
+    - lotus_ring.cup_petal.030
+    - lotus_ring.cup_petal.090
+    - lotus_ring.cup_petal.150
+    - lotus_ring.cup_petal.210
+    - lotus_ring.cup_petal.270
+    - lotus_ring.cup_petal.330
+    - lotus_ring.shoulder_petal.left
+    - lotus_ring.shoulder_petal.right
+    - lotus_ring.center_stone

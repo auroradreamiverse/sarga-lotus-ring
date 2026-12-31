@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-lighting",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "target_xyz_mm": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "lights": [
+        {
+          "id": "key",
+          "location_xyz_mm": [
+            22.0,
+            -26.0,
+            31.0
+          ],
+          "energy_w": 52000.0,
+          "shape": "RECTANGLE",
+          "size_mm": 15.0,
+          "size_y_mm": 7.0,
+          "color_rgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "id": "fill",
+          "location_xyz_mm": [
+            -25.0,
+            -18.0,
+            20.0
+          ],
+          "energy_w": 30000.0,
+          "shape": "RECTANGLE",
+          "size_mm": 18.0,
+          "size_y_mm": 9.0,
+          "color_rgb": [
+            0.95,
+            0.98,
+            1.0
+          ]
+        },
+        {
+          "id": "rim",
+          "location_xyz_mm": [
+            10.0,
+            18.0,
+            29.0
+          ],
+          "energy_w": 64000.0,
+          "shape": "RECTANGLE",
+          "size_mm": 12.0,
+          "size_y_mm": 5.0,
+          "color_rgb": [
+            1.0,
+            0.98,
+            0.95
+          ]
+        },
+        {
+          "id": "front",
+          "location_xyz_mm": [
+            0.0,
+            -24.0,
+            1.0
+          ],
+          "energy_w": 38000.0,
+          "shape": "RECTANGLE",
+          "size_mm": 14.0,
+          "size_y_mm": 7.0,
+          "color_rgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    }
+  }
+}

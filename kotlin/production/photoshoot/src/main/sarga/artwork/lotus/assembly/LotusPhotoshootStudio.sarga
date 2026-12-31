@@ -12,9 +12,9 @@ import aurora.dreamiverse.sarga.contracts.core.serialization.operation.Canonical
 import aurora.dreamiverse.sarga.libraries.foundation.plan.SourcePlan
 
 private const val PHOTO_RENDER =
-    "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json"
+    "production/photoshoot/src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json"
 private const val PHOTO_PEDESTAL =
-    "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
+    "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json"
 private const val PHOTO_BLEND = "studio/lotus_diamond_ring_photoshoot.blend"
 private const val PRODUCT_ROOT = "Lotus Ring Product Placement Root"
 
