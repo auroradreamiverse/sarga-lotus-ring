@@ -1,0 +1,32 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-animation-rendering
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameters:
+    engine: CYCLES
+    resolution_x_px: 720
+    resolution_y_px: 720
+    resolution_percentage: 100
+    samples: 24
+    adaptive_sampling: true
+    adaptive_threshold: 0.012
+    denoising: true
+    max_bounces: 14
+    transmission_bounces: 10
+    transparent_bounces: 8
+    motion_blur: true
+    motion_blur_shutter: 0.25
+    view_transform: AgX
+    look: AgX - Medium High Contrast
+    frame_format: PNG
+    frame_color_depth: '8'
+    frames_directory: renders/animations/lotus_ring_slow_turntable_frames
+    video_codec: libx264
+    video_pixel_format: yuv420p
+    video_crf: 18
+    cleanup_frames_after_encoding: true
+    output_file: renders/animations/lotus_ring_slow_turntable.mp4

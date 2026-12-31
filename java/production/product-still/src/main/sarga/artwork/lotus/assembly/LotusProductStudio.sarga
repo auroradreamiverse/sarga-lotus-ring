@@ -34,7 +34,7 @@ import kotlin.Unit;
 @SourcePlan(id = "lotus-product-scene", outputs = {"blend"}, inputs = {LotusProductStudio.SETTINGS})
 public final class LotusProductStudio implements PlanEntry {
     static final String SETTINGS =
-        "src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json";
+        "production/product-still/src/main/resources/measurement-sets/product-rendering/still-output/product-render-settings.json";
 
     @Override
     public SargaResult<PlanRecordingResult> record(PlanRecordingRequest request) {

@@ -1,0 +1,12 @@
+package artwork.lotus.geometry;
+
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class PetalGeometryModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("petal-geometry", model -> kotlin.Unit.INSTANCE);
+    }
+}

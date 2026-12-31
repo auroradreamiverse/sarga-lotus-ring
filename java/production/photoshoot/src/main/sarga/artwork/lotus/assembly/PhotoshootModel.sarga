@@ -1,0 +1,17 @@
+package artwork.lotus.assembly;
+
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class PhotoshootModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("photoshoot", model -> {
+            model.resource("photoshoot-scene-photoshoot-scene-settings", "src/main/resources/measurement-sets/photoshoot-scene/multi-shot-scene/photoshoot-scene-settings.json", ResourceKind.FILE);
+            model.resource("photoshoot-rendering-photoshoot-render-settings", "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json", ResourceKind.FILE);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+}

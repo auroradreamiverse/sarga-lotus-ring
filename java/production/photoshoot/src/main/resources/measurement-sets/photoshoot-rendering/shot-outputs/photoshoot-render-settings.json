@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-photoshoot-rendering",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "engine": "CYCLES",
+      "resolution_x_px": 1024,
+      "resolution_y_px": 1024,
+      "resolution_percentage": 100,
+      "samples": 96,
+      "adaptive_sampling": true,
+      "adaptive_threshold": 0.006,
+      "denoising": true,
+      "max_bounces": 18,
+      "transmission_bounces": 14,
+      "transparent_bounces": 12,
+      "view_transform": "AgX",
+      "look": "AgX - Medium High Contrast",
+      "file_format": "PNG",
+      "color_depth": "16",
+      "output_directory": "renders/photoshoots/lotus_ring",
+      "views": [
+        {
+          "camera_id": "wide_center_establishing",
+          "placement_id": "center_upright",
+          "file": "01_wide_center_establishing.png"
+        },
+        {
+          "camera_id": "wide_corner_editorial",
+          "placement_id": "front_right_corner",
+          "file": "02_wide_corner_editorial.png"
+        },
+        {
+          "camera_id": "medium_center_hero",
+          "placement_id": "center_upright",
+          "file": "03_medium_center_hero.png"
+        },
+        {
+          "camera_id": "medium_corner_profile",
+          "placement_id": "front_right_corner",
+          "file": "04_medium_corner_profile.png"
+        },
+        {
+          "camera_id": "top_down_block",
+          "placement_id": "back_left_corner",
+          "file": "05_top_down_velvet_composition.png"
+        },
+        {
+          "camera_id": "low_block_edge",
+          "placement_id": "center_upright",
+          "file": "06_low_block_edge_hero.png"
+        },
+        {
+          "camera_id": "diamond_macro",
+          "placement_id": "front_right_corner",
+          "file": "07_diamond_cup_macro.png"
+        },
+        {
+          "camera_id": "shoulder_macro",
+          "placement_id": "back_left_corner",
+          "file": "08_lotus_shoulder_macro.png"
+        }
+      ]
+    }
+  }
+}

@@ -23,13 +23,13 @@ import kotlin.Unit;
 })
 public final class LotusTurntableStudio implements PlanEntry {
     static final String RENDER =
-        "src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json";
+        "production/slow-turntable/src/main/resources/measurement-sets/animation-rendering/video-output/animation-render-settings.json";
     static final String MOTION =
-        "src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json";
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-animation/rotation-and-timing/turntable-motion-settings.json";
     static final String CAMERAS =
-        "src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json";
+        "production/slow-turntable/src/main/resources/measurement-sets/turntable-cameras/animated-framing/turntable-camera-settings.json";
     static final String PEDESTAL =
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
     static final String SCENE = "Lotus Diamond Ring Slow Turntable";
 
     @Override

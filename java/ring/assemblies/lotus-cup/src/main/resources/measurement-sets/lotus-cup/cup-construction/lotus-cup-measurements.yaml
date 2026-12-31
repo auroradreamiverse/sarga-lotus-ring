@@ -1,0 +1,143 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-ring-cup
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameter_revision: diamond-fitted-cup-and-pavilion-seat-v3
+  coordinate_system:
+    length_unit: millimeter
+    angle_unit: degree
+    axis: +Z
+    ring_planes: XY
+    origin: center_of_inner_opening
+  generation:
+    deterministic: true
+    mesh_resolution:
+      cup_rim_segments: 192
+  component:
+    id: lotus_ring_cup
+    type: models
+    builder: LotusCupBuilder
+    design_id: ART_A01
+    output_file: assets/products/lotus_diamond_ring/components/lotus_cup.blend
+  dependencies:
+    petal_component:
+      builder: PetalBuilder
+      component_id: lotus-cup-petal
+      component_type: models
+      parameters: _aurora_platform/measurements/lotus-cup-petal/1.0.0/production.json
+      output: assets/products/lotus_diamond_ring/components/cup_petal.blend
+      entity_id: lotus_ring.petal.prototype.cup
+  parameters:
+    cup:
+      lower_ring:
+        outer_diameter_mm: 3.4
+        section_diameter_mm: 0.3
+        centerline_diameter_mm: 3.1
+        inner_diameter_mm: 2.8
+        center_z_mm: 12.3
+        support_role: internal_petal_support
+        visible_in_render: false
+      upper_ring:
+        outer_diameter_mm: 5.4
+        section_diameter_mm: 0.3
+        centerline_diameter_mm: 5.1
+        inner_diameter_mm: 4.8
+        center_z_mm: 14.94575131106459
+        support_role: internal_petal_support
+        visible_in_render: false
+      diamond_fit:
+        stone_shape: round_brilliant_57
+        girdle_diameter_mm: 5.2
+        pavilion_angle_deg: 40.75
+        culet_z_mm: 13.1
+        girdle_lower_z_mm: 15.340303
+        girdle_centerline_clearance_mm: 0.1
+        seat:
+          shape: open_six_rail_pavilion_basket
+          bottom_z_mm: 14.25
+          top_z_mm: 15.15
+          radial_clearance_mm: 0.02
+          wall_thickness_mm: 0.25
+          edge_radius_mm: 0.03
+          radial_segments: 192
+          support_count: 6
+          support_center_angles_deg:
+          - 30.0
+          - 90.0
+          - 150.0
+          - 210.0
+          - 270.0
+          - 330.0
+          support_angular_width_deg: 14.0
+          open_area_ratio: 0.7666666667
+          visible_in_render: true
+          fit_rule: six narrow bearing rails follow the pavilion while the spaces between them remain
+            open to air
+      petal_placement:
+        count: 6
+        center_angles_deg:
+        - 30.0
+        - 90.0
+        - 150.0
+        - 210.0
+        - 270.0
+        - 330.0
+        angular_spacing_deg: 60.0
+        inclination_angle_deg: 69.29518894536457
+        angle_reference: above_the_XY_ring_plane
+        radial_run_mm: 1.0
+        vertical_rise_mm: 2.6457513110645907
+        root_attachment: lower_ring_centerline
+        apex_attachment: free_tip_beyond_upper_support
+        instance_scale: 1.0
+        upper_support_station_u: 0.8
+        tip_overhang_u: 0.2
+        support_span_mm: 2.8284271247461903
+        petal_centerline_length_mm: 3.5355339059327378
+        tip_radial_run_mm: 1.25
+        tip_vertical_rise_mm: 3.307189138830738
+        upper_ring_relationship: passes_behind_petal_at_80_percent_station
+        support_visibility: internal_not_rendered
+        upper_support_attachment: upper_ring_centerline_at_u_0_80
+        diamond_relationship: petal_centerlines_clear_the_5_2_mm_girdle_by_0_1_mm_and_the_open_seat_follows_the_pavilion
+  construction_constraints:
+    contains_only:
+    - internal_lower_support_ring
+    - internal_upper_support_ring_at_u_0_80
+    - open_truncated_diamond_pavilion_seat
+    - six_consumed_cup_petals_extending_to_u_1_00
+    excludes:
+    - diamond
+    - gallery
+    - shoulder_petals
+    - ring_band
+    - materials
+    - lighting
+    - effects
+    - camera
+    - rendering
+  validation:
+    upper_ring_outer_diameter_mm: 5.4
+    lower_ring_outer_diameter_mm: 3.4
+    ring_center_vertical_separation_mm: 2.6457513110645907
+    petal_inclination_angle_deg: 69.29518894536457
+    petal_count: 6
+    petal_angular_spacing_deg: 60.0
+    linear_tolerance_mm: 0.01
+    angular_tolerance_deg: 0.1
+    ring_section_diameter_mm: 0.3
+    upper_support_station_u: 0.8
+    petal_tip_overhang_u: 0.2
+    support_span_mm: 2.8284271247461903
+    petal_centerline_length_mm: 3.5355339059327378
+    diamond_girdle_diameter_mm: 5.2
+    diamond_pavilion_angle_deg: 40.75
+    diamond_seat_bottom_z_mm: 14.25
+    diamond_seat_top_z_mm: 15.15
+    diamond_seat_radial_clearance_mm: 0.02
+    diamond_seat_wall_thickness_mm: 0.25
+    support_rings_visible_in_render: false

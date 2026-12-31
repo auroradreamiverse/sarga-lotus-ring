@@ -1,0 +1,85 @@
+# Same values as production.json; alternative input for ConfigurationFormat.YAML.
+schema_version: 1
+measurement_id: production
+component:
+  id: lotus-center-diamond
+  version: 1.0.0
+values:
+  schema_version: 1.0.0
+  parameter_revision: round-brilliant-57-facet-v1
+  coordinate_system:
+    length_unit: millimeter
+    angle_unit: degree
+    origin: center_of_inner_opening
+    axis: +Z
+    girdle_plane: XY
+  generation:
+    deterministic: true
+    apply_object_transforms: true
+    linear_tolerance_mm: 0.001
+    angular_tolerance_deg: 0.01
+  component:
+    id: lotus_center_diamond
+    type: models
+    builder: CenterDiamondBuilder
+    design_id: ART_A01
+    output_file: assets/products/lotus_diamond_ring/components/center_diamond.blend
+  parameters:
+    stone:
+      role: center_stone
+      cut: round_brilliant_57
+      axis: +Z
+      placement:
+        center_x_mm: 0.0
+        center_y_mm: 0.0
+        culet_z_mm: 13.1
+        rotational_phase_deg: 22.5
+      cut_parameters:
+        girdle_diameter_mm: 5.2
+        table_diameter_ratio: 0.57
+        crown_angle_deg: 34.5
+        pavilion_angle_deg: 40.75
+        girdle_thickness_ratio: 0.035
+        star_facet_length_ratio: 0.5
+        lower_half_facet_length_ratio: 0.75
+        culet_diameter_ratio: 0.0
+      facet_topology:
+        table: 1
+        star: 8
+        bezel_kite: 8
+        upper_half: 16
+        pavilion_main: 8
+        lower_half: 16
+        culet: 0
+        brilliant_facet_total: 57
+        girdle_side_faces: 16
+        mesh_face_total: 73
+      resolved_measurements:
+        table_diameter_mm: 2.964
+        crown_height_mm: 0.76838
+        girdle_thickness_mm: 0.182
+        pavilion_depth_mm: 2.240303
+        total_depth_mm: 3.190683
+        total_depth_ratio: 0.613593
+        girdle_lower_z_mm: 15.340303
+        girdle_upper_z_mm: 15.522303
+        table_z_mm: 16.290683
+  construction_constraints:
+    contains_only:
+    - round_brilliant_57_facet_stone_mesh
+    excludes:
+    - setting
+    - cup
+    - petals
+    - materials
+    - lighting
+    - effects
+    - camera
+    - rendering
+  validation:
+    girdle_diameter_mm: 5.2
+    table_diameter_mm: 2.964
+    total_depth_mm: 3.190683
+    brilliant_facet_total: 57
+    mesh_face_total: 73
+    closed_manifold: true

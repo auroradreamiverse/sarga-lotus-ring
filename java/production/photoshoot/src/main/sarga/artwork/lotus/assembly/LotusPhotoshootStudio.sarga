@@ -55,9 +55,9 @@ public final class LotusPhotoshootStudio implements PlanEntry {
 
 final class LotusPhotoMeasurements {
     static final String RENDER =
-        "src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json";
+        "production/photoshoot/src/main/resources/measurement-sets/photoshoot-rendering/shot-outputs/photoshoot-render-settings.json";
     static final String PEDESTAL =
-        "src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
+        "studio-assets/props-and-effects/velvet/src/main/resources/measurement-sets/velvet-pedestal/pedestal-and-placement/velvet-pedestal-settings.json";
     static final String PRODUCT_ROOT = "Lotus Ring Product Placement Root";
 
     private LotusPhotoMeasurements() {}

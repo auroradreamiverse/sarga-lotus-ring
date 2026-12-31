@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "measurement_id": "production",
+  "component": {
+    "id": "lotus-ring-rendering",
+    "version": "1.0.0"
+  },
+  "values": {
+    "schema_version": "1.0.0",
+    "parameters": {
+      "engine": "CYCLES",
+      "resolution_x_px": 1024,
+      "resolution_y_px": 1024,
+      "resolution_percentage": 100,
+      "samples": 128,
+      "adaptive_sampling": true,
+      "adaptive_threshold": 0.005,
+      "denoising": true,
+      "max_bounces": 18,
+      "diffuse_bounces": 4,
+      "glossy_bounces": 8,
+      "transmission_bounces": 14,
+      "transparent_bounces": 12,
+      "volume_bounces": 2,
+      "transparent_background": false,
+      "file_format": "PNG",
+      "color_mode": "RGB",
+      "color_depth": "16",
+      "view_transform": "AgX",
+      "look": "AgX - Medium High Contrast",
+      "exposure": 0.0,
+      "output_file": "renders/photoshoots/lotus_diamond_ring_product_visualization.png"
+    }
+  }
+}

@@ -4,1526 +4,624 @@
     {
       "projectPath": ":",
       "directory": ""
+    },
+    {
+      "projectPath": ":ring:components:band",
+      "directory": "ring/components/band"
+    },
+    {
+      "projectPath": ":ring:components:center-diamond",
+      "directory": "ring/components/center-diamond"
+    },
+    {
+      "projectPath": ":ring:components:cup-petal",
+      "directory": "ring/components/cup-petal"
+    },
+    {
+      "projectPath": ":ring:components:shoulder-petal",
+      "directory": "ring/components/shoulder-petal"
+    },
+    {
+      "projectPath": ":ring:components:petal-geometry",
+      "directory": "ring/components/petal-geometry"
+    },
+    {
+      "projectPath": ":ring:assemblies:lotus-cup",
+      "directory": "ring/assemblies/lotus-cup"
+    },
+    {
+      "projectPath": ":ring:assemblies:complete-ring",
+      "directory": "ring/assemblies/complete-ring"
+    },
+    {
+      "projectPath": ":ring:materials",
+      "directory": "ring/materials"
+    },
+    {
+      "projectPath": ":studio-assets:cameras:product",
+      "directory": "studio-assets/cameras/product"
+    },
+    {
+      "projectPath": ":studio-assets:cameras:photoshoot",
+      "directory": "studio-assets/cameras/photoshoot"
+    },
+    {
+      "projectPath": ":studio-assets:lighting:studio:common",
+      "directory": "studio-assets/lighting/studio/common"
+    },
+    {
+      "projectPath": ":studio-assets:lighting:studio:v100",
+      "directory": "studio-assets/lighting/studio/v100"
+    },
+    {
+      "projectPath": ":studio-assets:lighting:studio:v110",
+      "directory": "studio-assets/lighting/studio/v110"
+    },
+    {
+      "projectPath": ":studio-assets:worlds:studio",
+      "directory": "studio-assets/worlds/studio"
+    },
+    {
+      "projectPath": ":studio-assets:props-and-effects:presentation",
+      "directory": "studio-assets/props-and-effects/presentation"
+    },
+    {
+      "projectPath": ":studio-assets:props-and-effects:velvet",
+      "directory": "studio-assets/props-and-effects/velvet"
+    },
+    {
+      "projectPath": ":studio-assets:colour",
+      "directory": "studio-assets/colour"
+    },
+    {
+      "projectPath": ":production:product-still",
+      "directory": "production/product-still"
+    },
+    {
+      "projectPath": ":production:photoshoot",
+      "directory": "production/photoshoot"
+    },
+    {
+      "projectPath": ":production:slow-turntable",
+      "directory": "production/slow-turntable"
+    },
+    {
+      "projectPath": ":schema-support",
+      "directory": "schema-support"
     }
   ],
   "targets": [
     {
-      "id": ":main",
+      "id": ":ring:components:band:main",
       "kind": "LIBRARY",
-      "providerClass": "artwork.lotus.assembly.LotusRingModel",
-      "libraryCoordinate": {
-        "group": "artwork.lotus",
-        "module": "lotus-diamond-ring",
-        "version": "1.0.0"
-      },
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":component-band",
-      "kind": "MODEL",
       "providerClass": "artwork.lotus.assembly.LotusBandModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":component-cup-petal",
-      "kind": "MODEL",
-      "providerClass": "artwork.lotus.assembly.LotusCupPetalModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":component-shoulder-petal",
-      "kind": "MODEL",
-      "providerClass": "artwork.lotus.assembly.LotusShoulderPetalModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":component-center-diamond",
-      "kind": "MODEL",
-      "providerClass": "artwork.lotus.assembly.LotusDiamondModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":component-cup",
-      "kind": "MODEL",
-      "providerClass": "artwork.lotus.assembly.LotusCupModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":direct-ring",
-      "kind": "MODEL",
-      "providerClass": "artwork.lotus.assembly.LotusRingModel",
-      "sourceRoots": [
-        {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "production",
-          "sargaRoot": "project/entrypoints/src/main/sarga/artwork/lotus/production",
-          "kotlinRoot": "project/entrypoints/src/main/kotlin/artwork/lotus/production",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
-          "dialect": "java"
-        }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
-        {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        }
-      ]
-    },
-    {
-      "id": ":studio-library",
-      "kind": "LIBRARY",
-      "providerClass": "artwork.lotus.LotusLibraryModel",
       "libraryCoordinate": {
         "group": "artwork.lotus",
-        "module": "lotus-studio-components",
+        "module": "lotus-ring-components-band-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:components:center-diamond:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.LotusDiamondModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-components-center-diamond-java",
         "version": "1.0.0"
       },
       "sourceRoots": [
         {
-          "id": "registration",
-          "sargaRoot": "project/registration/src/main/sarga/artwork/lotus/registration",
-          "kotlinRoot": "project/registration/src/main/kotlin/artwork/lotus/registration",
-          "dialect": "java"
-        },
-        {
-          "id": "center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/models/diamond",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/models/band",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/models/band",
-          "dialect": "java"
-        },
-        {
-          "id": "lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/models/cup",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/models/cup",
-          "dialect": "java"
-        },
-        {
-          "id": "petal-geometry",
-          "sargaRoot": "ring/components/petal-geometry/src/main/sarga/artwork/lotus/geometry",
-          "kotlinRoot": "ring/components/petal-geometry/src/main/kotlin/artwork/lotus/geometry",
-          "dialect": "java"
-        },
-        {
-          "id": "cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/models/cuppetal",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/models/cuppetal",
-          "dialect": "java"
-        },
-        {
-          "id": "shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/models/shoulderpetal",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/models/shoulderpetal",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-world",
-          "sargaRoot": "studio-assets/worlds/studio/src/main/sarga/artwork/lotus/worlds/studio",
-          "kotlinRoot": "studio-assets/worlds/studio/src/main/kotlin/artwork/lotus/worlds/studio",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-light-measurements",
-          "sargaRoot": "studio-assets/lighting/studio/common/src/main/sarga/artwork/lotus/lighting/studio/common",
-          "kotlinRoot": "studio-assets/lighting/studio/common/src/main/kotlin/artwork/lotus/lighting/studio/common",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v100",
-          "sargaRoot": "studio-assets/lighting/studio/v100/src/main/sarga/artwork/lotus/lighting/studio/v100",
-          "kotlinRoot": "studio-assets/lighting/studio/v100/src/main/kotlin/artwork/lotus/lighting/studio/v100",
-          "dialect": "java"
-        },
-        {
-          "id": "studio-lighting-v110",
-          "sargaRoot": "studio-assets/lighting/studio/v110/src/main/sarga/artwork/lotus/lighting/studio/v110",
-          "kotlinRoot": "studio-assets/lighting/studio/v110/src/main/kotlin/artwork/lotus/lighting/studio/v110",
-          "dialect": "java"
-        },
-        {
-          "id": "product-camera",
-          "sargaRoot": "studio-assets/cameras/product/src/main/sarga/artwork/lotus/cameras/product",
-          "kotlinRoot": "studio-assets/cameras/product/src/main/kotlin/artwork/lotus/cameras/product",
-          "dialect": "java"
-        },
-        {
-          "id": "photoshoot-cameras",
-          "sargaRoot": "studio-assets/cameras/photoshoot/src/main/sarga/artwork/lotus/cameras/photoshoot",
-          "kotlinRoot": "studio-assets/cameras/photoshoot/src/main/kotlin/artwork/lotus/cameras/photoshoot",
-          "dialect": "java"
-        },
-        {
-          "id": "measurement-types",
-          "sargaRoot": "studio-assets/colour/src/main/sarga/artwork/lotus/measurements",
-          "kotlinRoot": "studio-assets/colour/src/main/kotlin/artwork/lotus/measurements",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-photoshoot",
-          "sargaRoot": "production/photoshoot/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/photoshoot/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-product-still",
-          "sargaRoot": "production/product-still/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/product-still/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-slow-turntable",
-          "sargaRoot": "production/slow-turntable/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "production/slow-turntable/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-complete-ring",
-          "sargaRoot": "ring/assemblies/complete-ring/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/complete-ring/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-lotus-cup",
-          "sargaRoot": "ring/assemblies/lotus-cup/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/assemblies/lotus-cup/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-band",
-          "sargaRoot": "ring/components/band/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/band/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-center-diamond",
-          "sargaRoot": "ring/components/center-diamond/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/center-diamond/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-cup-petal",
-          "sargaRoot": "ring/components/cup-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/cup-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-assembly-shoulder-petal",
-          "sargaRoot": "ring/components/shoulder-petal/src/main/sarga/artwork/lotus/assembly",
-          "kotlinRoot": "ring/components/shoulder-petal/src/main/kotlin/artwork/lotus/assembly",
-          "dialect": "java"
-        },
-        {
-          "id": "presentation-effects",
-          "sargaRoot": "studio-assets/props-and-effects/presentation/src/main/sarga/artwork/lotus/effects/presentation",
-          "kotlinRoot": "studio-assets/props-and-effects/presentation/src/main/kotlin/artwork/lotus/effects/presentation",
-          "dialect": "java"
-        },
-        {
-          "id": "velvet-pedestal",
-          "sargaRoot": "studio-assets/props-and-effects/velvet/src/main/sarga/artwork/lotus/effects/velvet",
-          "kotlinRoot": "studio-assets/props-and-effects/velvet/src/main/kotlin/artwork/lotus/effects/velvet",
-          "dialect": "java"
-        },
-        {
-          "id": "ring-materials",
-          "sargaRoot": "ring/materials/src/main/sarga/artwork/lotus/materials/ring",
-          "kotlinRoot": "ring/materials/src/main/kotlin/artwork/lotus/materials/ring",
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
           "dialect": "java"
         }
-      ],
-      "validationTimeoutSeconds": 360,
-      "extensions": [
+      ]
+    },
+    {
+      "id": ":ring:components:cup-petal:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.LotusCupPetalModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-components-cup-petal-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
         {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0",
-          "origin": {
-            "kind": "projectOutput"
-          }
-        },
-        {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0",
-          "origin": {
-            "kind": "projectOutput"
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":ring:components:petal-geometry",
+            "localId": "main"
           }
         }
       ],
-      "libraryExports": [
+      "sourceRoots": [
         {
-          "className": "artwork.lotus.LotusLibrary",
-          "extensionId": "artwork.lotus.components",
-          "extensionVersion": "1.0.0"
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:components:shoulder-petal:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.LotusShoulderPetalModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-components-shoulder-petal-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":ring:components:petal-geometry",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:components:petal-geometry:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.geometry.PetalGeometryModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-components-petal-geometry-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:assemblies:lotus-cup:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.LotusCupModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-assemblies-lotus-cup-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:assemblies:complete-ring:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.LotusRingModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-assemblies-complete-ring-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":ring:materials:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.materials.ring.RingMaterialsModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-ring-materials-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:colour",
+            "localId": "main"
+          }
         },
         {
-          "className": "artwork.lotus.lighting.studio.v110.LotusPhotoshootLighting",
-          "extensionId": "artwork.lotus.studio-lighting",
-          "extensionVersion": "1.1.0"
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:cameras:product:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.cameras.product.ProductCameraModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-cameras-product-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:cameras:photoshoot:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.cameras.photoshoot.PhotoshootCamerasModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-cameras-photoshoot-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:lighting:studio:common:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.lighting.studio.StudioLightSchemaModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-lighting-studio-common-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:lighting:studio:v100:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.lighting.studio.v100.ProductLightingModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-lighting-studio-v100-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:lighting:studio:common",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:lighting:studio:v110:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.lighting.studio.v110.PhotoshootLightingModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-lighting-studio-v110-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:lighting:studio:common",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:worlds:studio:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.worlds.studio.StudioWorldModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-worlds-studio-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:colour",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:props-and-effects:presentation:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.effects.presentation.JewelryPresentationModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-props-and-effects-presentation-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:colour",
+            "localId": "main"
+          }
+        },
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:props-and-effects:velvet:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.effects.velvet.VelvetPedestalModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-props-and-effects-velvet-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:colour",
+            "localId": "main"
+          }
+        },
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":schema-support",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":studio-assets:colour:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.measurements.StudioColourModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-studio-assets-colour-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":production:product-still:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.ProductStillModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-production-product-still-java",
+        "version": "1.0.0"
+      },
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":studio-assets:cameras:product",
+            "localId": "main"
+          }
+        }
+      ],
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ]
+    },
+    {
+      "id": ":production:photoshoot:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.PhotoshootModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-production-photoshoot-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ],
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":production:product-still",
+            "localId": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": ":production:slow-turntable:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.assembly.SlowTurntableModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-production-slow-turntable-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
+        }
+      ],
+      "implementationLibraries": [
+        {
+          "kind": "projectComponent",
+          "target": {
+            "projectPath": ":production:product-still",
+            "localId": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": ":schema-support:main",
+      "kind": "LIBRARY",
+      "providerClass": "artwork.lotus.registration.LotusJavaSchemaModel",
+      "libraryCoordinate": {
+        "group": "artwork.lotus",
+        "module": "lotus-schema-support-java",
+        "version": "1.0.0"
+      },
+      "sourceRoots": [
+        {
+          "id": "main",
+          "sargaRoot": "src/main/sarga",
+          "kotlinRoot": "src/main/kotlin",
+          "dialect": "java"
         }
       ]
     }

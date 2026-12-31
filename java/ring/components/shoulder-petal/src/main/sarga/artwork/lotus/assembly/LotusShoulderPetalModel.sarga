@@ -1,13 +1,16 @@
 package artwork.lotus.assembly;
 
-/**
- * Selects the authored shoulder-petal model and its measured predecessors.
- */
-public final class LotusShoulderPetalModel extends LotusRingModel {
-    /**
-     * Uses the shared workspace model with the shoulder-petal selector.
-     */
-    public LotusShoulderPetalModel() {
-        super("shoulder-petal");
+import aurora.dreamiverse.sarga.contracts.core.resources.model.ResourceKind;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeContext;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModel;
+import aurora.dreamiverse.sarga.libraries.foundation.model.CreativeModelProvider;
+
+public final class LotusShoulderPetalModel implements CreativeModelProvider {
+    @Override
+    public CreativeModel buildModel(CreativeContext context) {
+        return context.model("shoulder-petal", model -> {
+            model.resource("shoulder-petal-shoulder-petal-measurements", "src/main/resources/measurement-sets/shoulder-petal/petal-geometry/shoulder-petal-measurements.json", ResourceKind.FILE);
+            return kotlin.Unit.INSTANCE;
+        });
     }
 }
