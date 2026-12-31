@@ -9,8 +9,9 @@ export SARGA_BUILD_TRACE=1
 readonly script_path=${0:A}
 readonly script_dir=${script_path:h}
 readonly repo_dir=${script_dir:h}
-readonly reports=${SARGA_REPLAY_LOTUS_REPORTS:-"$repo_dir/build/cli-replay"}
-readonly workspace_dir=${SARGA_REPLAY_LOTUS_WORKSPACES:-"$repo_dir/build/cli-replay"}
+readonly lotus_workspace=${SARGA_LOTUS_WORKSPACE:-"$HOME/sarga-workspaces/lotus-ring"}
+readonly reports=${SARGA_REPLAY_LOTUS_REPORTS:-"$lotus_workspace/cli-replay"}
+readonly workspace_dir=${SARGA_REPLAY_LOTUS_WORKSPACES:-"$lotus_workspace/cli-replay"}
 umask 077
 
 stop_children() {
@@ -90,7 +91,7 @@ if [[ -d "$project_base/$syntax" ]]; then
 elif [[ -n "${SARGA_REPLAY_LOTUS_PROJECT:-}" ]]; then
     project="$project_base"
 else
-    project="$repo_dir/$syntax"
+    project="$lotus_workspace/$syntax"
 fi
 readonly project=${project:A}
 if [[ "${1:-}" == --print-project ]]; then
@@ -243,8 +244,8 @@ copy_project() {
 }
 
 if [[ -z "$warm_from" ]]; then
-    if [[ -f "$project/../tools/prepare-lotus-inputs.zsh" && -d "$project/../shared" ]]; then
-        zsh "$project/../tools/prepare-lotus-inputs.zsh" "$syntax" || exit 1
+    if [[ -z "${SARGA_REPLAY_LOTUS_PROJECT:-}" ]]; then
+        zsh "$repo_dir/tools/prepare-lotus-inputs.zsh" "$syntax" >/dev/null || exit 1
     fi
     copy_project "$project" "$project_copy" || exit 1
     if [[ -n "$project_identity" ]]; then

@@ -1214,7 +1214,7 @@
     {
       "id": ":lotus-m1-studio-assets",
       "resultsRoot": "build/results",
-      "source": "src/main/pipelines/lotus-m1-studio-assets.yaml",
+      "source": "shared/studio-assets/pipeline/lotus-m1-studio-assets.yaml",
       "libraries": [
         ":studio-library"
       ],
@@ -1294,22 +1294,22 @@
     },
     {
       "id": ":lotus-m1-ring",
-      "source": "src/main/pipelines/lotus-m1-ring.yaml",
+      "source": "shared/ring/assemblies/complete-ring/pipeline/lotus-m1-ring.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-product-studio",
-      "source": "src/main/pipelines/lotus-ring-product-visualization/definition.yaml",
+      "source": "shared/production/product-still/pipeline/lotus-product-studio.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-photoshoot",
-      "source": "src/main/pipelines/lotus-ring-photoshoot/definition.yaml",
+      "source": "shared/production/photoshoot/pipeline/lotus-photoshoot.yaml",
       "resultsRoot": "build/results"
     },
     {
       "id": ":lotus-slow-turntable",
-      "source": "src/main/pipelines/lotus-ring-slow-turntable/definition.yaml",
+      "source": "shared/production/slow-turntable/pipeline/lotus-slow-turntable.yaml",
       "resultsRoot": "build/results"
     }
   ]

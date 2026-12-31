@@ -7,15 +7,4 @@ build/
 .sarga-storyboard/
 .storyboard-source-bindings/
 
-/results/
-/kotlin/results/
-/java/results/
-/kotlin/control/tool-runtime-*/
-/java/control/tool-runtime-*/
 blender-package.local.properties
-
-# Prepared from shared/ by tools/prepare-lotus-inputs.zsh.
-/kotlin/src/main/pipelines/
-/kotlin/src/main/resources/
-/java/src/main/pipelines/
-/java/src/main/resources/

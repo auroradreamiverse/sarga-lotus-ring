@@ -9,33 +9,30 @@ The Kotlin and Java Gradle projects each organize their authoring by asset and p
 | `{kotlin,java}/studio-assets/` | Lighting, cameras, world, and presentation assets. |
 | `{kotlin,java}/production/` | Product still, photoshoot, and slow turntable authoring. |
 | `{kotlin,java}/project/` | Dialect entry points and project library source. |
-| `shared/measurements/` | Measurements and other authored production inputs used by both dialects. |
-| `shared/pipelines/` | The five shared YAML pipeline definitions. |
-| `shared/storyboards/` | Design and production boards, their panel media, and the workspace catalogue. |
-
-Open the repository root in Sarga Presentation to view the shared storyboards.
+| `shared/ring/` | Component measurements and the complete ring's YAML and design storyboard. |
+| `shared/studio-assets/` | Studio measurements and the studio-asset YAML. |
+| `shared/production/` | Production measurements and YAML under each shoot. The slow turntable owns the production storyboard. |
 
 ## Build and run
 
-Use the installed Sarga SDK from either dialect root. Prepare the selected dialect after a fresh checkout and after editing shared inputs. The preparation step copies the shared files into the dialect’s ignored input directories, where the SDK expects regular files.
+Use the installed Sarga SDK. Prepare the selected dialect after checking out or editing the source. The tool prints the external project path. Both dialects have their own run cache and output directories. Set `SARGA_LOTUS_WORKSPACE` to choose a disk or directory other than `$HOME/sarga-workspaces/lotus-ring`.
 
 ```sh
-zsh tools/prepare-lotus-inputs.zsh kotlin
-cd kotlin
-sarga compile --target :lotus-m1-ring
-sarga run -pipeline :lotus-m1-ring
-sarga run -pipeline :lotus-m1-studio-assets
-sarga run -pipeline :lotus-product-studio
-sarga run -pipeline :lotus-photoshoot
-sarga run -pipeline :lotus-slow-turntable
+project=$(zsh tools/prepare-lotus-inputs.zsh kotlin)
+sarga -C "$project" compile --target :lotus-m1-ring
+sarga -C "$project" run -pipeline :lotus-m1-ring
+sarga -C "$project" run -pipeline :lotus-m1-studio-assets
+sarga -C "$project" run -pipeline :lotus-product-studio
+sarga -C "$project" run -pipeline :lotus-photoshoot
+sarga -C "$project" run -pipeline :lotus-slow-turntable
 ```
 
 From the repository root, select the Java project with:
 
 ```sh
-zsh tools/prepare-lotus-inputs.zsh java
-sarga -C java compile --target :lotus-m1-ring
-sarga -C java run -pipeline :lotus-m1-ring
+project=$(zsh tools/prepare-lotus-inputs.zsh java)
+sarga -C "$project" compile --target :lotus-m1-ring
+sarga -C "$project" run -pipeline :lotus-m1-ring
 ```
 
 Native runs use Blender 5.2.3 registered with the active SDK. The turntable uses the SDK's Media encoder. Compile prints the saved `.splan` path. Run prints the exact paths of saved outputs. A warm run reuses those paths. Pass `--refresh` to rebuild from the selected inputs.
@@ -48,6 +45,10 @@ Native runs use Blender 5.2.3 registered with the active SDK. The turntable uses
 | `:lotus-photoshoot` | `studio/lotus_diamond_ring_photoshoot.blend` and eight PNGs in `renders/photoshoots/lotus_ring/` |
 | `:lotus-slow-turntable` | `lotus_diamond_ring_slow_turntable.blend`, the cached PNG sequence, and a silent 12-second `lotus_ring_slow_turntable.mp4` |
 
+## Open the storyboards
+
+Run `zsh tools/prepare-lotus-inputs.zsh presentation` and open the printed workspace in Sarga Presentation. Use Git LFS for storyboard images.
+
 ## Replay
 
 ```sh
@@ -55,4 +56,4 @@ zsh tools/run-lotus-cli.zsh kotlin ring
 zsh tools/run-lotus-cli.zsh java ring
 ```
 
-The ring replay prepares the selected dialect’s shared inputs, runs the YAML selector through the installed SDK and checks the published Blender file with the registered Blender tool. Add `--print-project` after the dialect to see the selected project root. Reports go under `build/cli-replay/`.
+The ring replay prepares the selected dialect, runs the YAML selector through the installed SDK and checks the published Blender file with the registered Blender tool. Add `--print-project` after the dialect to see the selected project root. Reports go under `cli-replay/` in the external Lotus workspace.
