@@ -110,7 +110,8 @@ if [[ "$syntax" == java && "$selection" != all && "$selection" != ring ]]; then
     print -u2 'Use run-lotus-cli.zsh java all or run-lotus-cli.zsh java ring.'
     exit 2
 fi
-if [[ ! -f "$project/sarga.project.json" || ! -d "$project/src/main/sarga" ]]; then
+readonly application_source=project/entrypoints/src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga
+if [[ ! -f "$project/sarga.project.json" || ! -f "$project/$application_source" ]]; then
     print -u2 "Missing $syntax project inputs in $project"
     exit 2
 fi
@@ -149,7 +150,7 @@ readonly timings="$report_dir/timings-$timestamp.tsv"
 readonly active_command="$report_dir/active-command.tsv"
 readonly assembly_id=lotus-ring-assembly-direct
 readonly proof_component=center-diamond
-readonly proof_source=src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga
+readonly proof_source=ring/components/center-diamond/src/main/sarga/artwork/lotus/models/diamond/CenterDiamond.sarga
 suite_failed=0
 readonly warm_from=${SARGA_REPLAY_WARM_FROM:-}
 readonly keep_work=${SARGA_REPLAY_KEEP_WORK:-false}
@@ -167,7 +168,7 @@ if [[ -n "$warm_from" ]]; then
     IFS=$'\t' read -r work prior_sdk prior_syntax < "$warm_report/cache-workspace.tsv"
     if [[ "${work:h}" != "${workspace_dir:A}" || "${work:t}" != .replay.* || ! -d "$work" ||
         -L "$work" || "$prior_sdk" != "$sdk" || "${prior_syntax:-kotlin}" != "$syntax" ||
-        ! -d "$work/LotusDiamondRing/src/main/sarga" ]]; then
+        ! -f "$work/LotusDiamondRing/$application_source" ]]; then
         print -u2 'The warm replay workspace or SDK differs from the clean report.'
         exit 2
     fi
@@ -242,6 +243,9 @@ copy_project() {
 }
 
 if [[ -z "$warm_from" ]]; then
+    if [[ -f "$project/../tools/prepare-lotus-inputs.zsh" && -d "$project/../shared" ]]; then
+        zsh "$project/../tools/prepare-lotus-inputs.zsh" "$syntax" || exit 1
+    fi
     copy_project "$project" "$project_copy" || exit 1
     if [[ -n "$project_identity" ]]; then
         [[ -f "$project_identity" ]] || exit 1
@@ -510,7 +514,7 @@ run_prepared_case() {
 run_compile_case() {
     local label="$1" cwd="$2" description="$3"
     mkdir -p "$cwd/replay-output" || return 1
-    run_sarga "$label" "$cwd" "$description" compile src/main/sarga/artwork/lotus/production/LotusDiamondRingApplication.sarga
+    run_sarga "$label" "$cwd" "$description" compile "$application_source"
 }
 
 run_compile_plan_case() {
@@ -546,7 +550,7 @@ finish_report() {
 
 run_java_compile_case() {
     local label="$1" cwd="$2" description="$3"
-    run_sarga "$label" "$cwd" "$description" compile src/main/sarga --dialect java --output build/replay/java
+    run_sarga "$label" "$cwd" "$description" compile . --dialect java --output build/replay/java
     if [[ "$case_passed" == true && "$replay_phase" == cold ]]; then
         cp -p "$cwd/build/replay/java/$assembly_id.splan" "$prepared/"
     fi

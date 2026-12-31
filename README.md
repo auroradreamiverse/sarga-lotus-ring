@@ -1,21 +1,26 @@
 # Lotus Diamond Ring
 
-`kotlin/` and `java/` are parallel single-module Gradle projects. Both apply the Sarga plugin at the project root and use the same layout for pipeline definitions, storyboard documents, and resources.
+The Kotlin and Java Gradle projects each organize their authoring by asset and production owner.
 
-| Path within each project | Source and resources |
+| Path | Contents |
 | --- | --- |
-| `src/main/sarga` | Sarga sources written in the project's Kotlin or Java dialect. |
-| `src/main/storyboards` | Technical design and production storyboards, with each board’s YAML, panel images, and source context. |
-| `src/main/resources` | Ring measurements and other production inputs. |
-| `src/main/pipelines` | YAML pipeline declarations for the ring, studio assets, stills, and turntable. |
+| `{kotlin,java}/ring/components/` | Ring band, petals, centre diamond, and petal geometry. |
+| `{kotlin,java}/ring/assemblies/` | Lotus cup and complete ring. |
+| `{kotlin,java}/studio-assets/` | Lighting, cameras, world, and presentation assets. |
+| `{kotlin,java}/production/` | Product still, photoshoot, and slow turntable authoring. |
+| `{kotlin,java}/project/` | Dialect entry points and project library source. |
+| `shared/measurements/` | Measurements and other authored production inputs used by both dialects. |
+| `shared/pipelines/` | The five shared YAML pipeline definitions. |
+| `shared/storyboards/` | Design and production boards, their panel media, and the workspace catalogue. |
 
-Both projects use the same ring measurements, studio and animation inputs, and file-based storyboards. The Java project declares its source-root dialect in the Gradle configuration and the standalone project manifest. Storyboards open through the standalone Sarga Presentation host.
+Open the repository root in Sarga Presentation to view the shared storyboards.
 
 ## Build and run
 
-Use the installed Sarga SDK from either dialect root. The same selectors are available in both projects.
+Use the installed Sarga SDK from either dialect root. Prepare the selected dialect after a fresh checkout and after editing shared inputs. The preparation step copies the shared files into the dialect’s ignored input directories, where the SDK expects regular files.
 
 ```sh
+zsh tools/prepare-lotus-inputs.zsh kotlin
 cd kotlin
 sarga compile --target :lotus-m1-ring
 sarga run -pipeline :lotus-m1-ring
@@ -28,6 +33,7 @@ sarga run -pipeline :lotus-slow-turntable
 From the repository root, select the Java project with:
 
 ```sh
+zsh tools/prepare-lotus-inputs.zsh java
 sarga -C java compile --target :lotus-m1-ring
 sarga -C java run -pipeline :lotus-m1-ring
 ```
@@ -49,4 +55,4 @@ zsh tools/run-lotus-cli.zsh kotlin ring
 zsh tools/run-lotus-cli.zsh java ring
 ```
 
-The ring replay runs the YAML selector through the installed SDK and checks the published Blender file with the registered Blender tool. Add `--print-project` after the dialect to see the selected project root. Reports go under `build/cli-replay/`.
+The ring replay prepares the selected dialect’s shared inputs, runs the YAML selector through the installed SDK and checks the published Blender file with the registered Blender tool. Add `--print-project` after the dialect to see the selected project root. Reports go under `build/cli-replay/`.
